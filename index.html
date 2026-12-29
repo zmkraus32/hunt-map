@@ -1029,7 +1029,7 @@ for(const[n,z]of Object.entries(ZONES))for(const[k,c,t,d]of[['late','#c96a00','L
 /* ---------- Property lines ---------- */
 const LOT_ZOOM=15;
 const lotStyle=()=>baseId==='topo'?{color:'#5b3a1a',weight:1.3,opacity:.85,fillColor:'#fff',fillOpacity:.01}:{color:'#ffe9a8',weight:1.4,opacity:.95,fillColor:'#fff',fillOpacity:.01};
-const owner=l=>{const o=l.o.map(x=>String(x||'').replace(/,\s*/g,', ').replace(/\s+/g,' ').replace(/[\s&]+$/,'').trim()).filter(Boolean);return o.filter((x,i)=>o.indexOf(x)===i).map(x=>title(x).replace(/\b(Llc|Lp|Llp|Usa|Ii|Iii|Iv|Pa|Wv|Dnr|Odnr|Inc)\b/g,m=>m==='Inc'?m:m.toUpperCase()).replace(/ (Of|And|The)\b/g,m=>m.toLowerCase())).join('; ')};
+const owner=l=>{const o=l.o.map(x=>String(x||'').replace(/,\s*/g,', ').replace(/\s*&\s*(?!\/)/g,' & ').replace(/\s+/g,' ').replace(/[\s&]+$/,'').trim()).filter(Boolean);return o.filter((x,i)=>o.indexOf(x)===i).map(x=>title(x).replace(/\b(Llc|Lp|Llp|Usa|Ii|Iii|Iv|Pa|Wv|Dnr|Odnr|Inc)\b/g,m=>m==='Inc'?m:m.toUpperCase()).replace(/ (Of|And)\b/g,m=>m.toLowerCase())).join('; ')};
 let lots=[],lotB=null,lotReq=0,lotMsg='';
 async function parcels(){
   if(!on.parcel)return;
@@ -1037,15 +1037,15 @@ async function parcels(){
   const v=map.getBounds();if(lotB?.contains(v))return names();
   const b=v.pad(.25),n=++lotReq,hit=PARCELS.filter(s=>b.intersects([[s.b[1],s.b[0]],[s.b[3],s.b[2]]]));
   $('lots').classList.add('busy');
-  const R=await Promise.all(hit.map(s=>query(s.url,{where:s.w,outFields:s.f,maxAllowableOffset:'0.00001',...env(b)}).then(f=>f.map(x=>({...s.g(x.attributes),st:s.st,rings:x.geometry?.rings})).filter(l=>l.rings),()=>null)));
+  const R=await Promise.all(hit.map(s=>query(s.url,{where:s.w,outFields:s.f,maxAllowableOffset:'0.00001',...env(b)}).then(f=>Object.assign(f.map(x=>({...s.g(x.attributes),st:s.st,rings:x.geometry?.rings})).filter(l=>l.rings),{raw:f.length}),()=>null)));
   if(n!==lotReq)return;$('lots').classList.remove('busy');
   const ok=R.filter(Boolean);if(!on.parcel)return;
   if(!ok.length||(ok.length<R.length&&!ok.flat().length)){flash("Couldn't reach the county property records");return}
-  lots=ok.flat();lotB=ok.length===R.length?b:null;lotLayer.clearLayers();
+  lots=ok.flat();const full=ok.some(x=>x.raw>=1000&&x.raw%1000===0);lotB=ok.length===R.length&&!full?b:null;lotLayer.clearLayers();
   for(const l of lots){l.b=L.latLngBounds(toLL(l.rings).flat());L.polygon(toLL(l.rings),lotStyle()).on('click',e=>tapLot(e,l)).addTo(lotLayer)}
   paint();names();
   if(!lots.length)flash('No property records online for this area');
-  else if(ok.some(x=>x.length>=1000&&x.length%1000===0))flash('Too many lots here to draw them all. Zoom in more.')}
+  else if(full)flash('Too many lots here to draw them all. Zoom in more.')}
 function mid(l){ // widest stretch inside the lot, near its middle
   let best=[0];for(const t of[.5,.35,.65]){const y=l.b.getSouth()+(l.b.getNorth()-l.b.getSouth())*t,xs=[];
     for(const r of l.rings)for(let i=1;i<r.length;i++)if((r[i][1]>y)!==(r[i-1][1]>y))xs.push(r[i-1][0]+(y-r[i-1][1])/(r[i][1]-r[i-1][1])*(r[i][0]-r[i-1][0]));
