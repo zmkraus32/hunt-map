@@ -767,8 +767,8 @@ p{margin:8px 0;max-width:62ch}
 .tog:checked{background:var(--spruce)}.tog:checked::after{left:23px;background:var(--on)}
 label.lb{display:block;font-weight:700;margin:14px 0 4px}
 .txt{width:100%;height:50px;border:1.5px solid var(--dim);border-radius:12px;background:var(--sheet);padding:0 12px;font-size:17px}
-.kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.kinds button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:72px;border-radius:12px;background:var(--wood);font-size:13.5px;font-weight:600;line-height:1.1}
+.kinds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.kinds button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:66px;border-radius:12px;background:var(--wood);font-size:12.5px;font-weight:600;line-height:1.1}
 .kinds .on{background:var(--pin);color:#fff}
 .dial{margin-bottom:14px;display:flex;align-items:center;gap:18px}
 .dial svg{flex:none;width:136px;height:136px}
@@ -996,7 +996,8 @@ const mdb=(()=>{let p;const open=()=>p??=new Promise((ok,no)=>{const r=indexedDB
   const run=(st,m,f)=>open().then(db=>new Promise((ok,no)=>{const t=db.transaction(st,m),r=f(t.objectStore(st));if(m==='readonly'){r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}else{t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(t.error||r?.error)}}));
   return{get:(s,k)=>run(s,'readonly',o=>o.get(k)),all:s=>run(s,'readonly',o=>o.getAll()),keys:s=>run(s,'readonly',o=>o.getAllKeys()),put:(s,k,v)=>run(s,'readwrite',o=>o.put(v,k)),del:(s,ks)=>run(s,'readwrite',o=>{let r;for(const k of ks)r=o.delete(k);return r})}})();
 let forced=store.get('offline',false),misses=0;
-const off=()=>forced||navigator.onLine===false,weak=()=>!off()&&misses>=4;
+let appOff=null; // set by the Android app
+const off=()=>forced||(appOff??navigator.onLine===false),weak=()=>!off()&&misses>=4;
 const netOK=()=>{const w=weak();misses=0;if(w)netPill()},netMiss=()=>{misses++;if(misses===4)netPill()};
 const SAVED_Z=16;
 async function savedTile(kind,z,x,y){ // the tile itself, or its piece of the closest wider tile we have
@@ -1515,7 +1516,7 @@ function ruleNow(k,t=today()){const S=trSeason(t),up9=S.min<9&&t>='2026-09-08'?'
   if(k==='dh')return t>=S.jun&&t<=S.labor?{o:1,k:1,t:`Open. Keep up to 3 trout a day, 9 in. or longer, through ${md(S.labor)}. No bait.`}:{o:1,k:0,t:'Open. Let every trout go. No bait. You can keep 3 a day from June 15 through Labor Day.'};
   if(k==='ff'||k==='al'||k==='cr')return{o:1,k:0,t:`Open all year. Let every trout go.${k==='ff'?' Flies and fly rods only.':k==='al'?' Artificial lures and flies only, no bait.':''}`};
   return{o:null,k:null,t:'This water has its own rules. Check the rule book before you fish.'}}
-const calm=s=>{s=String(s||'').trim();if(!s||s!==s.toUpperCase())return s;return s.toLowerCase().replace(/\bconf\.? /g,'confluence with ').replace(/\b(brdg|brg)\b/g,'bridge').replace(/\bupst\b/g,'upstream of').replace(/\bdnst\b/g,'downstream of').replace(/\bcr?k\b/g,'creek').replace(/\brn\b/g,'run').replace(/\blk\b/g,'lake').replace(/\bpk\b/g,'park').replace(/(^|[\s(/.-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Sr|Us|Rt|Rr|Unt|Pa|T)(?=[\s\d.-])/g,x=>x.toUpperCase()).replace(/\b(Of|The|At|In|To|And|With|From)\b/g,x=>x.toLowerCase()).replace(/^./,x=>x.toUpperCase())};
+const calm=s=>{s=String(s||'').trim();if((s.match(/[A-Z]/g)||[]).length<(s.match(/[a-z]/g)||[]).length*1.5)return s;return s.toLowerCase().replace(/\bracoon\b/g,'raccoon').replace(/\bconf\.? /g,'confluence with ').replace(/\b(brdg|brg)\b/g,'bridge').replace(/\bupst\b/g,'upstream of').replace(/\bdnst\b/g,'downstream of').replace(/\bcr?k\b/g,'creek').replace(/\brn\b/g,'run').replace(/\blk\b/g,'lake').replace(/\bpk\b/g,'park').replace(/(^|[\s(/.-])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Sr|Us|Rt|Rr|Unt|Pa|T)(?=[\s\d.-])/g,x=>x.toUpperCase()).replace(/\b(Of|The|At|In|To|And|With|From|Miles|Upstream|Downstream)\b/g,x=>x.toLowerCase()).replace(/^./,x=>x.toUpperCase())};
 const evOf=(l,y=TR.y)=>(l||[]).map(e=>({d:y+'-'+e[0].slice(0,5),wk:e[0].endsWith('w'),sp:e[1],at:TR.p[e[2]],tm:e[3],h:TR.h[e[4]]}));
 const evDay=e=>(e.wk?'Week of ':'')+md(e.d),clock=n=>{const h=Math.floor(n/100),m=n%100;if(h===12&&!m)return'noon';return(h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' a.m.':' p.m.')};
 const LAKES=TR.l.map(([n,la,lo,c,reg,yr,ev],i)=>({key:'L'+i,lake:true,n,co:c,p:[la,lo],regs:[yr&&!/year-round/i.test(reg)?'Stocked Trout Waters Open Year-Round':reg||'Stocked Trout Waters'],extra:/bass|panfish|misc/i.test(reg)?reg:'',ev:evOf(ev)}));
@@ -1561,7 +1562,7 @@ function showTrout(o,ll){
   panel=null;mark();picked?.remove();picked=ll?L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false}).addTo(map):o.lake?L.circleMarker(o.p,{radius:18,color:'#ff5a00',weight:4,fill:false,interactive:false}).addTo(map):Object.assign(L.polyline(toLL(o.paths),{color:'#ff5a00',weight:15,opacity:.9,interactive:false}),{bringToFront(){}}).addTo(map);if(!ll&&!o.lake)paint();
   const p=ll?[ll.lat,ll.lng]:o.p,t=today(),{n,l}=lastNext(o),R=trRules(o),Sx=FISH.map(([k,w])=>[w,o.sp?.[k]||0]).filter(x=>x[1]),mx=Math.max(...Sx.map(x=>x[1]),1),names=e=>FISH.filter(([k])=>e.sp.includes(k)).map(x=>x[1]).join(', ')||'Not listed';
   const li=e=>`<div class="${e===n?'next':e===l||(e.wk?shift(e.d,6):e.d)<t?'past':''}"><dt><b>${evDay(e)}</b><span class="dim">${names(e)}</span></dt><dd><span class="dim">Truck met at ${clock(e.tm)}<br>${esc(e.at||'Place not listed')}</span></dd></div>`;
-  open(`<div class="head"><h2>${esc(o.n)}</h2>${X}</div><p class="at">${o.lake?'Stocked trout lake':'Stocked trout stream'}${o.co?', '+esc(o.co)+(/[,;]/.test(o.co)?' counties':' County'):''}</p>
+  open(`<div class="head"><h2>${esc(o.n)}</h2>${X}</div><p class="at">${o.lake?'Stocked trout lake':'Stocked trout stream'+(o.sec?', section '+o.sec:'')}${o.co?', '+esc(o.co)+(/[,;]/.test(o.co)?' counties':' County'):''}</p>
    <div class="facts"><div><b>${o.lake?o.ev.length:num(o.tot)}</b><span class="dim">${o.lake?(o.ev.length===1?'stocking':'stockings')+' in '+TR.y:'trout stocked in '+(o.yr||trYear)}</span></div><div><b class="fit">${n?evDay(n):l?evDay(l):'No dates'}</b><span class="dim">${n?'next stocking':l?'last stocked, '+l.d.slice(0,4):'on the '+TR.y+' list'}</span></div></div>
    ${R.map(x=>`<div class="stock${x.now.o===0?' shut':x.now.k?' keep':''}"><b>${RULE[x.k]&&x.r!=='Not listed'?RULE[x.k]:'Rules not listed'}</b><span>${x.now.t}</span></div>`).join('')}
    ${R.length>1?'<p class="flag">Parts of this stretch have different rules. Check the signs.</p>':''}${o.extra?`<p class="flag">Also under the ${esc(o.extra.replace(/ Special Regulations?/i,'').toLowerCase())} special regulations. Check the rule book.</p>`:''}${o.ks?'<p>Keystone Select water: the state adds larger trout here.</p>':''}
@@ -1589,7 +1590,7 @@ function troutPanel(){
    ${fromSeg()}${seg('tk',[['all','All'],['stream','Streams'],['lake','Lakes']],F.tk)}${seg('tw',[['all','Any rules'],['open','Open now'],['keep','Can keep trout']],F.tw)}
    <p class="dim">${trState==='failed'?"Couldn't load the state's stream map, so only lakes are listed. ":trState==='loading'?'Loading streams. ':''}${all.length?num(all.length)+(all.length===1?' water':' waters')+', closest first.':'Nothing matches.'}</p>
    ${trState==='failed'?'<div class="acts"><button class="btn" id="tRetry">Try again</button></div>':''}
-   ${all.slice(0,60).map(([d,o],i)=>{const r=trRules(o)[0];return`<button class="row" data-i="${i}"><span class="fdot" style="--c:${o.lake?'#16a5d8':trCol(o)}">${ico(o.lake?'<path d="M3 9c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0M3 15c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/>':FISHI)}</span><span class="g"><b>${esc(o.n)}</b><span class="dim">${o.lake?'Lake. ':`${num(o.tot)} trout. `}${trWhen(o)}${r.now.o===0?'. Closed now':r.now.k===0?'. Catch and release now':''}</span></span><span class="mi">${far(d)}</span></button>`}).join('')}
+   ${all.slice(0,60).map(([d,o],i)=>{const r=trRules(o)[0];return`<button class="row" data-i="${i}"><span class="fdot" style="--c:${o.lake?'#16a5d8':trCol(o)}">${ico(o.lake?'<path d="M3 9c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0M3 15c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/>':FISHI)}</span><span class="g"><b>${esc(o.n)}</b><span class="dim">${o.lake?'Lake. ':`${all.some(z=>z[1]!==o&&z[1].n===o.n&&z[1].co===o.co)&&o.sec?'Section '+o.sec+', ':''}${num(o.tot)} trout. `}${trWhen(o)}${r.now.o===0?'. Closed now':r.now.k===0?'. Catch and release now':''}</span></span><span class="mi">${far(d)}</span></button>`}).join('')}
    <div class="key"><span><i style="--c:#16c5ff"></i>Stocked stream</span><span><i style="--c:#c79bff"></i>Special rules</span></div>
    <p class="dim">Streams and fish counts: PA Fish and Boat Commission, ${trYear||TR.y}. Rules are a summary, so check the book before you keep a fish.</p>
    <div class="acts"><a class="btn" target="_blank" rel="noopener" href="${TROUTBOOK}">Rule book</a></div>`);
@@ -1715,13 +1716,14 @@ const pill=document.createElement('button');pill.id='net';pill.hidden=true;$('to
 function netPill(){const p=job?Math.round(job.n/job.total*100):0;pill.textContent=job?(panel==='offline'?'':'Saving map, '+p+'%'):off()?(forced?'Saved maps only':'No signal, using saved maps'):weak()?'Weak signal':'';pill.hidden=!pill.textContent}
 function netChanged(){misses=0;setBase(baseId);lotB=fieldB=parkB=trB=null;for(const s of SRC)s.detB=null;netPill();drawPacks();
   if(!off()){for(const s of SRC)if(s.state_==='failed')load(s,true);if(paState!=='ok')birds();if(trState!=='ok')trout()}detail();troutDetail();parking();parcels();fields();wind()}
+window.huntSignal=on=>{if(appOff===!on)return;appOff=!on;if(!forced)netChanged()};
 addEventListener('online',()=>{if(!forced)netChanged()});addEventListener('offline',()=>{if(!forced)netChanged()});
 mdb.all('packs').then(p=>{PACKS=p;drawPacks();if(off())netChanged()}).catch(()=>{});netPill();
 if('serviceWorker'in navigator&&location.protocol==='https:'&&!window.HuntApp)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ---------- Pins ---------- */
 const KIND={stand:['<path d="M8 21 10 3M16 21 14 3M9.500 8h5M9 12.500h6M8.500 17h7"/>','Stand or blind'],park:['<path d="M9 20V4h4.500a4.500 4.500 0 0 1 0 9H9"/>','Parking'],
- sign:['<path d="M12 21v-7M12 14C8 14 5 11 5 4M12 14c4 0 7-3 7-10M5.500 8.500 9 8M18.500 8.500 15 8"/>','Deer sign'],fish:[FISHI,'Fishing spot'],bird:['<path d="M4 20 14 10M20 4c-8 0-12 5-12 12 7 0 12-4 12-12z"/>','Birds flushed'],
+ sign:['<path d="M12 21v-7M12 14C8 14 5 11 5 4M12 14c4 0 7-3 7-10M5.500 8.500 9 8M18.500 8.500 15 8"/>','Deer sign'],fish:[FISHI,'Fishing'],bird:['<path d="M4 20 14 10M20 4c-8 0-12 5-12 12 7 0 12-4 12-12z"/>','Birds flushed'],
  cam:['<path d="M4 8h4l1.500-2.500h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3"/>','Trail camera'],gate:['<path d="M4 20V6M20 20V6M4 9h16M4 16h16M4 9l16 7"/>','Gate or access'],
  water:['<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>','Water'],other:['<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>','Other']};
 let pins=store.get('pins',[]);
