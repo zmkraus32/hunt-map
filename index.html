@@ -972,7 +972,7 @@ function paint(){
     if(s.det)det?s.det.addTo(map):s.det.remove();
     const st=style(s);s.over.eachLayer(l=>l.setStyle(st));s.det?.eachLayer(l=>l.setStyle(st))}
   picked?.bringToFront?.();halo?.bringToFront();dot?.bringToFront();
-  on.park&&z>=11?parkLayer.addTo(map):parkLayer.remove();
+  on.park&&z>=13?parkLayer.addTo(map):parkLayer.remove();
   on.bird?birdLayer.addTo(map):birdLayer.remove()}
 
 /* Zoomed in, swap the simplified outline for the agency's full-detail boundary. */
@@ -988,7 +988,7 @@ async function detail(){
       s.det?.remove();s.det=g;s.detB=b;paint()}catch{}}))}
 let parkB=null;
 async function parking(){
-  if(!on.park||map.getZoom()<11||parkB?.contains(map.getBounds()))return;
+  if(!on.park||map.getZoom()<13||parkB?.contains(map.getBounds()))return;
   const b=map.getBounds().pad(.5);
   try{const f=await query(PARK,{where:'1=1',outFields:'WORK_UNIT,SPACES',...env(b)});
     parkB=b;parkLayer.clearLayers();
