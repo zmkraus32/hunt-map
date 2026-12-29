@@ -40,6 +40,18 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: adb install hunt-map.apk && python3 android/test.py
+      - name: Put the screens side by side
+        if: always()
+        run: |
+          pip install -q pillow && python3 - <<'PY'
+          import glob
+          from PIL import Image
+          im = [Image.open(f).convert('RGB') for f in sorted(glob.glob('shots/*.png'))]
+          im = [i.resize((360, i.height * 360 // i.width)) for i in im]
+          w = Image.new('RGB', (370 * len(im), max(i.height for i in im)), 'white')
+          for k, i in enumerate(im): w.paste(i, (370 * k, 0))
+          w.save('shots/screens.png')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screenshots, path: shots }
@@ -51,7 +63,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: app }
+      - uses: actions/download-artifact@v4
+        with: { name: screenshots }
       - run: |
-          gh release create "app-${{ github.run_number }}" hunt-map.apk -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "app-${{ github.run_number }}" hunt-map.apk screens.png -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Hunt Map for Android, build ${{ github.run_number }}" --notes "Open this page on an Android phone and tap hunt-map.apk to install. Android 10 or newer. Test build."
         env: { GH_TOKEN: '${{ github.token }}' }
