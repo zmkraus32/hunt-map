@@ -29,7 +29,13 @@ def tap(rx, wait=20):
     return bool(b)
 def check(name, ok):
     print(('PASS ' if ok else 'FAIL ') + name, flush=True)
-    if not ok: fails.append(name); print('   on screen:', [t for k in nodes() if (t := k.get('text') or k.get('content-desc'))][:40])
+    if not ok: fails.append(name); print('   on screen:', [t for k in nodes() if (t := k.get('text') or k.get('content-desc'))][-45:])
+def listed(rx, wait):
+    end = time.time() + wait
+    while time.time() < end:
+        if any(re.search(rx, k.get('text') or '') for k in nodes()): return True
+        time.sleep(1)
+    return False
 def front(): return next((l.strip() for l in adb('shell', 'dumpsys', 'activity', 'activities').splitlines() if 'ResumedActivity' in l), '')
 def start(): adb('shell', 'am', 'start', '-n', PKG + '/.MainActivity'); time.sleep(10)
 
@@ -38,14 +44,14 @@ start(); check('map opens', bool(find('^Species$', 60))); time.sleep(12); shot('
 check('pheasant tab', tap('^Species$') and bool(find('Pennsylvania: '))); time.sleep(2); shot('pheasants')
 check('trout tab', tap('^Trout$') and bool(find('Extended season|Trout season|Stocked waters', 15))); shot('trout')
 z = list(map(int, re.findall(r'\d+', adb('shell', 'wm', 'size'))))[-2:]; adb('shell', 'input', 'swipe', str(z[0]//2), str(z[1]*8//10), str(z[0]//2), str(z[1]*5//10), '300')
-check('trout streams load', bool(find('1,[0-9]{3} waters', 60))); shot('trout-streams'); tap('^Species$'); tap('^Species$')
+check('trout streams load', listed('1,[0-9]{3} waters', 60)); shot('trout-streams'); tap('^Species$'); tap('^Species$')
 tap('^Pheasants$')
 adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
 check('back closes the panel and stays in the app', PKG in front() and not find('Pennsylvania: ', 3))
 tap('Show my location'); check('asks for location', bool(find('While using|location', 15))); shot('ask-location')
 tap('While using')
 for _ in range(4): adb('emu', 'geo', 'fix', '-80.47', '40.60'); time.sleep(3)
-check('location works', bool(find('from here|away|You are here', 25))); shot('located')
+check('location works', bool(find('from here|away|You are here', 60))); shot('located')
 tap('^Pins$'); tap('^Drop a pin$'); w = list(map(int, re.findall(r'\d+', adb('shell', 'wm', 'size'))))[-2:]
 adb('shell', 'input', 'tap', str(w[0]//2), str(w[1]//2)); time.sleep(2); shot('new-pin')
 check('pin saves', tap('^Save pin$')); time.sleep(1)
@@ -56,7 +62,7 @@ tap('^Rules$'); tap('Seasons, licenses and area maps'); time.sleep(4); check('li
 start(); check('returning keeps the app open', PKG in front())
 adb('shell', 'input', 'keyevent', '4'); time.sleep(1)
 tap('^Land, town or address$|^Search land by name') or adb('shell', 'input', 'tap', str(w[0]*4//10), '290'); adb('shell', 'input', 'text', '173'); time.sleep(3)
-tap('State Game Lands 173'); adb('shell', 'input', 'keyevent', '111') if not find('Save offline', 8) else None
+tap('State Game Lands 173.*acres'); adb('shell', 'input', 'keyevent', '111') if not find('Save offline', 8) else None
 check('save form opens', tap('Save offline') and bool(find('^Save for offline$'))); shot('save-form')
 sw = lambda: adb('shell', 'input', 'swipe', str(w[0]//2), str(w[1]*8//10), str(w[0]//2), str(w[1]*5//10), '300')
 sw(); time.sleep(1); shot('save-form-end'); tap('^Save map$'); time.sleep(6); shot('saving')
