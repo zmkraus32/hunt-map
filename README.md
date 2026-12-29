@@ -28,3 +28,11 @@ Lettering is National Park (SIL Open Font License 1.1). The map runs on Leaflet 
 
 ## Android app
 `android/` wraps this page in an app. GitHub Actions builds it, tests it on an emulator and posts it under Releases. Pages edits reach the app without a new install. The signing key in `android/` is a public test key.
+
+## Steelhead data
+
+- Pennsylvania streams, parking and easements: PA Fish and Boat Commission Erie Steelhead map service, read live.
+- Ohio and New York stream lines: NHDPlus V2.1 (USGS/EPA), read live and trimmed to the reach steelhead can use.
+- New York parking: NYS DEC Public Fishing Parking Areas, read live. DEC does not allow secondary distribution, so it is not stored in this repo.
+- Flow and temperature: USGS water services, with the newer USGS Water Data API as a backup.
+- Run and spawning dates are typical ranges from the state agencies. Rules are a summary for 2026-27 and need a yearly check.
