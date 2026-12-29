@@ -850,6 +850,8 @@ const DETAIL_ZOOM=13, FRESH_DAYS=7;
 const OH_FORESTS=new Set(['BEAVER CREEK','BLUE ROCK','BRUSH CREEK','DEAN','FERNWOOD','GIFFORD','HARRISON','HOCKING','MAUMEE','MOHICAN-MEMORIAL','MOHICAN MEMORIAL','PERRY','PIKE','RICHLAND FURNACE','SCIOTO TRAIL','SHADE RIVER','SHAWNEE','SUNFISH CREEK','TAR HOLLOW','VINTON FURNACE','WEST BLUE ROCK','WILLOW GROVE','YELLOW CREEK','ZALESKI']);
 const OHIO='https://gis2.ohiodnr.gov/arcgis/rest/services/DOW_Services/DOW_HuntingLands/MapServer/0/query';
 const ohName=a=>{const l=a.LANDS_NAME||'',n=title(a.ALT_NAME);return n+(/\bwildlife area\b/i.test(n)?'':/WA$/.test(l)?' Wildlife Area':/SP$/.test(l)?' State Park':'')};
+// Parks on DCNR's list of state parks that do not allow hunting, or allow it only by special hunt.
+const NO_HUNT=/^(Bendigo|Benjamin Rush|Big Spring|Buchanan's Birthplace|Cherry Springs|Fort Washington|Fowlers Hollow|Hills Creek|Hyner View|Kooser|Laurel Caverns|Laurel Mountain|McCalls Dam|Memorial Lake|Milton|Mont Alto|Neshaminy|Nolde Forest|Norristown Farm|Patterson|Penn Roosevelt|Poe Paddy|Point|Presque Isle|Prouty Place|Ralph Stover|Ravensburg|Samuel S\.? Lewis|Sand Bridge|Susquehanna|Susquehannock|Tyler|Upper Pine Bottom|Washington Crossing)( State| Environmental| Park| Historic|$)/;
 const PGC_OK=a=>a.CURRENT_!=='N'&&a.CURRENT_!=='P'&&!/no hunting/i.test(a.NAME||'');
 const coopName=a=>{const n=String(a.NAME||'').replace(/^\d+\s*-\s*/,'').replace(/\s+/g,' ').trim();return !n||/^hunting area/i.test(n)?'Cooperative Area '+(a.SGL-2000)+(n?', '+n:''):n};
 const SRC=[
@@ -867,11 +869,21 @@ const SRC=[
   note:'Managed by the Pennsylvania Game Commission for hunting and trapping. Watch for posted propagation areas and safety zones.'},
  // The same layer also holds agency offices (1000s) and game farms and radio towers (0), both left out, and cooperative properties (2000s).
  {id:'pacoop',state:'PA',label:'Pennsylvania cooperative areas',color:'#0a7f96',url:'https://pgcportal.pa.gov/arcgis/rest/services/GIS/Lookup/MapServer/300/query',where:'SGL>=2000',fields:'SGL,NAME,ACRES,CURRENT_',
-  keep:a=>a.SGL>=2000&&PGC_OK(a),key:a=>coopName(a),name:a=>coopName(a),acres:a=>a.ACRES,flagOf:n=>/archery only/i.test(n)?'Archery only, according to the Game Commission map.':'',
+  keep:a=>a.SGL>=2000&&PGC_OK(a)&&!/state park/i.test(a.NAME||''),key:a=>coopName(a),name:a=>coopName(a),acres:a=>a.ACRES,flagOf:n=>/archery only/i.test(n)?'Archery only, according to the Game Commission map.':'',
   note:'Not a state game land. The Game Commission includes it on its lands map, but rules differ by property, so check with the landowner agency before you hunt.'},
  {id:'pasf',state:'PA',label:'Pennsylvania state forests',color:'#0b6b4f',url:'https://maps.dcnr.pa.gov/agsprod/rest/services/BOF/StateForests/MapServer/0/query',where:'SubType=1',fields:'SF_Name,Acreage',
   key:a=>a.SF_Name,name:a=>(a.SF_Name||'Unnamed')+(/state forest/i.test(a.SF_Name||'')?'':' State Forest'),acres:a=>a.Acreage,
   note:'All Pennsylvania state forests are open to hunting in season, apart from safety zones around buildings and picnic areas.'},
+ {id:'pastate',state:'PA',label:'Pennsylvania state parks',color:'#a0338a',url:'https://maps.dcnr.pa.gov/agsprod/rest/services/Parks/State_Parks/MapServer/9/query',where:'1=1',fields:'PARK_NAME,GIS_ACRE',
+  keep:a=>a.PARK_NAME&&!NO_HUNT.test(a.PARK_NAME),key:a=>a.PARK_NAME,name:a=>a.PARK_NAME,acres:a=>a.GIS_ACRE,
+  flagOf:n=>/^(Delaware Canal|Ridley Creek)/.test(n)?'Archery only. Only part of this park is open to hunting.':'Only part of this park is open to hunting. The outline and acres are the whole park, so check the park\'s hunting map before you go.',
+  linkOf:n=>['Park hunting rules and map','https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/'+n.toLowerCase().replace(/[.']/g,'').replace(/\s+/g,'-')+'/hunting'],
+  note:'Open during established seasons under state park and Game Commission rules.'},
+ {id:'ohmetro',state:'OH',label:'Ohio metro park hunting areas',color:'#d81b60',approx:true,key:a=>a.n,name:a=>a.n,acres:a=>a.ac,
+  static:[{attributes:{n:'Battelle Darby Creek Metro Park',ac:1304},geometry:{rings:[[[-83.22105,39.87287],[-83.21844,39.87276],[-83.21655,39.87057],[-83.21552,39.86789],[-83.20599,39.87184],[-83.20328,39.86837],[-83.2004,39.86472],[-83.19776,39.86107],[-83.19786,39.85375],[-83.19627,39.85345],[-83.1962,39.85101],[-83.19801,39.8507],[-83.19754,39.84814],[-83.19279,39.84816],[-83.19162,39.84859],[-83.19277,39.84736],[-83.19349,39.84522],[-83.19664,39.84448],[-83.19675,39.84295],[-83.20236,39.84293],[-83.20247,39.84122],[-83.21102,39.84148],[-83.2112,39.8474],[-83.21397,39.84739],[-83.21388,39.84452],[-83.21578,39.84451],[-83.21595,39.85019],[-83.21801,39.85049],[-83.21977,39.85109],[-83.21943,39.85823],[-83.21892,39.86251],[-83.21873,39.86922],[-83.22114,39.87055],[-83.22181,39.87165],[-83.22105,39.87287]]]}}],
+  flagOf:()=>'Approximate edges, traced from the park\'s 2022 hunting map. Follow posted signs.',
+  linkOf:()=>['Official hunting map and rules','https://www.metroparks.net/wp-content/uploads/2022/10/BDC-Public-Hunting-map-and-rules.pdf'],
+  note:'Public hunting area for small game, deer and waterfowl, listed as open September 1 to February 28. The park calls it 800 acres, but its map measures about 1,300. Separate deer areas and lottery hunts are not shown.'},
  {id:'nf',state:'both',label:'National forests',color:'#806000',url:'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_BasicOwnership_01/MapServer/0/query',where:"FORESTNAME IN ('Wayne National Forest','Allegheny National Forest') AND OWNERCLASSIFICATION='USDA FOREST SERVICE'",fields:'FORESTNAME',
   key:a=>a.FORESTNAME||a.forestname,name:a=>a.FORESTNAME||a.forestname,stateOf:a=>/Wayne/.test(a.FORESTNAME||a.forestname)?'OH':'PA',
   note:'Only parcels the Forest Service owns are shaded. Private land is mixed in, so watch boundary signs closely.'}
@@ -921,7 +933,7 @@ const on=Object.assign(Object.fromEntries(SRC.map(s=>[s.id,true])),{park:true,bi
 let AREAS=[],picked=null;
 const pinLayer=L.layerGroup().addTo(map),parkLayer=L.layerGroup(),birdLayer=L.layerGroup();
 const toLL=rings=>rings.map(r=>r.map(p=>[p[1],p[0]]));
-const style=s=>({color:s.color,weight:map.getZoom()>=11?3:1.4,fillColor:s.color,fillOpacity:baseId==='topo'?.34:.28});
+const style=s=>({color:s.color,weight:map.getZoom()>=11?3:1.4,fillColor:s.color,fillOpacity:baseId==='topo'?.34:.28,dashArray:s.approx?'7 6':null});
 
 function ringArea(rings){ // signed sum: Esri outer rings run clockwise and holes the other way
   let t=0;const R=6371008.8,q=Math.PI/180;
@@ -941,6 +953,7 @@ function build(s,feats){
   AREAS.push(...by.values());s.state_='ok'}
 
 async function load(s,force){
+  if(s.static){build(s,s.static);s.when=Date.now();paint();near();return}
   const c=await idb.get(s.id);
   if(c){build(s,c.f);s.when=c.t;paint();near()}
   if(c&&!force&&Date.now()-c.t<FRESH_DAYS*864e5)return;
@@ -981,7 +994,7 @@ const env=b=>({geometry:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(
 async function detail(){
   if(map.getZoom()<DETAIL_ZOOM)return;
   const v=map.getBounds(),b=v.pad(.6);
-  await Promise.all(SRC.filter(s=>on[s.id]&&s.by&&!s.detB?.contains(v)&&[...s.by.values()].some(o=>o.bounds.intersects(b))).map(async s=>{
+  await Promise.all(SRC.filter(s=>on[s.id]&&s.url&&s.by&&!s.detB?.contains(v)&&[...s.by.values()].some(o=>o.bounds.intersects(b))).map(async s=>{
     const n=s.req=(s.req||0)+1;
     try{const f=await query(s.url,{where:s.where,outFields:s.fields,maxAllowableOffset:'0.00001',...env(b)});
       if(n!==s.req)return;
@@ -1064,13 +1077,13 @@ function near(){
 function tapArea(e,o){if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;showArea(o,[e.latlng.lat,e.latlng.lng])}
 function showArea(o,p){
   panel=null;mark();picked?.remove();picked=L.polygon(toLL(o.rings),{color:baseId==='topo'&&!night()?'#10261c':'#fff',weight:4,fill:false,interactive:false}).addTo(map);
-  const s=o.src,flag=s.flag||s.flagOf?.(o.name),home=store.get('home',null),from=me?[me,'from you']:home?[L.latLng(home),'from home']:null;
+  const s=o.src,flag=s.flag||s.flagOf?.(o.name),link=s.linkOf?.(o.name)||['Look up rules','https://www.google.com/search?q='+encodeURIComponent(o.name+' '+(o.state==='OH'?'Ohio':'Pennsylvania')+' hunting map rules')],home=store.get('home',null),from=me?[me,'from you']:home?[L.latLng(home),'from home']:null;
   sheet.style.setProperty('--c',s.color);const mi=from&&miles(from[0],o);
   open(`<div class="board" style="--c:${s.color}">${shape(o)}<div><h2>${esc(o.name)}</h2><p>${esc(s.label)}</p></div>${X}</div>
    <div class="facts"><div><b>${num(o.acres)}</b><span class="dim">acres</span></div>${from?`<div><b>${mi<.05?'Inside':far(mi)}</b><span class="dim">${mi<.05?(me?'you are on this land':'home is on this land'):from[1]}</span></div>`:''}</div>
    ${flag?`<p class="flag">${esc(flag)}</p>`:''}${s.note?`<p>${esc(s.note)}</p>`:''}
    <div class="acts">${p?`<a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Drop pin here</button>`:'<button class="btn go" id="aZoom">Zoom to area</button>'}
-   <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(o.name+' '+(o.state==='OH'?'Ohio':'Pennsylvania')+' hunting map rules')}">Look up rules</a></div>
+   <a class="btn" target="_blank" rel="noopener" href="${esc(link[1])}">${esc(link[0])}</a></div>
    ${p?`<p class="dim">Directions go to the spot you tapped: ${spot(p)}</p>`:'<p class="dim">Tap the spot you want on the map to get directions there.</p>'}`);
   body.scrollTop=0;
   if($('aZoom'))$('aZoom').onclick=()=>fit(o);
@@ -1130,7 +1143,7 @@ const P={
  info(){
   const a=(u,t)=>`<a class="row" target="_blank" rel="noopener" href="${u}"><span class="g"><b>${t}</b></span>${ico('<path d="M9 6l6 6-6 6"/>')}</a>`;
   open(`<div class="head"><h2>Before you go</h2>${X}</div><p class="flag">This map is a scouting aid, not a legal boundary. Posted signs and the agency's own map win every time.</p>
-   <p>Private hunter-access properties, most Pennsylvania state parks and leased private land are not shown. Blank ground does not always mean closed, and it never means open.</p>
+   <p>Private hunter-access properties and leased private land are not shown. Other city, county and metro parks that allow hunting may be missing too. Blank ground does not always mean closed, and it never means open.</p>
    <h3>Ohio</h3>${a('https://ohiodnr.gov','Seasons, licenses and area maps')}
    ${a('https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/wildlife/wildlife-area-maps/State%20Owned%20Lands%20Designated%20as%20Public%20Hunting%20Areas.pdf','State lands designated for public hunting')}
    <h3>Pennsylvania</h3>${a('https://www.pa.gov/agencies/pgc/newsroom/final-2026-27-hunting-seasons-approved','2026–27 seasons and bag limits')}
