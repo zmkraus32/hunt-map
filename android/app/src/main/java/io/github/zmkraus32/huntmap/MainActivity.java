@@ -6,12 +6,16 @@ import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
@@ -47,6 +51,10 @@ public class MainActivity extends Activity {
     private GeolocationPermissions.Callback locationReply;
     private String locationOrigin;
     private ValueCallback<Uri[]> fileReply;
+    private final ConnectivityManager.NetworkCallback signal = new ConnectivityManager.NetworkCallback() {
+        @Override public void onAvailable(Network n) { tellPage(true); }
+        @Override public void onLost(Network n) { tellPage(hasSignal()); }
+    };
 
     @Override
     protected void onCreate(Bundle state) {
@@ -82,6 +90,8 @@ public class MainActivity extends Activity {
                 web.evaluateJavascript("fetch('" + url.replace("'", "") + "').then(r=>r.text()).then(t=>HuntApp.savePins(t))", null);
             else openOutside(Uri.parse(url));
         });
+        web.setNetworkAvailable(hasSignal());
+        getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(signal);
         if (state == null || web.restoreState(state) == null) web.loadUrl(PAGE);
     }
 
@@ -93,7 +103,18 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() { super.onPause(); web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
-    @Override protected void onDestroy() { ((ViewGroup) web.getParent()).removeView(web); web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() { getSystemService(ConnectivityManager.class).unregisterNetworkCallback(signal); ((ViewGroup) web.getParent()).removeView(web); web.destroy(); super.onDestroy(); }
+
+    private boolean hasSignal() {
+        ConnectivityManager c = getSystemService(ConnectivityManager.class);
+        NetworkCapabilities n = c.getNetworkCapabilities(c.getActiveNetwork());
+        return n != null && n.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+    }
+
+    /** The page switches to saved maps by itself when the phone loses signal. */
+    private void tellPage(boolean on) {
+        runOnUiThread(() -> { if (!isDestroyed()) web.setNetworkAvailable(on); });
+    }
 
     /** Back closes an open panel or search list first, then leaves the app. */
     @Override
@@ -217,8 +238,16 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** The page's only way into the phone: write one pin backup to Downloads. */
+    /** What the page may ask of the phone: write a pin backup to Downloads, and keep the screen on while a map saves. */
     private class Saver {
+        @JavascriptInterface
+        public void keepAwake(boolean on) {
+            runOnUiThread(() -> {
+                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+
         @JavascriptInterface
         public void savePins(String gpx) {
             String said = "Couldn't save the pin backup";

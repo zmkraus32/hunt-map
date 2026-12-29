@@ -50,8 +50,18 @@ f = adb('shell', 'cat', '/sdcard/Download/hunt-pins.gpx'); check('pin backup lan
 tap('Import GPX'); time.sleep(3); check('import opens the file picker', PKG not in front()); shot('import'); adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
 tap('^Rules$'); tap('Seasons, licenses and area maps'); time.sleep(4); check('links open outside the app', PKG not in front()); shot('link')
 start(); check('returning keeps the app open', PKG in front())
+adb('shell', 'input', 'keyevent', '4'); time.sleep(1)
+tap('^Land, town or address$|^Search land by name') or adb('shell', 'input', 'tap', str(w[0]*4//10), '290'); adb('shell', 'input', 'text', '173'); time.sleep(3)
+tap('State Game Lands 173'); adb('shell', 'input', 'keyevent', '111') if not find('Save offline', 8) else None
+check('save form opens', tap('Save offline') and bool(find('^Save for offline$'))); shot('save-form')
+sw = lambda: adb('shell', 'input', 'swipe', str(w[0]//2), str(w[1]*8//10), str(w[0]//2), str(w[1]*5//10), '300')
+sw(); time.sleep(1); shot('save-form-end'); tap('^Save map$'); time.sleep(6); shot('saving')
+end = time.time() + 420; ok = None
+while time.time() < end and not ok: ok = find('^Saved [A-Z][a-z]+ [0-9]+, 20', 5); 
+sw(); time.sleep(1); check('hunting area saves', bool(ok)); shot('saved'); print('   ', [t for k in nodes() if (t := k.get('text') or '') and ('MB' in t or 'Missing' in t)])
+adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable'); check('app notices lost signal', bool(find('No signal, using saved maps', 25)))
 adb('shell', 'am', 'force-stop', PKG); adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable'); time.sleep(4)
-start(); time.sleep(10); check('opens with no signal', bool(find('^Pheasants$', 40))); shot('offline')
+start(); time.sleep(10); check('opens with no signal', bool(find('^Pheasants$', 40))); shot('offline'); tap('^Layers$'); tap('^Offline maps'); sw(); time.sleep(1); tap('State Game Lands 173'); time.sleep(4); check('saved map opens with no signal', bool(find('No signal, using saved maps'))); shot('offline-map'); [adb('shell', 'input', 'tap', str(w[0]//2), str(w[1]*4//10)) for _ in range(2)]; time.sleep(5); shot('offline-zoom')
 check('pin still there', tap('^Pins$') and bool(find('^1 pin$', 10)))
 adb('shell', 'svc', 'wifi', 'enable'); adb('shell', 'svc', 'data', 'enable')
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if PKG in l]; check('no crashes', not crash); print('\n'.join(crash[:20]))
