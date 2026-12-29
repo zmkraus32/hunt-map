@@ -942,7 +942,7 @@ function build(s,feats){
 
 async function load(s,force){
   const c=await idb.get(s.id);
-  if(c){build(s,c.f);s.when=c.t;paint()}
+  if(c){build(s,c.f);s.when=c.t;paint();near()}
   if(c&&!force&&Date.now()-c.t<FRESH_DAYS*864e5)return;
   if(!c)s.state_='loading';progress();
   try{const f=(await query(s.url,{where:s.where,outFields:s.fields,maxAllowableOffset:'0.0008',geometryPrecision:'5'}))
