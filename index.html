@@ -1183,7 +1183,7 @@ $('gps').onclick=()=>{
   watch=navigator.geolocation.watchPosition(p=>{me=L.latLng(p.coords.latitude,p.coords.longitude);
     if(!dot){halo=L.circle(me,{radius:p.coords.accuracy,color:'#1666d8',weight:1,fillOpacity:.12,interactive:false}).addTo(map);dot=L.circleMarker(me,{radius:8,color:'#fff',weight:3,fillColor:'#1666d8',fillOpacity:1,interactive:false}).addTo(map)}
     dot.setLatLng(me);if(first){F.from='me';near()}halo.setLatLng(me).setRadius(p.coords.accuracy);
-    if(follow)first?map.setView(me,Math.max(14,map.getZoom())):map.panTo(me);first=false},
+    if(follow)first?map.setView(me,Math.max(11,map.getZoom())):map.panTo(me);first=false},
    e=>{if(e.code!==1&&me)return;navigator.geolocation.clearWatch(watch);watch=null;follow=false;$('gps').classList.remove('on');
      flash(e.code===1?'Location is blocked. Allow it for this page in your browser settings.':"Couldn't get a location fix")},{enableHighAccuracy:true,maximumAge:5000,timeout:30000})};
 map.on('dragstart',()=>{if(follow){follow=false;$('gps').classList.remove('on')}});
