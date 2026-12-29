@@ -1641,10 +1641,10 @@ const STR=[
 ['oh11','Wheeler Creek','OH','E',['Wheeler Creek'],[41.855,-80.991],4,null,'','Lower creek','','',{s:1}],
 ['oh12','Indian Creek','OH','E',['Indian Creek'],[41.866,-80.922],4,null,'','Lower creek','','',{s:1}],
 ['oh13','Turkey Creek (Ohio)','OH','E',['Turkey Creek'],[41.974,-80.531],0,[-80.6,41.9,-80.5195,41.99],'','Lake Erie up to the Pennsylvania line','','',{s:1}],
-['pa1','Elk Creek','PA','E',0,[42.0238,-80.3704],0,0,'04213075','The largest and most popular Erie stream','','',{gn:'Brandy Run, which feeds Elk Creek near Girard'}],
+['pa1','Elk Creek','PA','E',0,[42.0238,-80.3704],0,0,'','The largest and most popular Erie stream','','',{}],
 ['pa2','Walnut Creek (Pennsylvania)','PA','E',0,[42.0753,-80.2374],0,0,'04213152','The second most popular Erie stream','','',{}],
 ['pa3','Twentymile Creek (Pennsylvania)','PA','E',0,[42.2601,-79.7815],0,0,'','The largest steelhead stream east of Erie','Some posted land, mostly south of Route 5 and south of Route 20.','',{}],
-['pa4','Conneaut Creek (Pennsylvania)','PA','E',0,[41.9179,-80.4691],0,0,'04212895','From the Ohio line upstream','','',{}],
+['pa4','Conneaut Creek (Pennsylvania)','PA','E',0,[41.9179,-80.4691],0,0,'04213000','From the Ohio line upstream','','',{gn:'the lower creek in Conneaut, Ohio'}],
 ['pa5','Crooked Creek','PA','E',0,[42.0026,-80.4313],0,0,'','','The lower end, from the lake up to Abels Road, is a nursery and is closed to fishing.','',{}],
 ['pa6','Sixteenmile Creek','PA','E',0,[42.2413,-79.8331],0,0,'','','','',{}],
 ['pa7','Twelvemile Creek','PA','E',0,[42.2084,-79.9149],0,0,'','','','',{}],
@@ -1687,7 +1687,7 @@ const STR=[
 ['ny37','Eighteenmile Creek (Niagara County)','NY','O',['Eighteenmile Creek'],[43.339,-78.719],2.2,[-78.8,43.29,-78.65,43.36],'04219768','Lake Ontario up to Burt Dam, 2.2 miles','Public access at Fisherman’s Park in Burt.','',{top:1}],
 ['ny38','Twelve Mile Creek','NY','O',['Twelvemile Creek'],[43.311,-78.854],5,null,'','Lowest 5 miles','About 2.2 miles have public fishing rights.','/media/7461',{}],
 ['ny39','East Branch Twelve Mile Creek','NY','O',['East Branch Twelvemile Creek'],[43.317,-78.836],7,null,'','Lowest 7 miles','About 4 miles have public fishing rights.','/media/7461',{}]];
-const steelLayer=L.layerGroup(),steelNear=L.layerGroup(),steelDots=L.layerGroup();let STEEL=[],stState='idle',stX=null,FLOW={},flowAt=0;
+const steelLayer=L.layerGroup(),steelNear=L.layerGroup(),steelDots=L.layerGroup(),steelLots=L.layerGroup(),steelLotsOn=L.layerGroup();let STEEL=[],stState='idle',stX=null,FLOW={},flowAt=0;
 const LAKE={E:'Lake Erie',O:'Lake Ontario',N:'the Niagara River'},STN={OH:'Ohio',PA:'Pennsylvania',NY:'New York'};
 const STBASE=STR.map(([id,n,st,w,g,p,mi,box,ga,reach,acc,link,x])=>({key:id,n,st,w,g,p,mi,box:box||(g?[p[1]-mi/48-.02,p[0]-mi/66-.02,p[1]+mi/48+.02,p[0]+mi/66+.02]:null),ga,reach,acc,link:link?(st==='NY'?DEC+link:OHM+'river-stream-fishing/'+link+'.pdf'):'',...x,paths:[]}));
 STEEL=STBASE.map(o=>({...o}));
@@ -1753,14 +1753,14 @@ const STRUN={OH:'Fish are in from October through May. The biggest numbers often
 
 const stCol=o=>o.shut?'#ff4438':o.cr&&o.w==='E'?'#c79bff':'#ff7ab8',stOpen=o=>stRule(o).o;
 const tapSteel=o=>e=>{if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;showSteel(o,e.latlng)};
-function paintSteel(z){for(const l of[steelLayer,steelNear,steelDots])l.remove();if(!on.steel)return;
+function paintSteel(z){for(const l of[steelLayer,steelNear,steelDots,steelLotsOn])l.remove();steelLotsOn.clearLayers();if(!on.steel)return;
   if(z>=9){steelLayer.addTo(map);steelLayer.eachLayer(l=>l.bringToFront())}
-  steelDots.addTo(map);const r=z>=9?5:7;steelDots.eachLayer(l=>{const hide=z>=9&&l.o.paths.length;l.setRadius(hide?0:r);l.setStyle({opacity:hide?0:1,fillOpacity:hide?0:1});l.bringToFront()});if(z>=ST_ZOOM)steelNear.addTo(map)}
-function drawSteel(){steelLayer.clearLayers();steelNear.clearLayers();steelDots.clearLayers();
+  steelDots.addTo(map);const r=z>=9?5:7;steelDots.eachLayer(l=>{const hide=z>=9&&l.o.paths.length;l.setRadius(hide?0:r);l.setStyle({opacity:hide?0:1,fillOpacity:hide?0:1});l.bringToFront()});if(z>=ST_ZOOM){steelNear.addTo(map);const v=map.getBounds().pad(.5);steelLots.eachLayer(l=>{if(v.contains(l.getLatLng()))steelLotsOn.addLayer(l)});steelLotsOn.addTo(map)}}
+function drawSteel(){steelLayer.clearLayers();steelNear.clearLayers();steelDots.clearLayers();steelLots.clearLayers();
   for(const x of stX?.ease||[])L.polygon(toLL(x.g),{color:'#d9ffb0',weight:1.5,fillColor:'#7ddc3a',fillOpacity:.35}).on('click',e=>{if(mode)return;L.DomEvent.stopPropagation(e);showSpot(x.n||'Public fishing easement','Public fishing easement, PA Fish and Boat Commission',[e.latlng.lat,e.latlng.lng])}).addTo(steelNear);
   for(const o of STEEL){if(o.paths.length){const ll=toLL(o.paths);L.polyline(ll,{color:'#2b0a1c',weight:7,opacity:.75,interactive:false}).addTo(steelLayer);L.polyline(ll,{color:stCol(o),weight:4,interactive:false,...(o.shut?{dashArray:'8 7'}:{})}).addTo(steelLayer);L.polyline(ll,{color:'#000',opacity:0,weight:26}).on('click',tapSteel(o)).addTo(steelLayer)}
     const m=L.circleMarker(o.p,{radius:7,color:'#fff',weight:2,fillColor:stCol(o),fillOpacity:1}).on('click',tapSteel(o));m.o=o;m.addTo(steelDots)}
-  for(const k of stX?.park||[])L.marker(k.p,{icon:L.divIcon({className:'park',html:'P',iconSize:[18,18]}),title:'Fishing parking'}).on('click',()=>{if(!mode)showSpot('Parking, '+k.n,k.t||'Public fishing access, New York DEC',k.p)}).addTo(steelNear);
+  for(const k of stX?.park||[])L.marker(k.p,{lot:1,icon:L.divIcon({className:'park',html:'P',iconSize:[18,18]}),title:'Fishing parking'}).on('click',()=>{if(!mode)showSpot('Parking, '+k.n,k.t||'Public fishing access, New York DEC',k.p)}).addTo(steelLots);
   paint()}
 function seeSteel(o){if(!on.steel){on.steel=true;store.set('layers',on);paint()}follow=false;const pd=innerWidth<860?{paddingTopLeft:[20,80],paddingBottomRight:[70,innerHeight*.56]}:{paddingTopLeft:[440,90],paddingBottomRight:[90,140]};map.fitBounds(o.bounds,{...pd,maxZoom:14})}
 const stFlow=o=>{const f=FLOW[o.ga];return f?[f.q!=null?num(f.q)+' cfs':'',f.c!=null?fah(f.c)+'°F':''].filter(Boolean).join(', '):''};
@@ -1768,13 +1768,13 @@ const stYear=()=>{const n=stNow();return`<dl class="rel">${STYEAR.map((x,i)=>`<d
 
 function showSteel(o,ll){
   panel=null;mark();picked?.remove();picked=L.circleMarker(ll||o.p,{radius:ll?8:16,color:ll?'#fff':'#ff5a00',weight:ll?3:4,fill:!!ll,fillColor:'#ff5a00',fillOpacity:1,interactive:false}).addTo(map);
-  const p=ll?[ll.lat,ll.lng]:o.p,R=stRule(o),f=FLOW[o.ga],T=f?.c!=null?fah(f.c):null,n=stNow(),pk=(stX?.park||[]).filter(k=>k.s==='PA'?o.st==='PA'&&paName(k.n)===paName(o.n):o.st==='NY'&&o.paths.length&&o.bounds.pad(.1).contains(k.p)&&trNear(L.latLng(k.p),o)<.5);
+  const p=ll?[ll.lat,ll.lng]:o.p,R=stRule(o),f=FLOW[o.ga],T=f?.c!=null?fah(f.c):null,n=stNow(),pk=(stX?.park||[]).filter(k=>k.s==='PA'?o.st==='PA'&&paName(k.n)===paName(o.n):o.st==='NY'&&o.paths.length&&o.bounds.pad(.1).contains(k.p)&&trNear(L.latLng(k.p),o)<.5).sort((a,b)=>map.distance(a.p,o.p)-map.distance(b.p,o.p));
   open(`<div class="head"><h2>${esc(o.n)}</h2>${X}</div><p class="at">${o.shut?'Closed stream':'Steelhead stream'}, ${STN[o.st]}. ${o.w==='N'?'Runs to Lake Ontario':'Runs to '+LAKE[o.w]}</p>
    ${f&&!o.shut?`<div class="facts"><div><b>${f.q!=null?num(f.q)+' cfs':'No reading'}</b><span class="dim">flow now</span></div><div><b>${T!=null?T+'°F':'No reading'}</b><span class="dim">water temperature</span></div></div>`:''}
    <div class="stock${R.o?' keep':' shut'}"><b>${R.h}</b><span>${R.t}${o.shut?'':' '+STNEED[o.st]}</span></div>
    ${o.shut?'':`${o.cr?`<p class="flag">${o.cr}</p>`:''}${o.pv?'<p class="flag">Private banks. Ask the landowner before you fish.</p>':''}
    ${n<0?'<div class="stock"><b>Steelhead are out in the lake</b><span>The next run starts around Sept. 15.</span></div>':`<div class="stock now"><b>Now: ${STYEAR[n][2].toLowerCase()}</b><span>${STYEAR[n][3]}</span></div>`}`}
-   <div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="sZoom">Show the stream</button><button class="btn" id="sPin">Drop pin here</button></div>
+   <div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(!ll&&pk[0]?.p||p)}">${GO}Directions</a><button class="btn" id="sZoom">Show the stream</button><button class="btn" id="sPin">Drop pin here</button></div>
    ${o.shut?'':`<h3>When to fish</h3><dl class="info"><div><dt>The run</dt><dd>${STRUN[o.st==='NY'?(o.w==='E'?'E':'O'):o.st]}</dd></div><div><dt>Spawning</dt><dd>Mostly mid-March through late April. A few go earlier.</dd></div><div><dt>Best water</dt><dd>45 to 58°F, dropping and clearing after rain</dd></div></dl>`}
    ${f&&!o.shut?`<h3>Water now</h3><p>${T!=null?tempTalk(T)+' ':''}${f.q!=null?flowTalk(o,f.q):''} <span id="sTrend"></span></p><p class="dim">USGS gauge${o.gn?' on '+o.gn:''}. <a target="_blank" rel="noopener" href="https://waterdata.usgs.gov/monitoring-location/USGS-${o.ga}/">Full chart</a></p>`:o.shut?'':`<p class="dim">${o.ga?(off()?'Water levels need signal.':'The stream gauge has no current reading.'):'No stream gauge here. Check a nearby stream.'}</p>`}
    <h3>Where</h3><p>${[o.reach&&!o.about&&o.reach+'.',o.acc,o.nk?`Ohio stocks about ${o.nk},000 young steelhead here each spring.`:'',o.s?'Ohio does not stock this creek, but steelhead can turn up here. It is on the state’s no-snagging list.':'',o.about?esc(o.about):''].filter(Boolean).join(' ')}</p>
