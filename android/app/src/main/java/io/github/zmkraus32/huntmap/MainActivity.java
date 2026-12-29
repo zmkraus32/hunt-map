@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileReply;
     private final ConnectivityManager.NetworkCallback signal = new ConnectivityManager.NetworkCallback() {
         @Override public void onAvailable(Network n) { tellPage(true); }
-        @Override public void onLost(Network n) { tellPage(hasSignal()); }
+        @Override public void onLost(Network n) { tellPage(false); }
     };
 
     @Override
@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
 
     /** The page switches to saved maps by itself when the phone loses signal. */
     private void tellPage(boolean on) {
-        runOnUiThread(() -> { if (!isDestroyed()) web.setNetworkAvailable(on); });
+        runOnUiThread(() -> { if (!isDestroyed()) { web.setNetworkAvailable(on); web.evaluateJavascript("window.huntSignal&&huntSignal(" + on + ")", null); } });
     }
 
     /** Back closes an open panel or search list first, then leaves the app. */

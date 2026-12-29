@@ -36,8 +36,9 @@ def start(): adb('shell', 'am', 'start', '-n', PKG + '/.MainActivity'); time.sle
 adb('emu', 'geo', 'fix', '-80.47', '40.60'); adb('logcat', '-c')
 start(); check('map opens', bool(find('^Species$', 60))); time.sleep(12); shot('open')
 check('pheasant tab', tap('^Species$') and bool(find('Pennsylvania: '))); time.sleep(2); shot('pheasants')
-check('trout tab', tap('^Trout$') and bool(find('Extended season|Trout season|Stocked waters', 15))); time.sleep(15); shot('trout')
-check('trout streams load', bool(find('trout\\. (Last|Next)', 60)) or bool(tap('^Streams$') and find('trout\\. (Last|Next)', 30))); shot('trout-streams')
+check('trout tab', tap('^Trout$') and bool(find('Extended season|Trout season|Stocked waters', 15))); shot('trout')
+z = list(map(int, re.findall(r'\d+', adb('shell', 'wm', 'size'))))[-2:]; adb('shell', 'input', 'swipe', str(z[0]//2), str(z[1]*8//10), str(z[0]//2), str(z[1]*5//10), '300')
+check('trout streams load', bool(find('1,[0-9]{3} waters', 60))); shot('trout-streams'); tap('^Species$'); tap('^Species$')
 tap('^Pheasants$')
 adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
 check('back closes the panel and stays in the app', PKG in front() and not find('Pennsylvania: ', 3))
@@ -60,7 +61,7 @@ check('save form opens', tap('Save offline') and bool(find('^Save for offline$')
 sw = lambda: adb('shell', 'input', 'swipe', str(w[0]//2), str(w[1]*8//10), str(w[0]//2), str(w[1]*5//10), '300')
 sw(); time.sleep(1); shot('save-form-end'); tap('^Save map$'); time.sleep(6); shot('saving')
 end = time.time() + 420; ok = None
-while time.time() < end and not ok: ok = find('^Saved [A-Z][a-z]+ [0-9]+, 20', 5); 
+while time.time() < end and not ok: ok = find('Saved [A-Z][a-z]+ [0-9]+, 20', 5); 
 sw(); time.sleep(1); check('hunting area saves', bool(ok)); print('    save status:', [t for k in nodes() if re.search('Saving|Getting ready|Saved|finished', t := k.get('text') or '')]); shot('saved'); print('   ', [t for k in nodes() if (t := k.get('text') or '') and ('MB' in t or 'Missing' in t)])
 adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable'); check('app notices lost signal', bool(find('No signal, using saved maps', 25)))
 adb('shell', 'am', 'force-stop', PKG); adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable'); time.sleep(4)
