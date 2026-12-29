@@ -802,6 +802,13 @@ body.open .leaflet-bottom.leaflet-left{bottom:0}
 }
 @media(max-width:859px){body.open #near{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#lots.busy{animation:lb 1s ease-in-out infinite alternate}@keyframes lb{to{opacity:.45}}
+.lot{display:flex;align-items:center;justify-content:center;pointer-events:none!important}
+.lot span{font:600 11px/1.15 "National Park Variable",system-ui,sans-serif;color:#3d2508;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-shadow:0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
+.lot.sat span{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,0 0 4px #000}
+.facts b.sm{font-size:1rem;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){#lots.busy{animation:none;opacity:.6}}
 </style>
 </head>
 <body>
@@ -816,6 +823,7 @@ body.open .leaflet-bottom.leaflet-left{bottom:0}
 <div id="hits" hidden></div>
 <div id="side">
  <button id="gps" aria-label="Show my location"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2.500V6M12 18v3.500M2.500 12H6M18 12h3.500"/></svg></button>
+ <button id="lots" aria-label="Property lines" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM11 5v14M4 13h7M11 10h9"/></svg></button>
  <button id="drop" aria-label="Drop a pin"><svg class="i" viewBox="0 0 24 24"><path d="M12 21.500s-7-6.500-7-11.500a7 7 0 0 1 14 0c0 5-7 11.500-7 11.500z"/><path d="M12 7v6M9 10h6"/></svg></button>
  <button id="rule" aria-label="Measure distance"><svg class="i" viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21zM8 12l2 2M11 9l2 2M14 6l2 2"/></svg></button>
 </div>
@@ -876,18 +884,40 @@ const SRC=[
   note:'All Pennsylvania state forests are open to hunting in season, apart from safety zones around buildings and picnic areas.'},
  {id:'pastate',state:'PA',label:'Pennsylvania state parks',color:'#a0338a',url:'https://maps.dcnr.pa.gov/agsprod/rest/services/Parks/State_Parks/MapServer/9/query',where:'1=1',fields:'PARK_NAME,GIS_ACRE',
   keep:a=>a.PARK_NAME&&!NO_HUNT.test(a.PARK_NAME),key:a=>a.PARK_NAME,name:a=>a.PARK_NAME,acres:a=>a.GIS_ACRE,
-  flagOf:n=>/^(Delaware Canal|Ridley Creek)/.test(n)?'Archery only. Only part of this park is open to hunting.':'Only part of this park is open to hunting. The outline and acres are the whole park, so check the park\'s hunting map before you go.',
-  linkOf:n=>['Park hunting rules and map','https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/'+n.toLowerCase().replace(/[.']/g,'').replace(/\s+/g,'-')+'/hunting'],
+  flagOf:n=>ZONES[n]?'Red areas inside the park are closed to hunting. The orange area, the Wildflower Reserve, is late archery and flintlock deer season only. The acres are the whole park.':/^(Delaware Canal|Ridley Creek)/.test(n)?'Archery only. Only part of this park is open to hunting.':'Only part of this park is open to hunting. The outline and acres are the whole park, so check the park\'s hunting map before you go.',
+  linkOf:n=>ZONES[n]?['Official park map',ZMAP]:['Park hunting rules and map','https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/'+n.toLowerCase().replace(/[.']/g,'').replace(/\s+/g,'-')+'/hunting'],
   note:'Open during established seasons under state park and Game Commission rules.'},
  {id:'ohmetro',state:'OH',label:'Ohio metro park hunting areas',color:'#d81b60',approx:true,key:a=>a.n,name:a=>a.n,acres:a=>a.ac,
   static:[{attributes:{n:'Battelle Darby Creek Metro Park',ac:1304},geometry:{rings:[[[-83.22105,39.87287],[-83.21844,39.87276],[-83.21655,39.87057],[-83.21552,39.86789],[-83.20599,39.87184],[-83.20328,39.86837],[-83.2004,39.86472],[-83.19776,39.86107],[-83.19786,39.85375],[-83.19627,39.85345],[-83.1962,39.85101],[-83.19801,39.8507],[-83.19754,39.84814],[-83.19279,39.84816],[-83.19162,39.84859],[-83.19277,39.84736],[-83.19349,39.84522],[-83.19664,39.84448],[-83.19675,39.84295],[-83.20236,39.84293],[-83.20247,39.84122],[-83.21102,39.84148],[-83.2112,39.8474],[-83.21397,39.84739],[-83.21388,39.84452],[-83.21578,39.84451],[-83.21595,39.85019],[-83.21801,39.85049],[-83.21977,39.85109],[-83.21943,39.85823],[-83.21892,39.86251],[-83.21873,39.86922],[-83.22114,39.87055],[-83.22181,39.87165],[-83.22105,39.87287]]]}}],
   flagOf:()=>'Approximate edges, traced from the park\'s 2022 hunting map. Follow posted signs.',
   linkOf:()=>['Official hunting map and rules','https://www.metroparks.net/wp-content/uploads/2022/10/BDC-Public-Hunting-map-and-rules.pdf'],
   note:'Public hunting area for small game, deer and waterfowl, listed as open September 1 to February 28. The park calls it 800 acres, but its map measures about 1,300. Separate deer areas and lottery hunts are not shown.'},
- {id:'nf',state:'both',label:'National forests',color:'#806000',url:'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_BasicOwnership_01/MapServer/0/query',where:"FORESTNAME IN ('Wayne National Forest','Allegheny National Forest') AND OWNERCLASSIFICATION='USDA FOREST SERVICE'",fields:'FORESTNAME',
-  key:a=>a.FORESTNAME||a.forestname,name:a=>a.FORESTNAME||a.forestname,stateOf:a=>/Wayne/.test(a.FORESTNAME||a.forestname)?'OH':'PA',
+ {id:'wvwma',state:'WV',label:'West Virginia wildlife areas',color:'#3d7a12',where:"AreaType<>'SF' AND (NoHunting IS NULL OR NoHunting<>1)",url:'https://services.wvgis.wvu.edu/arcgis/rest/services/Applications/dnrRec_hunting/MapServer/10/query',fields:'Name,AreaType,Acres,NoHunting,MapURL',keep:a=>a.NoHunting!==1,key:a=>a.Name,name:a=>a.Name,acres:a=>a.Acres,urlOf:a=>a.MapURL,
+  note:'Wildlife management area listed by the West Virginia Division of Natural Resources. Some are private or federal land managed for public hunting, so check the area map and posted signs.'},
+ {id:'wvsf',state:'WV',label:'West Virginia state forests',color:'#4a3fb0',where:"AreaType='SF' AND (NoHunting IS NULL OR NoHunting<>1)",url:'https://services.wvgis.wvu.edu/arcgis/rest/services/Applications/dnrRec_hunting/MapServer/10/query',fields:'Name,AreaType,Acres,NoHunting,MapURL',keep:a=>a.NoHunting!==1,key:a=>a.Name,name:a=>a.Name,acres:a=>a.Acres,urlOf:a=>a.MapURL,
+  flagOf:n=>/^Kanawha/.test(n)?'Hunting is allowed only in specified areas. No-hunting zones surround the recreation facilities.':'',
+  note:'West Virginia state forests are open to hunting in season. Stay clear of campgrounds, cabins and other posted areas.'},
+ {id:'nf',state:'both',label:'National forests',color:'#806000',url:'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_BasicOwnership_01/MapServer/0/query',where:"FORESTNAME IN ('Wayne National Forest','Allegheny National Forest','Monongahela National Forest') AND OWNERCLASSIFICATION='USDA FOREST SERVICE'",fields:'FORESTNAME',
+  key:a=>a.FORESTNAME||a.forestname,name:a=>a.FORESTNAME||a.forestname,ck:'nf2',stateOf:a=>({W:'OH',A:'PA',M:'WV'})[(a.FORESTNAME||a.forestname)[0]],
   note:'Only parcels the Forest Service owns are shaded. Private land is mixed in, so watch boundary signs closely.'}
 ];
+/* Raccoon Creek: areas closed to hunting, traced from DCNR's park map. n = closed, late = late archery and flintlock only. */
+const ZONES={'Raccoon Creek State Park':{"no":[[[-80.45721,40.51505],[-80.4546,40.51365],[-80.45321,40.51163],[-80.45426,40.51062],[-80.45398,40.50961],[-80.4516,40.50759],[-80.4515,40.50479],[-80.45378,40.50411],[-80.45815,40.50347],[-80.46047,40.50337],[-80.46285,40.5052],[-80.46302,40.50689],[-80.46394,40.50778],[-80.46291,40.51014],[-80.46252,40.51194],[-80.46041,40.51408],[-80.45721,40.51505]],[[-80.45132,40.51074],[-80.44966,40.5113],[-80.44675,40.51147],[-80.44407,40.51125],[-80.44166,40.51009],[-80.43978,40.50875],[-80.44022,40.5074],[-80.4427,40.50638],[-80.44445,40.50615],[-80.44707,40.50682],[-80.44852,40.50749],[-80.45055,40.50775],[-80.45177,40.50894],[-80.45132,40.51074]],[[-80.44226,40.52367],[-80.43959,40.5226],[-80.43808,40.52153],[-80.43774,40.52],[-80.43519,40.51785],[-80.43426,40.51786],[-80.43193,40.51724],[-80.43112,40.51607],[-80.43107,40.51356],[-80.43429,40.51238],[-80.43592,40.51202],[-80.43777,40.51479],[-80.43834,40.51605],[-80.44055,40.51604],[-80.44405,40.51532],[-80.44427,40.51675],[-80.44543,40.51801],[-80.44531,40.51944],[-80.44472,40.5207],[-80.44262,40.52196],[-80.44226,40.52367]],[[-80.46502,40.53348],[-80.46385,40.53385],[-80.46164,40.53376],[-80.46141,40.53296],[-80.45909,40.53188],[-80.45945,40.53081],[-80.46026,40.53018],[-80.46051,40.52883],[-80.46236,40.52981],[-80.46422,40.53052],[-80.46433,40.53178],[-80.46502,40.53348]],[[-80.42747,40.50342],[-80.42572,40.50315],[-80.42561,40.50244],[-80.42644,40.501],[-80.42794,40.50207],[-80.42747,40.50342]],[[-80.42058,40.50739],[-80.41854,40.50713],[-80.41744,40.50612],[-80.41739,40.50466],[-80.41827,40.50342],[-80.42017,40.50297],[-80.42133,40.50341],[-80.42147,40.50454],[-80.42286,40.50453],[-80.42262,40.50599],[-80.42058,40.50739]],[[-80.41318,40.50355],[-80.41128,40.50382],[-80.41012,40.50322],[-80.4078,40.50211],[-80.40717,40.50087],[-80.4073,40.49908],[-80.40864,40.49728],[-80.41133,40.49514],[-80.41366,40.49491],[-80.41497,40.49535],[-80.41518,40.49434],[-80.41789,40.49433],[-80.41948,40.49534],[-80.4237,40.49526],[-80.42442,40.49656],[-80.42413,40.4975],[-80.42063,40.49765],[-80.41918,40.49707],[-80.41714,40.49842],[-80.41567,40.49955],[-80.4145,40.5013],[-80.41391,40.50265],[-80.41318,40.50355]],[[-80.40111,40.50212],[-80.39804,40.50415],[-80.39178,40.50444],[-80.3915,40.50357],[-80.39441,40.50333],[-80.39543,40.50259],[-80.39602,40.50124],[-80.39524,40.49967],[-80.39458,40.49799],[-80.39663,40.49704],[-80.39939,40.49629],[-80.40018,40.49663],[-80.39962,40.49843],[-80.40068,40.50078],[-80.40111,40.50212]],[[-80.36567,40.50844],[-80.36352,40.50899],[-80.36022,40.50846],[-80.36016,40.50726],[-80.36237,40.50657],[-80.36303,40.50675],[-80.36373,40.50576],[-80.3647,40.50647],[-80.36567,40.50844]]],"late":[[[-80.36601,40.51015],[-80.36433,40.51078],[-80.36235,40.51038],[-80.3535,40.51112],[-80.35262,40.51022],[-80.35434,40.50677],[-80.35523,40.50515],[-80.35401,40.50327],[-80.3536,40.50255],[-80.35729,40.49926],[-80.35892,40.49997],[-80.36316,40.49947],[-80.36391,40.50189],[-80.36459,40.50584],[-80.36586,40.50817],[-80.36601,40.51015]]]}};
+const ZMAP='https://elibrary.dcnr.pa.gov/GetDocument?docId=1737302&DocName=RACR_ParkMap.pdf';
+const holes=(s,k)=>{const z=s.id==='pastate'&&ZONES[k];return z?[...z.no.slice(0,-1),...z.late]:[]};
+/* Property lines: county tax parcels, asked for only where you are looking. */
+const PARCELS=[
+ {b:[-84.83,38.39,-80.51,42.0],url:'https://gis.ohiodnr.gov/arcgis/rest/services/OIT_Services/odnr_landbase_v2/MapServer/4/query',w:"PIN IS NOT NULL AND PIN<>' '",f:'OWNER1,OWNER2,PIN,COUNTY,ASSR_ACRES,CALC_ACRES,AUD_LINK',st:'Ohio',
+  g:a=>({o:[a.OWNER1,a.OWNER2],id:a.PIN,ac:+a.ASSR_ACRES||+a.CALC_ACRES,co:a.COUNTY,u:a.AUD_LINK})},
+ {b:[-82.65,37.2,-77.71,40.64],url:'https://services.wvgis.wvu.edu/arcgis/rest/services/Planning_Cadastre/WV_Parcels/MapServer/0/query',w:'1=1',f:'FullOwnerName,CleanParcelID,CALC_ACRE',st:'West Virginia',
+  g:a=>({o:[a.FullOwnerName],id:a.CleanParcelID,ac:+a.CALC_ACRE})},
+ {b:[-80.52,40.47,-80.14,40.86],url:'https://gis.beavercountypa.gov/server/rest/services/InfoAtlas/Parcels_with_Owner/MapServer/22/query',w:'1=1',f:'Owner_Name1,Owner_Name2,Parcel_ID,Total_Acres,GIS_Ac',st:'Pennsylvania',
+  g:a=>({o:[a.Owner_Name1,a.Owner_Name2],id:a.Parcel_ID,ac:+a.GIS_Ac||+a.Total_Acres,co:'Beaver'})},
+ {b:[-80.52,39.71,-74.68,42.3],url:'https://gis.dep.pa.gov/depgisprd/rest/services/Parcels/PA_Parcels/MapServer/0/query',w:'1=1',f:'OWNER_NAME,OWNER_LAST_NAME,OWNER_FIRST_NAME,PARCEL_ID,ACRES,ACREAGE,COUNTY_NAME',st:'Pennsylvania',
+  g:a=>({o:[a.OWNER_NAME||[a.OWNER_LAST_NAME,a.OWNER_FIRST_NAME].filter(Boolean).join(' ')],id:a.PARCEL_ID,ac:+a.ACREAGE||+a.ACRES,co:a.COUNTY_NAME})},
+ {b:[-80.52,39.71,-74.68,42.3],url:'https://apps.pasda.psu.edu/arcgis/rest/services/PA_Parcels/MapServer/1/query',w:"Source IN ('Erie','Fayette','Monroe','Indiana','Crawford','Venango','Mercer','Butler','Bradford','Pike','Juniata','Warren','Forest','Montour')",f:'PIN,Source',st:'Pennsylvania',
+  g:a=>({o:[],id:a.PIN,co:a.Source})}];
+const ST={OH:'Ohio',PA:'Pennsylvania',WV:'West Virginia'};
 const PARK='https://gis.ohiodnr.gov/arcgis/rest/services/DOW_Services/Roads_ParkingAreas/MapServer/29/query';
 const BIRD='https://gis.ohiodnr.gov/arcgis/rest/services/DOW_Services/PheasantRelease_Viewer/MapServer/0/query';
 
@@ -914,7 +944,7 @@ const idb=(()=>{let p;const open=()=>p??=new Promise((ok,no)=>{const r=indexedDB
 /* ---------- Map ---------- */
 const view=store.get('view',null);
 const map=L.map('map',{preferCanvas:true,zoomControl:false,maxZoom:19}).setView(view?view.c:[40.55,-80.1],view?view.z:7);
-if(!view)innerWidth<860?map.setView([40.4,-80.7],7):map.fitBounds([[38.4,-84.8],[42.3,-74.7]]);
+if(!view)innerWidth<860?map.setView([40.1,-80.7],7):map.fitBounds([[37.4,-84.8],[42.3,-74.7]]);
 L.control.scale({metric:false,position:'bottomleft'}).addTo(map);
 const USGS='https://basemap.nationalmap.gov/arcgis/rest/services/';
 const BASE={topo:['Topo',USGS+'USGSTopo/MapServer/tile/{z}/{y}/{x}',16,'USGS The National Map'],
@@ -922,16 +952,16 @@ const BASE={topo:['Topo',USGS+'USGSTopo/MapServer/tile/{z}/{y}/{x}',16,'USGS The
  hyb:['Satellite + roads','https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',19,'Imagery and roads: Esri, Maxar, Earthstar Geographics']};
 const ROADS='https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}';
 let tileOK=false,base,roads,baseId=store.get('base','topo');if(!BASE[baseId])baseId='topo';
-function setBase(id){base?.remove();roads?.remove();roads=null;baseId=id;const[,u,z,a]=BASE[id];base=L.tileLayer(u,{maxNativeZoom:z,maxZoom:19,attribution:a+' | Land: ODNR, PGC, DCNR, USFS'}).on('tileload',()=>{tileOK=true}).addTo(map);if(id==='hyb')roads=L.tileLayer(ROADS,{maxNativeZoom:19,maxZoom:19,zIndex:2}).addTo(map);store.set('base',id)}
+function setBase(id){base?.remove();roads?.remove();roads=null;baseId=id;const[,u,z,a]=BASE[id];base=L.tileLayer(u,{maxNativeZoom:z,maxZoom:19,attribution:a+' | Land: state agencies, USFS'}).on('tileload',()=>{tileOK=true}).addTo(map);if(id==='hyb')roads=L.tileLayer(ROADS,{maxNativeZoom:19,maxZoom:19,zIndex:2}).addTo(map);store.set('base',id)}
 setBase(baseId);
 
 let theme=store.get('theme','auto');const dark=matchMedia('(prefers-color-scheme: dark)');
 const night=()=>theme==='night'||(theme==='auto'&&dark.matches);
 function setTheme(t){theme=t;store.set('theme',t);document.documentElement.toggleAttribute('data-night',night());document.querySelector('meta[name=theme-color]').content=night()?'#14231c':'#ffffff'}
 setTheme(theme);dark.addEventListener('change',()=>setTheme(theme));
-const on=Object.assign(Object.fromEntries(SRC.map(s=>[s.id,true])),{park:true,bird:true},store.get('layers',{}));
+const on=Object.assign(Object.fromEntries(SRC.map(s=>[s.id,true])),{park:true,bird:true,parcel:false},store.get('layers',{}));
 let AREAS=[],picked=null;
-const pinLayer=L.layerGroup().addTo(map),parkLayer=L.layerGroup(),birdLayer=L.layerGroup();
+const pinLayer=L.layerGroup().addTo(map),parkLayer=L.layerGroup(),zoneLayer=L.layerGroup(),lotLayer=L.layerGroup(),nameLayer=L.layerGroup(),birdLayer=L.layerGroup();
 const toLL=rings=>rings.map(r=>r.map(p=>[p[1],p[0]]));
 const style=s=>({color:s.color,weight:map.getZoom()>=11?3:1.4,fillColor:s.color,fillOpacity:baseId==='topo'?.34:.28,dashArray:s.approx?'7 6':null});
 
@@ -945,23 +975,23 @@ function build(s,feats){
   for(const f of feats){const a=f.attributes;if(!f.geometry?.rings||(s.keep&&!s.keep(a)))continue;
     const k=String(s.key(a));let o=by.get(k);
     if(!o)by.set(k,o={k,src:s,name:s.name(a),state:s.stateOf?s.stateOf(a):s.state,acres:0,rings:[]});
-    o.rings.push(...f.geometry.rings);if(s.acres)o.acres+=+s.acres(a)||0}
+    o.link=o.link||s.urlOf?.(a);o.rings.push(...f.geometry.rings);if(s.acres)o.acres+=+s.acres(a)||0}
   s.by=by;s.over??=L.layerGroup();s.over.clearLayers();
   for(const o of by.values()){if(!o.acres)o.acres=ringArea(o.rings);
-    o.bounds=L.latLngBounds(toLL(o.rings).flat());
+    o.bounds=L.latLngBounds(toLL(o.rings).flat());o.rings.push(...holes(s,o.k));
     L.polygon(toLL(o.rings),style(s)).on('click',e=>tapArea(e,o)).addTo(s.over)}
   AREAS.push(...by.values());s.state_='ok'}
 
 async function load(s,force){
   if(s.static){build(s,s.static);s.when=Date.now();paint();near();return}
-  const c=await idb.get(s.id);
+  const c=await idb.get(s.ck||s.id);
   if(c){build(s,c.f);s.when=c.t;paint();near()}
   if(c&&!force&&Date.now()-c.t<FRESH_DAYS*864e5)return;
   if(!c)s.state_='loading';progress();
   try{const f=(await query(s.url,{where:s.where,outFields:s.fields,maxAllowableOffset:'0.0008',geometryPrecision:'5'}))
         .map(x=>({attributes:x.attributes,geometry:x.geometry&&{rings:x.geometry.rings}}));
     if(!f.length)throw Error('no records came back');
-    build(s,f);s.when=Date.now();idb.set(s.id,{t:s.when,f});paint()}
+    build(s,f);s.when=Date.now();idb.set(s.ck||s.id,{t:s.when,f});paint()}
   catch(e){if(!c)s.state_='failed';s.err=e.message}
   progress()}
 function blocked(){panel=null;mark();
@@ -985,9 +1015,65 @@ function paint(){
     vis&&!det?s.over.addTo(map):s.over.remove();
     if(s.det)det?s.det.addTo(map):s.det.remove();
     const st=style(s);s.over.eachLayer(l=>l.setStyle(st));s.det?.eachLayer(l=>l.setStyle(st))}
+  on.pastate&&z>=10?zoneLayer.addTo(map):zoneLayer.remove();
+  const lots=on.parcel&&z>=LOT_ZOOM;lots?lotLayer.addTo(map):lotLayer.remove();lots?nameLayer.addTo(map):nameLayer.remove();
+  zoneLayer.eachLayer(l=>l.bringToFront());if(lots)lotLayer.eachLayer(l=>{l.setStyle(lotStyle());l.bringToFront()});
+  $('lots').classList.toggle('on',!!on.parcel);$('lots').setAttribute('aria-pressed',!!on.parcel);
   picked?.bringToFront?.();halo?.bringToFront();dot?.bringToFront();
   on.park&&z>=13?parkLayer.addTo(map):parkLayer.remove();
   on.bird?birdLayer.addTo(map):birdLayer.remove()}
+
+for(const[n,z]of Object.entries(ZONES))for(const[k,c,t,d]of[['late','#c96a00','Late archery and flintlock only','Hunting in the Wildflower Reserve is limited to the late archery and flintlock deer seasons.'],['no','#c81e1e','No hunting here','This part of the park is closed to hunting: campgrounds, cabins, the beach and similar areas.']])
+  for(const g of z[k])L.polygon(toLL([g]),{color:c,weight:2,fillColor:c,fillOpacity:.45}).on('click',e=>{if(mode)return;L.DomEvent.stopPropagation(e);const p=[e.latlng.lat,e.latlng.lng];showSpot(t,d+' '+n+'. Traced from the official park map, so edges can be off by about 200 feet. Follow posted signs.',p,['Official park map',ZMAP])}).addTo(zoneLayer);
+
+/* ---------- Property lines ---------- */
+const LOT_ZOOM=15;
+const lotStyle=()=>baseId==='topo'?{color:'#5b3a1a',weight:1.3,opacity:.85,fillColor:'#fff',fillOpacity:.01}:{color:'#ffe9a8',weight:1.4,opacity:.95,fillColor:'#fff',fillOpacity:.01};
+const owner=l=>{const o=l.o.map(x=>String(x||'').replace(/\s+/g,' ').trim()).filter(Boolean);return o.filter((x,i)=>o.indexOf(x)===i).map(x=>title(x).replace(/\b(Llc|Lp|Llp|Usa|Ii|Iii|Iv|Pa|Wv|Dnr|Odnr|Inc)\b/g,m=>m==='Inc'?m:m.toUpperCase()).replace(/ (Of|And|The)\b/g,m=>m.toLowerCase())).join(', ')};
+let lots=[],lotB=null,lotReq=0,lotMsg='';
+async function parcels(){
+  if(!on.parcel)return;
+  if(map.getZoom()<LOT_ZOOM){lotMsg='Zoom in to see property lines';return}
+  const v=map.getBounds();if(lotB?.contains(v))return names();
+  const b=v.pad(.25),n=++lotReq,hit=PARCELS.filter(s=>b.intersects([[s.b[1],s.b[0]],[s.b[3],s.b[2]]]));
+  $('lots').classList.add('busy');
+  const R=await Promise.all(hit.map(s=>query(s.url,{where:s.w,outFields:s.f,maxAllowableOffset:'0.00001',...env(b)}).then(f=>f.map(x=>({...s.g(x.attributes),st:s.st,rings:x.geometry?.rings})).filter(l=>l.rings),()=>null)));
+  if(n!==lotReq)return;$('lots').classList.remove('busy');
+  const ok=R.filter(Boolean);if(!on.parcel)return;
+  if(!ok.length||(ok.length<R.length&&!ok.flat().length)){flash("Couldn't reach the county property records");return}
+  lots=ok.flat();lotB=ok.length===R.length?b:null;lotLayer.clearLayers();
+  for(const l of lots){l.b=L.latLngBounds(toLL(l.rings).flat());L.polygon(toLL(l.rings),lotStyle()).on('click',e=>tapLot(e,l)).addTo(lotLayer)}
+  paint();names();
+  if(!lots.length)flash('No property records online for this area');
+  else if(ok.some(x=>x.length>=1000&&x.length%1000===0))flash('Too many lots here to draw them all. Zoom in more.')}
+function mid(l){ // widest stretch inside the lot, near its middle
+  let best=[0];for(const t of[.5,.35,.65]){const y=l.b.getSouth()+(l.b.getNorth()-l.b.getSouth())*t,xs=[];
+    for(const r of l.rings)for(let i=1;i<r.length;i++)if((r[i][1]>y)!==(r[i-1][1]>y))xs.push(r[i-1][0]+(y-r[i-1][1])/(r[i][1]-r[i-1][1])*(r[i][0]-r[i-1][0]));
+    xs.sort((a,c)=>a-c);for(let i=1;i<xs.length;i+=2)if(xs[i]-xs[i-1]>best[0]*1.15)best=[xs[i]-xs[i-1],y,(xs[i]+xs[i-1])/2]}
+  return best}
+function names(){
+  nameLayer.clearLayers();if(!on.parcel||map.getZoom()<LOT_ZOOM)return;
+  const v=map.getBounds(),px=map.getSize().x/(v.getEast()-v.getWest());let n=0;
+  for(const l of lots){if(n>70)break;if(!v.intersects(l.b))continue;const t=owner(l);if(!t)continue;
+    const m=l.m??=mid(l),w=m[0]*px,hgt=(l.b.getNorth()-l.b.getSouth())*px*1.3;if(w<78||hgt<34||!v.contains([m[1],m[2]]))continue;
+    n++;const W=Math.min(130,Math.round(w-8));
+    L.marker([m[1],m[2]],{interactive:false,keyboard:false,icon:L.divIcon({className:'lot'+(baseId==='topo'?'':' sat'),html:'<span>'+esc(t.split(', ')[0])+'</span>',iconSize:[W,30]})}).addTo(nameLayer)}}
+function tapLot(e,l){
+  if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;
+  const p=[e.latlng.lat,e.latlng.lng],pub=AREAS.filter(o=>on[o.src.id]&&o.bounds.contains(p)&&inside(e.latlng,o.rings));
+  let z='';if(on.pastate)for(const[,q]of Object.entries(ZONES))z=q.no.some(g=>inside(e.latlng,[g]))?'This spot is closed to hunting.':q.late.some(g=>inside(e.latlng,[g]))?'Late archery and flintlock deer season only here.':z;
+  panel=null;mark();picked?.remove();picked=L.polygon(toLL(l.rings),{color:'#ff5a00',weight:4,fill:false,interactive:false}).addTo(map);
+  const where=[l.co?title(l.co).replace(/ County$/i,'')+' County':'',l.st].filter(Boolean).join(', ');
+  open(`<div class="head"><h2>${esc(owner(l)||'Owner not listed')}</h2>${X}</div>
+   <div class="facts">${l.ac>0?`<div><b>${l.ac<10?(+l.ac).toFixed(1):num(l.ac)}</b><span class="dim">acres</span></div>`:''}<div><b class="sm">${esc(l.id||'None')}</b><span class="dim">parcel ID</span></div></div>
+   ${z?`<p class="flag">${z}</p>`:''}
+   ${pub.map((o,i)=>`<button class="row" data-i="${i}">${shape(o)}<span class="g"><b>${esc(o.name)}</b><span class="dim">Public hunting land at this spot</span></span></button>`).join('')||'<p class="flag">Not on this map as public hunting land. Get the owner\'s permission before you hunt or cross it.</p>'}
+   <p>${esc(where)} tax record. ${owner(l)?'':'This county does not publish owner names in the free data. '}Lines are for taxes, not a survey, and sales can take months to show.</p>
+   <div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Drop pin here</button>${/^https?:/i.test(l.u||'')?`<a class="btn" target="_blank" rel="noopener" href="${esc(l.u)}">County record</a>`:''}</div>`);
+  body.scrollTop=0;body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>showArea(pub[b.dataset.i],p));$('aPin').onclick=()=>editPin({p})}
+function setLots(y){on.parcel=y;store.set('layers',on);if(!y){lotReq++;$('lots').classList.remove('busy')}paint();parcels();names();
+  flash(!y?'Property lines off':map.getZoom()<LOT_ZOOM?'Property lines on. Zoom in close to see them.':'Property lines on. Tap a lot for its owner.')}
+$('lots').onclick=()=>{setLots(!on.parcel);if(panel==='layers')show('layers')};
 
 /* Zoomed in, swap the simplified outline for the agency's full-detail boundary. */
 const env=b=>({geometry:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(n=>n.toFixed(5)).join(','),geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects'});
@@ -998,7 +1084,7 @@ async function detail(){
     const n=s.req=(s.req||0)+1;
     try{const f=await query(s.url,{where:s.where,outFields:s.fields,maxAllowableOffset:'0.00001',...env(b)});
       if(n!==s.req)return;
-      const g=L.layerGroup();for(const x of f){if(s.keep&&!s.keep(x.attributes))continue;const o=s.by.get(String(s.key(x.attributes)));if(o&&x.geometry?.rings)L.polygon(toLL(x.geometry.rings),style(s)).on('click',e=>tapArea(e,o)).addTo(g)}
+      const g=L.layerGroup();for(const x of f){if(s.keep&&!s.keep(x.attributes))continue;const o=s.by.get(String(s.key(x.attributes)));if(o&&x.geometry?.rings)L.polygon(toLL([...x.geometry.rings,...holes(s,o.k)]),style(s)).on('click',e=>tapArea(e,o)).addTo(g)}
       s.det?.remove();s.det=g;s.detB=b;paint()}catch{}}))}
 let parkB=null;
 async function parking(){
@@ -1077,7 +1163,7 @@ function near(){
 function tapArea(e,o){if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;showArea(o,[e.latlng.lat,e.latlng.lng])}
 function showArea(o,p){
   panel=null;mark();picked?.remove();picked=L.polygon(toLL(o.rings),{color:baseId==='topo'&&!night()?'#10261c':'#fff',weight:4,fill:false,interactive:false}).addTo(map);
-  const s=o.src,flag=s.flag||s.flagOf?.(o.name),link=s.linkOf?.(o.name)||['Look up rules','https://www.google.com/search?q='+encodeURIComponent(o.name+' '+(o.state==='OH'?'Ohio':'Pennsylvania')+' hunting map rules')],home=store.get('home',null),from=me?[me,'from you']:home?[L.latLng(home),'from home']:null;
+  const s=o.src,flag=s.flag||s.flagOf?.(o.name),link=s.linkOf?.(o.name)||(/^https:/.test(o.link||'')&&['Official area map',o.link])||['Look up rules','https://www.google.com/search?q='+encodeURIComponent(o.name+' '+ST[o.state]+' hunting map rules')],home=store.get('home',null),from=me?[me,'from you']:home?[L.latLng(home),'from home']:null;
   sheet.style.setProperty('--c',s.color);const mi=from&&miles(from[0],o);
   open(`<div class="board" style="--c:${s.color}">${shape(o)}<div><h2>${esc(o.name)}</h2><p>${esc(s.label)}</p></div>${X}</div>
    <div class="facts"><div><b>${num(o.acres)}</b><span class="dim">acres</span></div>${from?`<div><b>${mi<.05?'Inside':far(mi)}</b><span class="dim">${mi<.05?(me?'you are on this land':'home is on this land'):from[1]}</span></div>`:''}</div>
@@ -1088,8 +1174,8 @@ function showArea(o,p){
   body.scrollTop=0;
   if($('aZoom'))$('aZoom').onclick=()=>fit(o);
   if(p)$('aPin').onclick=()=>editPin({p})}
-function showSpot(n,t,p){panel=null;mark();picked?.remove();picked=null;
-  open(`<div class="head"><h2>${esc(n)}</h2>${X}</div><p>${esc(t)}</p><div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Save as pin</button></div><p class="dim">${spot(p)}</p>`);
+function showSpot(n,t,p,u){panel=null;mark();picked?.remove();picked=null;
+  open(`<div class="head"><h2>${esc(n)}</h2>${X}</div><p>${esc(t)}</p><div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Save as pin</button>${u?`<a class="btn" target="_blank" rel="noopener" href="${esc(u[1])}">${esc(u[0])}</a>`:''}</div><p class="dim">${spot(p)}</p>`);
   $('aPin').onclick=()=>editPin({p,name:n})}
 
 const F=Object.assign({st:'both',ac:0,from:'map'},store.get('filter',{}));
@@ -1103,7 +1189,7 @@ const P={
   const all=AREAS.filter(o=>on[o.src.id]&&(F.st==='both'||o.state===F.st)&&o.acres>=F.ac).map(o=>[miles(p,o),o]).sort((a,b)=>a[0]-b[0]);
   open(`<div class="head"><h2>Closest public land</h2>${X}</div>
    ${seg('from',[['map','Map center'],['me','Me',!me],['home','Home',!home]],F.from)}
-   ${seg('st',[['both','Both states'],['OH','Ohio'],['PA','Pennsylvania']],F.st)}
+   ${seg('st',[['both','All states'],['OH','Ohio'],['PA','Penn.'],['WV','W. Va.']],F.st)}
    ${seg('ac',[[0,'Any size'],[500,'500+'],[2000,'2,000+'],[10000,'10,000+ ac']],F.ac)}
    <p class="dim">${all.length?num(all.length)+' areas. Miles are straight line to the nearest edge.':SRC.some(s=>s.state_==='loading')?'Loading boundaries.':'Nothing matches. Pick a smaller size or turn on more layers.'}</p>
    ${all.slice(0,60).map(([d,o],i)=>listRow(o,i,far(d))).join('')}
@@ -1117,11 +1203,12 @@ const P={
   open(`<div class="head"><h2>Map and layers</h2>${X}</div>
    <div class="maps">${Object.entries(BASE).map(([k,v])=>`<button data-b="${k}" class="${k===baseId?'on':''}" aria-pressed="${k===baseId}"><i style="background-image:${k==='hyb'?`url(${tile(ROADS)}),`:''}url(${tile(v[1])})"></i>${v[0]}</button>`).join('')}</div>
    <h3>Brightness</h3>${seg('theme',[['auto','Match phone'],['day','Day'],['night','Night']],theme)}
+   <h3>Property</h3>${row('parcel','#8a5a2b','Property lines','Zoom in close, then tap a lot for its owner')}
    <h3>Public land</h3>
    ${SRC.map(s=>row(s.id,s.color,esc(s.label),s.state_==='failed'?"Couldn't load: "+esc(s.err):s.by?s.by.size+(s.by.size===1?' area':' areas'):'Loading')).join('')}
    <h3>Ohio extras</h3>${row('bird','#7a1f12','Pheasant releases','Birds per site in ODNR’s table')+row('park','#1558b0','Parking lots','Shows once you zoom in')}
    <p class="dim">${when.length?'Boundaries downloaded '+new Date(Math.min(...when)).toLocaleDateString()+'. They refresh weekly.':''}</p><div class="acts"><button class="btn" id="refresh">Refresh now</button></div>`);
-  body.querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>{on[c.dataset.l]=c.checked;store.set('layers',on);paint();detail();parking();near()});
+  body.querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>{if(c.dataset.l==='parcel')return setLots(c.checked);on[c.dataset.l]=c.checked;store.set('layers',on);paint();detail();parking();near()});
   body.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{setBase(b.dataset.b);paint();show('layers')});
   body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.v);show('layers')});
   $('refresh').onclick=()=>{SRC.forEach(s=>{s.detB=null;load(s,true)});flash('Refreshing boundaries')}},
@@ -1148,7 +1235,10 @@ const P={
    ${a('https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/wildlife/wildlife-area-maps/State%20Owned%20Lands%20Designated%20as%20Public%20Hunting%20Areas.pdf','State lands designated for public hunting')}
    <h3>Pennsylvania</h3>${a('https://www.pa.gov/agencies/pgc/newsroom/final-2026-27-hunting-seasons-approved','2026–27 seasons and bag limits')}
    ${a('https://www.pa.gov/agencies/pgc/huntingandtrapping/get-started-hunting/pheasant-hunting/pheasant-allocation','Pheasant stocking by county and date')}
-   ${a('https://www.pa.gov/agencies/dcnr/recreation/what-to-do/hunting','Hunting in state forests and state parks')}`)}
+   ${a('https://www.pa.gov/agencies/dcnr/recreation/what-to-do/hunting','Hunting in state forests and state parks')}
+   <h3>West Virginia</h3>${a('https://wvdnr.gov/','Seasons, licenses and regulations')}
+   ${a('https://wvdnr.gov/lands-waters/wildlife-management-areas/rules-and-regulations/','Wildlife management area rules')}
+   <h3>Property lines</h3><p>Lots come from county tax records. They are close, not exact, and they are not a survey. Owner names are missing in Summit and Meigs counties, Ohio, in parts of Lucas and Warren, and in several Pennsylvania counties, including Butler and Mercer. Some Pennsylvania counties have no lines at all.</p>`)}
 };
 const fit=o=>{follow=false;$('gps').classList.remove('on');map.fitBounds(o.bounds,{paddingTopLeft:innerWidth<860?[20,80]:[440,90],paddingBottomRight:innerWidth<860?[70,innerHeight*.56]:[90,140],maxZoom:14})};
 function go(o){fit(o);showArea(o)}
@@ -1230,9 +1320,9 @@ $('wx').onclick=async()=>{$('hits').hidden=true;await wind();panel=null;mark();p
    <p class="dim">Bars are wind in mph. Percent is chance of rain or snow. Pressure ${(n.surface_pressure*.02953).toFixed(2)} inHg at ground level. For the map center, from Open-Meteo.com.</p>`);
   body.scrollTop=0};
 
-let tm;map.on('moveend',()=>{const c=map.getCenter();store.set('view',{c:[c.lat,c.lng],z:map.getZoom()});paint();clearTimeout(tm);tm=setTimeout(()=>{detail();parking();wind();near();if(panel==='land'&&F.from==='map')show('land')},450)});
+let tm;map.on('moveend',()=>{const c=map.getCenter();store.set('view',{c:[c.lat,c.lng],z:map.getZoom()});paint();clearTimeout(tm);tm=setTimeout(()=>{detail();parking();wind();near();parcels();if(panel==='land'&&F.from==='map')show('land')},450)});
 Promise.all(SRC.map(s=>load(s))).then(()=>{detail();parking()});
-birds();wind();parking();
+birds();wind();parking();parcels();
 }
 </script>
 </body>

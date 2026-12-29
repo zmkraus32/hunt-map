@@ -1,10 +1,12 @@
 # My hunt map
 
-A personal, single-page map of public hunting land in Ohio and Pennsylvania.
+A personal, single-page map of public hunting land in Ohio, Pennsylvania and West Virginia.
 
 Open `index.html` in a browser, or visit the GitHub Pages address. There is nothing to install or build.
 
-- Land boundaries load live from Ohio DNR, the Pennsylvania Game Commission, Pennsylvania DCNR and the US Forest Service.
+- Land boundaries load live from Ohio DNR, the Pennsylvania Game Commission, Pennsylvania DCNR, West Virginia DNR and the US Forest Service.
+- Raccoon Creek no-hunting zones are traced from the DCNR park map and are approximate.
+- Property lines (off by default) come from public county tax records. They are not a survey.
 - Map backgrounds come from USGS and Esri. Wind comes from Open-Meteo.
 - Pins stay in your browser. They are never uploaded here.
 
