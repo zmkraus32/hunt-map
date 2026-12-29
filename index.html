@@ -820,7 +820,7 @@ body.open .leaflet-bottom.leaflet-left{bottom:0}
 <noscript><p style="position:absolute;z-index:2000;top:80px;left:16px;right:16px;margin:0;padding:16px;background:#fff;color:#10261c;border-radius:12px"><b>This viewer has scripts turned off,</b> so the map can't run. Open the file in Chrome or Edge instead.</p></noscript>
 <div id="top">
  <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg>
- <input id="find" type="search" placeholder="Search land or address" enterkeyhint="search" aria-label="Search land by name or number, or a street address" autocomplete="off">
+ <input id="find" type="search" placeholder="Land, town or address" enterkeyhint="search" aria-label="Search land by name or number, a town, or a street address" autocomplete="off">
  <button id="wx" aria-label="Wind and weather at map center">Wind</button>
 </div>
 <div id="hits" hidden></div>
@@ -1198,10 +1198,10 @@ function near(){
 function tapArea(e,o){if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;showArea(o,[e.latlng.lat,e.latlng.lng])}
 function showArea(o,p){
   panel=null;mark();picked?.remove();picked=L.polygon(toLL(o.rings),{color:baseId==='topo'&&!night()?'#10261c':'#fff',weight:4,fill:false,interactive:false}).addTo(map);
-  const s=o.src,flag=s.flag||s.flagOf?.(o.name,o.a),link=s.linkOf?.(o.name)||(/^https:/.test(o.link||'')&&[s.urlName||'Official area map',o.link])||['Look up rules','https://www.google.com/search?q='+encodeURIComponent(o.name+' '+ST[o.state]+' hunting map rules')],home=store.get('home',null),from=me?[me,'from you']:home?[L.latLng(home),'from home']:null;
+  const s=o.src,flag=s.flag||s.flagOf?.(o.name,o.a),link=s.linkOf?.(o.name)||(/^https:/.test(o.link||'')&&[s.urlName||'Official area map',o.link])||['Look up rules','https://www.google.com/search?q='+encodeURIComponent(o.name+' '+ST[o.state]+' hunting map rules')],home=store.get('home',null),from=F.from==='town'&&town?[town.ll,'from '+esc(town.n.split(',')[0])]:me?[me,'from you']:home?[L.latLng(home),'from home']:null;
   sheet.style.setProperty('--c',s.color);const mi=from&&miles(from[0],o);
   open(`<div class="board" style="--c:${s.color}">${shape(o)}<div><h2>${esc(o.name)}</h2><p>${esc(s.label)}</p></div>${X}</div>
-   <div class="facts"><div><b>${num(o.acres)}</b><span class="dim">acres</span></div>${from?`<div><b>${mi<.05?'Inside':far(mi)}</b><span class="dim">${mi<.05?(me?'you are on this land':'home is on this land'):from[1]}</span></div>`:''}</div>
+   <div class="facts"><div><b>${num(o.acres)}</b><span class="dim">acres</span></div>${from?`<div><b>${mi<.05?'Inside':far(mi)}</b><span class="dim">${mi<.05?(F.from==='town'&&town?'the town center is on this land':me?'you are on this land':'home is on this land'):from[1]}</span></div>`:''}</div>
    ${flag?`<p class="flag">${esc(flag)}</p>`:''}${s.note?`<p>${esc(s.note)}</p>`:''}
    <div class="acts">${p?`<a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Drop pin here</button>`:'<button class="btn go" id="aZoom">Zoom to area</button>'}
    <a class="btn" target="_blank" rel="noopener" href="${esc(link[1])}">${esc(link[0])}</a></div>
@@ -1219,11 +1219,11 @@ const listRow=(o,i,mi)=>`<button class="row" data-i="${i}">${shape(o)}<span clas
 const P={
  land(){
   const home=store.get('home',null);
-  if(F.from==='me'&&!me)F.from='map';if(F.from==='home'&&!home)F.from='map';
-  const p=F.from==='me'?me:F.from==='home'?L.latLng(home):map.getCenter();
+  if(F.from==='town'&&!town||F.from==='me'&&!me)F.from='map';if(F.from==='home'&&!home)F.from='map';
+  const p=F.from==='town'?town.ll:F.from==='me'?me:F.from==='home'?L.latLng(home):map.getCenter();
   const all=AREAS.filter(o=>on[o.src.id]&&(F.st==='both'||o.state===F.st)&&o.acres>=F.ac).map(o=>[miles(p,o),o]).sort((a,b)=>a[0]-b[0]);
-  open(`<div class="head"><h2>Closest public land</h2>${X}</div>
-   ${seg('from',[['map','Map center'],['me','Me',!me],['home','Home',!home]],F.from)}
+  open(`<div class="head"><h2>${F.from==='town'?'Hunting land near '+esc(town.n):'Closest public land'}</h2>${X}</div>
+   ${seg('from',[...(town?[['town','Town']]:[]),['map','Map center'],['me','Me',!me],['home','Home',!home]],F.from)}
    ${seg('st',[['both','All'],['OH','Ohio'],['PA','Penn.'],['WV','W. Va.'],['NY','N.Y.']],F.st)}
    ${seg('ac',[[0,'Any size'],[500,'500+'],[2000,'2,000+'],[10000,'10,000+ ac']],F.ac)}
    <p class="dim">${all.length?num(all.length)+' areas. Miles are straight line to the nearest edge.':SRC.some(s=>s.state_==='loading')?'Loading boundaries.':'Nothing matches. Pick a smaller size or turn on more layers.'}</p>
@@ -1275,7 +1275,7 @@ const P={
    ${a('https://wvdnr.gov/lands-waters/wildlife-management-areas/rules-and-regulations/','Wildlife management area rules')}
    <h3>New York</h3>${a('https://dec.ny.gov/things-to-do/hunting/places','Public hunting land and permits')}
    ${a('https://parks.ny.gov/activities/hunting','Hunting in state parks')}
-   <h3>Property lines</h3><p>Search a street address to jump to its lot. Address lookups go to Esri, the mapping company, and are not saved here.</p><p>Lots come from county tax records. They are close, not exact, and they are not a survey. Owner names are missing in Summit and Meigs counties, Ohio, in parts of Lucas and Warren, and in several Pennsylvania counties, including Butler and Mercer. Some Pennsylvania counties have no lines at all, and neither do some New York counties, including Allegany and Cattaraugus.</p>`)}
+   <h3>Property lines</h3><p>Search a street address to jump to its lot. Town and address lookups go to Esri, the mapping company, and are not saved here.</p><p>Lots come from county tax records. They are close, not exact, and they are not a survey. Owner names are missing in Summit and Meigs counties, Ohio, in parts of Lucas and Warren, and in several Pennsylvania counties, including Butler and Mercer. Some Pennsylvania counties have no lines at all, and neither do some New York counties, including Allegany and Cattaraugus.</p>`)}
 };
 const fit=o=>{follow=false;$('gps').classList.remove('on');map.fitBounds(o.bounds,{paddingTopLeft:innerWidth<860?[20,80]:[440,90],paddingBottomRight:innerWidth<860?[70,innerHeight*.56]:[90,140],maxZoom:14})};
 function go(o){fit(o);showArea(o)}
@@ -1287,35 +1287,42 @@ async function geo(path,p){const u=GEO+path+'?'+new URLSearchParams({f:'json',co
   try{const r=await fetch(u);d=await r.json()}catch{d=await jsonp(u)}
   if(d.error)throw Error(d.error.message);return d}
 let findT,findN=0;
+let town=null,findWait=false,findGo=false;
+const abbr=t=>Object.entries(ST).reduce((a,[k,v])=>a.replace(', '+v,', '+k),t.replace(/, USA\b/,''));
 const HOUSE=/^\d+[a-z]?\s+\S{2,}/i,PINI=ico('<path d="M12 21.500s-7-6.500-7-11.500a7 7 0 0 1 14 0c0 5-7 11.500-7 11.500z"/><circle cx="12" cy="10" r="2.500"/>');
 const pickDone=()=>{$('hits').hidden=true;$('find').value='';$('find').blur()};
-$('find').oninput=()=>{const raw=$('find').value.trim(),q=raw.toLowerCase(),h=$('hits'),n=++findN;clearTimeout(findT);if(!q){h.hidden=true;return}
+$('find').oninput=()=>{const raw=$('find').value.trim(),q=raw.toLowerCase(),h=$('hits'),n=++findN;clearTimeout(findT);findWait=findGo=false;if(!q){h.hidden=true;return}
   const w=q.replace(/\bsgl\b/,'state game lands').split(/\s+/);
   const m=AREAS.filter(o=>w.every(x=>/^\d+$/.test(x)?o.name.split(/\s+/).some(n=>n===x):o.name.toLowerCase().includes(x))).slice(0,20);
   const row=(t,k,at)=>`<button class="row" ${at}><span class="pin">${PINI}</span><span class="g"><b>${esc(t)}</b><span class="dim">${k}</span></span></button>`;
+  const house=HOUSE.test(raw),place=!house&&(/^\d{5}$/.test(raw)||/^[a-z][a-z .'-]{2,}/i.test(raw));
   const draw=sug=>{
-    h.innerHTML=(sug||[]).map((x,i)=>row(x.text.replace(/, USA$/,''),'Show this property',`data-g="${i}"`)).join('')+m.map((o,i)=>listRow(o,i,o.state)).join('')
-      +(/[a-z]/i.test(raw)&&!sug?.length&&(HOUSE.test(raw)||!m.length)?row(raw,'Look up this address','data-a'):'')||'<p class="dim">No land by that name. Try a county lake, a forest, or a game lands number.</p>';
+    const A=(sug||[]).map((x,i)=>row(abbr(x.text),house?'Show this property':'Hunting land near here',`data-g="${i}"`)).join(''),B=m.map((o,i)=>listRow(o,i,o.state)).join('');
+    // land whose name starts with the typed text goes first, unless a town has exactly that name
+    const landFirst=!house&&m.some(o=>o.name.toLowerCase().startsWith(q))&&!sug?.some(x=>x.text.toLowerCase().split(',')[0]===q);
+    h.innerHTML=(landFirst?B+A:A+B)
+      +(!sug?.length&&(house||place&&!m.length)?row(raw,house?'Look up this address':'Look up this place','data-a'):'')||'<p class="dim">No land by that name. Try a town, a forest, or a game lands number.</p>';
     h.hidden=false;
     h.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{pickDone();const o=m[b.dataset.i];if(!on[o.src.id]){on[o.src.id]=true;store.set('layers',on);paint()}go(o)});
     h.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>address(sug[b.dataset.g].text,sug[b.dataset.g].magicKey));
     const a=h.querySelector('[data-a]');if(a)a.onclick=()=>address(raw)};
   draw();
-  if(HOUSE.test(raw)&&raw.length>6)findT=setTimeout(async()=>{const c=map.getCenter();
-    try{const d=await geo('suggest',{text:raw,maxSuggestions:'5',category:'Address',location:c.lng.toFixed(2)+','+c.lat.toFixed(2)});if(n===findN&&$('find').value.trim()===raw)draw((d.suggestions||[]).filter(x=>!x.isCollection))}catch{}},300)};
-$('find').onkeydown=e=>{if(e.key!=='Enter')return;const b=$('hits').querySelector('button');if(b&&!$('hits').hidden){e.preventDefault();b.click()}};
+  if(house?raw.length>6:place){findWait=true;findT=setTimeout(async()=>{const c=map.getCenter();
+    try{const d=await geo('suggest',{text:raw,maxSuggestions:house?'5':'10',category:house?'Address':'City,Postal,Subregion',location:c.lng.toFixed(2)+','+c.lat.toFixed(2)});if(n===findN&&$('find').value.trim()===raw)draw((d.suggestions||[]).filter(x=>!x.isCollection&&(house||/, (OH|PA|WV|NY)\b/.test(x.text))).sort((a,b)=>house?0:(b.text.toLowerCase().split(',')[0]===q)-(a.text.toLowerCase().split(',')[0]===q)).slice(0,5))}catch{}
+    if(n===findN){findWait=false;if(findGo){findGo=false;h.querySelector('button')?.click()}}},300)}};
+$('find').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();if(findWait){findGo=true;return}const b=$('hits').querySelector('button');if(b&&!$('hits').hidden)b.click()};
 
 const words=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(Boolean),PLAIN=/^(RD|ROAD|ST|STREET|AVE|AVENUE|LN|LANE|DR|DRIVE|CT|COURT|BLVD|HWY|HIGHWAY|PIKE|WAY|PL|CIR|N|S|E|W|NORTH|SOUTH|EAST|WEST|STATE|ROUTE|RTE|RT|SR|COUNTY|CO|TWP|OLD)$/;
 async function address(text,key){
-  pickDone();if(!sheet.hidden)close();const n=++findN;follow=false;$('gps').classList.remove('on');say('Looking up that address');
+  pickDone();if(!sheet.hidden)close();const n=++findN;follow=false;$('gps').classList.remove('on');say('Looking that up');
   let c;try{const d=await geo('findAddressCandidates',{SingleLine:text,...(key?{magicKey:key}:{}),outFields:'Match_addr,Addr_type,Region',maxLocations:'6'});
     c=(d.candidates||[]).filter(x=>x.score>=80)}catch{if(n===findN)flash("Couldn't reach the address finder. Try again.");return}
   if(n!==findN)return;
   const ok=c.find(x=>Object.values(ST).includes(x.attributes.Region));
-  if(!ok){flash(c.length?'That address is outside Ohio, Pennsylvania, West Virginia and New York.':'No match for that address. Add the town and state.');return}
+  if(!ok){flash(c.length?'That place is outside Ohio, Pennsylvania, West Virginia and New York.':'No match. Try adding the state, like Salem OH.');return}
   const ll=L.latLng(ok.location.y,ok.location.x),name=ok.attributes.Match_addr,type=ok.attributes.Addr_type,exact=/^(PointAddress|Subaddress|Parcel)$/.test(type);
+  if(!/Address|Parcel|StreetInt|StreetName/.test(type)){hush();showTown(abbr(name),ll);return}
   if(!on.parcel){on.parcel=true;store.set('layers',on)}
-  if(!/Address|Parcel|StreetInt|StreetName/.test(type)){hush();map.setView(ll,13);paint();return}
   map.setView(ll,17);paint();
   const b=L.latLngBounds([ll.lat-.0009,ll.lng-.0012],[ll.lat+.0009,ll.lng+.0012]),R=await Promise.all(lotServers(b).map(s=>askLots(s,b)));
   if(n!==findN)return;hush();
@@ -1332,6 +1339,13 @@ async function address(text,key){
     :'No property records are online for this spot. Some Pennsylvania and New York counties do not share them.',[ll.lat,ll.lng]);
   picked=L.featureGroup([L.circleMarker(ll,{radius:7,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false})]).addTo(map);
   if(innerWidth<860)map.panBy([0,innerHeight*.2],{animate:false})}
+
+/* A town, ZIP code or county opens the closest-land list measured from its middle. */
+function showTown(n,ll){
+  town={n,ll};F.from='town';F.st='both';show('land');body.scrollTop=0;
+  picked?.remove();picked=L.featureGroup([L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false})]).addTo(map);
+  const l=closest(ll,AREAS.filter(o=>on[o.src.id]),5),d=Math.min(40,Math.max(4,l.length?l[l.length-1][0]+1:12));
+  map.fitBounds(ll.toBounds(2*d*MI),{paddingTopLeft:innerWidth<860?[10,75]:[440,20],paddingBottomRight:innerWidth<860?[10,innerHeight*.56]:[90,140]})}
 
 /* ---------- Pins ---------- */
 const KIND={stand:['<path d="M8 21 10 3M16 21 14 3M9.500 8h5M9 12.500h6M8.500 17h7"/>','Stand or blind'],park:['<path d="M9 20V4h4.500a4.500 4.500 0 0 1 0 9H9"/>','Parking'],

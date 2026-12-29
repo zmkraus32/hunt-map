@@ -7,7 +7,7 @@ Open `index.html` in a browser, or visit the GitHub Pages address. There is noth
 - Land boundaries load live from Ohio DNR, the Pennsylvania Game Commission, Pennsylvania DCNR, West Virginia DNR, New York DEC, New York State Parks and the US Forest Service.
 - No-hunting zones in Raccoon Creek and Hillman state parks are hand-drawn and approximate.
 - Property lines (off by default) come from public county and state tax records. They are not a survey.
-- Address search uses Esri's public address finder. Looked-up addresses are not stored.
+- Town and address search uses Esri's public address finder. Lookups are not stored.
 - Map backgrounds come from USGS and Esri. Wind comes from Open-Meteo.
 - Pins stay in your browser. They are never uploaded here.
 
