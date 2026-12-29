@@ -19,3 +19,6 @@ Lettering is National Park (SIL Open Font License 1.1). The map runs on Leaflet 
 - Pennsylvania sites and pheasant fields: Pennsylvania Game Commission map services. Release dates and county bird counts: Game Commission 2026-27 allocation tables, stored in the page. The page regroups the tables by site.
 - Ohio sites and counts: Ohio DNR 2026 pheasant release table, stored in the page. Fields: Ohio DNR map service.
 - The stored dates need an update each fall.
+
+## Android app
+`android/` wraps this page in an app. GitHub Actions builds it, tests it on an emulator and posts it under Releases. Pages edits reach the app without a new install. The signing key in `android/` is a public test key.
