@@ -786,6 +786,7 @@ label.lb{display:block;font-weight:700;margin:14px 0 4px}
 .pin svg.i{width:20px;height:20px;stroke-width:2.4}
 .row .pin{flex:none;border-color:var(--sheet);box-shadow:none}
 .bird{display:grid;place-items:center;border-radius:17px;background:#7a1f12;color:#fff;border:2px solid #fff;font-weight:800;font-size:12px;box-shadow:0 1px 4px #0007}
+.far .bird{font-size:0;clip-path:circle(5px)}
 .park{display:grid;place-items:center;border-radius:5px;background:#1558b0;color:#fff;border:1.5px solid #fff;font-weight:800;font-size:13px}
 .leaflet-bottom.leaflet-left{bottom:122px}
 body.open .leaflet-bottom.leaflet-left{bottom:0}
@@ -861,10 +862,10 @@ const SRC=[
  {id:'ohforest',state:'OH',label:'Ohio state forests',color:'#6d3fa0',url:OHIO,where:"DIV_CODE='727' AND LANDS_NAME LIKE '%FR'",fields:'*',
   keep:a=>OH_FORESTS.has((a.ALT_NAME||'').trim()),key:a=>a.LANDS_NAME+a.ALT_NAME,name:a=>title(a.ALT_NAME)+' State Forest',acres:a=>a['Shape.STArea()']/43560,
   note:'Named in Ohio’s list of state lands designated as public hunting areas.'},
- {id:'pasgl',state:'PA',label:'Pennsylvania game lands',color:'#1560c4',url:'https://pgcportal.pa.gov/arcgis/rest/services/GIS/Lookup/MapServer/300/query',where:'SGL<1000',fields:'SGL,NAME,ACRES,CURRENT_',
-  keep:a=>a.SGL<1000&&PGC_OK(a),key:a=>a.SGL??a.NAME,name:a=>'State Game Lands '+(a.SGL??a.NAME),acres:a=>a.ACRES,
+ {id:'pasgl',state:'PA',label:'Pennsylvania game lands',color:'#1560c4',url:'https://pgcportal.pa.gov/arcgis/rest/services/GIS/Lookup/MapServer/300/query',where:'SGL>0 AND SGL<1000',fields:'SGL,NAME,ACRES,CURRENT_',
+  keep:a=>a.SGL>0&&a.SGL<1000&&PGC_OK(a),key:a=>a.SGL??a.NAME,name:a=>'State Game Lands '+(a.SGL??a.NAME),acres:a=>a.ACRES,
   note:'Managed by the Pennsylvania Game Commission for hunting and trapping. Watch for posted propagation areas and safety zones.'},
- // The same layer also holds agency offices (1000s, left out) and cooperative properties (2000s).
+ // The same layer also holds agency offices (1000s) and game farms and radio towers (0), both left out, and cooperative properties (2000s).
  {id:'pacoop',state:'PA',label:'Pennsylvania cooperative areas',color:'#0a7f96',url:'https://pgcportal.pa.gov/arcgis/rest/services/GIS/Lookup/MapServer/300/query',where:'SGL>=2000',fields:'SGL,NAME,ACRES,CURRENT_',
   keep:a=>a.SGL>=2000&&PGC_OK(a),key:a=>coopName(a),name:a=>coopName(a),acres:a=>a.ACRES,flagOf:n=>/archery only/i.test(n)?'Archery only, according to the Game Commission map.':'',
   note:'Not a state game land. The Game Commission includes it on its lands map, but rules differ by property, so check with the landowner agency before you hunt.'},
@@ -901,7 +902,7 @@ const idb=(()=>{let p;const open=()=>p??=new Promise((ok,no)=>{const r=indexedDB
 /* ---------- Map ---------- */
 const view=store.get('view',null);
 const map=L.map('map',{preferCanvas:true,zoomControl:false,maxZoom:19}).setView(view?view.c:[40.55,-80.1],view?view.z:7);
-if(!view)map.fitBounds([[38.4,-84.8],[42.3,-74.7]]);
+if(!view)innerWidth<860?map.setView([40.4,-80.7],7):map.fitBounds([[38.4,-84.8],[42.3,-74.7]]);
 L.control.scale({metric:false,position:'bottomleft'}).addTo(map);
 const USGS='https://basemap.nationalmap.gov/arcgis/rest/services/';
 const BASE={topo:['Topo',USGS+'USGSTopo/MapServer/tile/{z}/{y}/{x}',16,'USGS The National Map'],
@@ -965,7 +966,7 @@ function progress(){
   if(panel==='land'||panel==='layers')show(panel)}
 
 function paint(){
-  const z=map.getZoom();
+  const z=map.getZoom();map.getContainer().classList.toggle('far',z<9);
   for(const s of SRC){if(!s.over)continue;
     const vis=on[s.id],det=vis&&z>=DETAIL_ZOOM&&s.det&&s.detB?.contains(map.getBounds());
     vis&&!det?s.over.addTo(map):s.over.remove();
@@ -1029,8 +1030,12 @@ const flash=t=>{say(t);setTimeout(()=>{if(!mode)hush()},3500)};
 
 /* The land's own outline is its icon. */
 function shape(o){
-  if(!o.d){const b=o.bounds,k=Math.cos(b.getCenter().lat*Math.PI/180),w=(b.getEast()-b.getWest())*k,h=b.getNorth()-b.getSouth(),s=92/Math.max(w,h,1e-6),ox=(100-w*s)/2,oy=(100-h*s)/2;
-    let d='';for(const r of o.rings){let lx=1e9,ly=1e9,n=0,t='';for(const p of r){const x=ox+(p[0]-b.getWest())*k*s,y=oy+(b.getNorth()-p[1])*s;if(Math.abs(x-lx)+Math.abs(y-ly)<1.2)continue;t+=(n++?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);lx=x;ly=y}if(n>2)d+=t+'Z'}
+  if(!o.d){ // when a few scraps lie far from the main tract, frame the main tract
+    const box=r=>L.latLngBounds(r.map(p=>[p[1],p[0]])),sz=b=>Math.max(b.getEast()-b.getWest(),b.getNorth()-b.getSouth());
+    let b=o.bounds;const big=o.rings.reduce((m,r)=>{const a=ringArea([r]);return a>m[0]?[a,r]:m},[-1,null])[1],mb=box(big);
+    if(sz(b)>sz(mb)*4&&ringArea([big])>o.acres*.4){const near=o.rings.map(box).filter(x=>x.intersects(mb.pad(1)));b=near.reduce((m,x)=>m.extend(x),L.latLngBounds(mb.getSouthWest(),mb.getNorthEast()))}
+    const k=Math.cos(b.getCenter().lat*Math.PI/180),w=(b.getEast()-b.getWest())*k,h=b.getNorth()-b.getSouth(),s=92/Math.max(w,h,1e-6),ox=(100-w*s)/2,oy=(100-h*s)/2;
+    let d='';for(const r of o.rings){if(b!==o.bounds&&!b.contains(box(r)))continue;let lx=1e9,ly=1e9,n=0,t='';for(const p of r){const x=ox+(p[0]-b.getWest())*k*s,y=oy+(b.getNorth()-p[1])*s;if(Math.abs(x-lx)+Math.abs(y-ly)<1.2)continue;t+=(n++?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);lx=x;ly=y}if(n>2)d+=t+'Z'}
     o.d=d||'M35 35H65V65H35Z'}
   return`<svg class="shape" viewBox="0 0 100 100" aria-hidden="true" style="--c:${o.src.color}"><path d="${o.d}"/></svg>`}
 
@@ -1195,11 +1200,11 @@ const dial=d=>{const t=(+d+180)%360;return`<svg viewBox="0 0 140 140" role="img"
  <g stroke="var(--dim)" stroke-width="2">${[...Array(24)].map((_,i)=>`<path d="M70 ${i%6?9:7}v${i%6?4:0}" transform="rotate(${i*15} 70 70)"/>`).join('')}</g>
  <g transform="rotate(${t} 70 70)"><path d="M70 70 48 15a60 60 0 0 1 44 0z" fill="var(--pin)" fill-opacity=".45"/></g><circle cx="70" cy="70" r="6" fill="var(--ink)"/>
  <g fill="var(--ink)" font-size="15" font-weight="800" text-anchor="middle"><text x="70" y="21">N</text><text x="125" y="75">E</text><text x="70" y="130">S</text><text x="15" y="75">W</text></g></svg>`};
-let W=null,wAt=null;
+let W=null,wAt=null,wTry=0;
 async function wind(){const c=map.getCenter();if(W&&wAt&&wAt.p.distanceTo(c)<16000&&Date.now()-wAt.t<18e5)return;
   try{const r=await fetch('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:c.lat.toFixed(2),longitude:c.lng.toFixed(2),current:'temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,surface_pressure',hourly:'temperature_2m,wind_speed_10m,wind_direction_10m,precipitation_probability',daily:'sunrise,sunset',temperature_unit:'fahrenheit',wind_speed_unit:'mph',timezone:'America/New_York',forecast_days:'2'}));
     if(!r.ok)throw 0;W=await r.json();wAt={p:c,t:Date.now()};const n=W.current;
-    $('wx').innerHTML=arrow(n.wind_direction_10m)+`<span>${dn(n.wind_direction_10m)} ${Math.round(n.wind_speed_10m)}</span>`}catch{if(!W)$('wx').textContent='Wind'}}
+    $('wx').innerHTML=arrow(n.wind_direction_10m)+`<span>${dn(n.wind_direction_10m)} ${Math.round(n.wind_speed_10m)}</span>`}catch{if(!W){$('wx').textContent='Wind';if(wTry++<3)setTimeout(wind,5000)}}}
 $('wx').onclick=async()=>{$('hits').hidden=true;await wind();panel=null;mark();picked?.remove();picked=null;
   if(!W)return open(`<div class="head"><h2>Wind and weather</h2>${X}</div><p>The forecast service is not reachable right now. Check your signal and tap Wind again.</p>`);
   const n=W.current,h=W.hourly,D=W.daily,i0=Math.max(0,h.time.findIndex(t=>t.slice(0,13)===n.time.slice(0,13))),hr=t=>{const[H,M]=t.slice(11).split(':').map(Number);return(H%12||12)+(M?':'+String(M).padStart(2,'0'):'')+(H<12?' am':' pm')};
