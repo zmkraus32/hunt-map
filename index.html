@@ -838,6 +838,14 @@ progress{display:block;width:100%;height:12px;margin:8px 0 10px;accent-color:#ff
 .park.st{flex:none;width:32px;height:32px;margin:0 4px;line-height:1;display:grid;place-items:center;position:static;pointer-events:none}
 .key{flex-wrap:wrap}
 .stock.now{border-color:#ff5a00}
+
+.lv{display:inline-block;font-size:13px;font-weight:700;line-height:1.300;padding:2px 8px;border-radius:6px;background:#e3e6e1;color:#24332b;vertical-align:2px;margin-top:3px;width:max-content}
+.lv.ok{background:#1f7a42;color:#fff}.lv.nm{background:#d3e8d8;color:#12402a}.lv.lo{background:#fbe6b0;color:#4d3800}.lv.hi{background:#ffd0a8;color:#5c2600}.lv.no{background:#c81e1e;color:#fff}
+.row .g .lv{display:block}
+.fbar{margin:4px 0 10px}.fr{display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:center;min-height:28px;font-size:15px}.fr b{min-width:104px;text-align:right}
+.ft{position:relative;height:12px;border-radius:6px;background:var(--line)}.ft i{position:absolute;top:0;bottom:0;border-radius:6px}.ft i.g{background:#1f7a42}.ft i.n{background:#7fb596}
+.ft u,.fr.k u{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;background:#ff5a00;border-radius:2px;box-shadow:0 0 0 1.500px var(--sheet)}.fr.k{color:var(--dim);grid-template-columns:58px 1fr}.fr.k u{position:static;display:inline-block;height:16px;margin:0 8px 0 0;vertical-align:-3px;box-shadow:none}
+.dim a{color:inherit;font-weight:700}
 </style>
 </head>
 <body>
@@ -1569,6 +1577,7 @@ const trRules=o=>o.regs.map(r=>({r,k:kindOf(r),now:r==='Not listed'?{o:null,k:nu
 const troutIn=o=>o.state!=='PA'||o.acres>60000?[]:[...TROUT.filter(x=>x.bounds.intersects(o.bounds)&&x.paths.some(r=>r.some(q=>inside(L.latLng(q[1],q[0]),o.rings)))),...LAKES.filter(x=>o.bounds.contains(x.p)&&inside(L.latLng(x.p),o.rings))];
 
 function showTrout(o,ll){
+  if(!o.lake){wView=()=>showTrout(o,ll);GAUGES?gMatch():gauges();water([o.ga])}
   panel=null;mark();picked?.remove();picked=ll?L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false}).addTo(map):o.lake?L.circleMarker(o.p,{radius:18,color:'#ff5a00',weight:4,fill:false,interactive:false}).addTo(map):Object.assign(L.polyline(toLL(o.paths),{color:'#ff5a00',weight:15,opacity:.9,interactive:false}),{bringToFront(){}}).addTo(map);if(!ll&&!o.lake)paint();
   const p=ll?[ll.lat,ll.lng]:o.p,t=today(),{n,l}=lastNext(o),R=trRules(o),Sx=FISH.map(([k,w])=>[w,o.sp?.[k]||0]).filter(x=>x[1]),mx=Math.max(...Sx.map(x=>x[1]),1),names=e=>FISH.filter(([k])=>e.sp.includes(k)).map(x=>x[1]).join(', ')||'Not listed';
   const li=e=>`<div class="${e===n?'next':e===l||(e.wk?shift(e.d,6):e.d)<t?'past':''}"><dt><b>${evDay(e)}</b><span class="dim">${names(e)}</span></dt><dd><span class="dim">Truck met at ${clock(e.tm)}<br>${esc(e.at||'Place not listed')}</span></dd></div>`;
@@ -1577,32 +1586,35 @@ function showTrout(o,ll){
    ${R.map(x=>`<div class="stock${x.now.o===0?' shut':x.now.k?' keep':''}"><b>${RULE[x.k]&&x.r!=='Not listed'?RULE[x.k]:'Rules not listed'}</b><span>${x.now.t}</span></div>`).join('')}
    ${R.length>1?'<p class="flag">Parts of this stretch have different rules. Check the signs.</p>':''}${o.extra?`<p class="flag">Also under the ${esc(o.extra.replace(/ Special Regulations?/i,'').toLowerCase())} special regulations. Check the rule book.</p>`:''}${o.ks?'<p>Keystone Select water: the state adds larger trout here.</p>':''}
    <div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="tZoom">Show ${o.lake?'the lake':'this stretch'}</button><button class="btn" id="tPin">Drop pin here</button></div>
+   ${o.lake?'':`<div id="tWater">${o.ga?waterBox(o):''}</div>`}
    ${o.lake?'':`<h3>Stocked stretch${o.mi?', '+(+o.mi).toFixed(1)+' miles':''}</h3><p>From ${esc(o.up||'the upper end')} down to ${esc(/^mouth$/i.test(o.lo)?'the mouth':o.lo||'the lower end')}.</p>
    <h3>Fish stocked in ${o.yr||trYear}</h3><dl class="fish">${Sx.map(([w,c])=>`<div><dt>${w}</dt><dd><i style="width:${Math.max(2,c/mx*100)}%"></i><b>${num(c)}</b></dd></div>`).join('')}</dl>${o.brood?`<p class="dim">Plus ${num(o.brood)} large breeder trout.</p>`:''}`}
    <h3>${TR.y} stocking dates</h3>${o.ev.length?`<dl class="rel">${o.ev.map(li).join('')}</dl>`:'<p>This stretch has no dates on the saved list. Check the state schedule.</p>'}
    <p class="dim">Dates are from the state schedule as of Sept. 29, ${TR.y}. ${t<(TR.y+1)+'-02-01'?`The ${TR.y+1} dates usually come out around Feb. 1.`:`Look for ${t.slice(0,4)} dates on the state schedule.`} The truck's meeting place is where volunteers gather, not always the fishing spot.</p>
    <div class="acts"><a class="btn" target="_blank" rel="noopener" href="${TROUTLINK}">State schedule</a><a class="btn" target="_blank" rel="noopener" href="${TROUTBOOK}">Rule book</a></div>
    <p class="dim">Stocked streams can still cross private land. Turn on property lines and watch for posted signs.</p>`);
-  body.scrollTop=0;$('tPin').onclick=()=>editPin({p,name:o.n,kind:'fish'});$('tZoom').onclick=()=>seeTrout(o)}
+  body.scrollTop=0;$('tPin').onclick=()=>editPin({p,name:o.n,kind:'fish'});$('tZoom').onclick=()=>seeTrout(o);if(o.ga)runTrend(o)}
 function seeTrout(o){if(!on.trout){on.trout=true;store.set('layers',on);paint()}follow=false;
   const pd=innerWidth<860?{paddingTopLeft:[20,80],paddingBottomRight:[70,innerHeight*.56]}:{paddingTopLeft:[440,90],paddingBottomRight:[90,140]};
   map.fitBounds(o.lake?L.latLng(o.p).toBounds(1200):o.bounds,{...pd,maxZoom:15});troutDetail()}
 
 function troutPanel(){
+  GAUGES?gMatch():gauges();
   const p=fromPoint(),S=trSeason(),t=today();F.tk??='all';F.tw??='all';
   const head={ext:`Extended season is open through ${md(shift(S.shut,-1))}`,shut:`Stocked waters are closed until ${md(S.open)}`,reg:`Trout season is open through ${md(S.labor)}`}[S.s];
   const txt={ext:`Keep up to 3 trout a day from stocked trout waters, ${S.min} in. or longer${S.min<9&&t>='2026-07-27'?' (9 in. starting Jan. 1)':''}. Let trout from other waters go. Stocked waters close ${md(S.shut)} and reopen ${md(S.open)} at 8 a.m.`,shut:`The season opens at 8 a.m. Year-round and special rule waters stay open now, and some are catch and release.`,reg:`Keep up to 5 trout a day, ${S.min} in. or longer. Special rule waters differ.`}[S.s];
-  const all=[...TROUT,...LAKES].filter(o=>(F.tk==='all'||(F.tk==='lake')===!!o.lake)&&(F.tw==='all'||trRules(o).some(r=>F.tw==='keep'?r.now.k:r.now.o))).map(o=>[trNear(p,o),o]).sort((a,b)=>a[0]-b[0]);
+  const all=[...TROUT,...LAKES].filter(o=>(F.tk==='all'||(F.tk==='lake')===!!o.lake)&&(F.tw==='all'||F.tw==='gauge'&&o.ga||trRules(o).some(r=>F.tw==='keep'?r.now.k:F.tw==='open'&&r.now.o))).map(o=>[trNear(p,o),o]).sort((a,b)=>a[0]-b[0]);
+  water(all.slice(0,60).map(x=>x[1].ga));
   const up=all.map(x=>lastNext(x[1]).n).filter(Boolean).sort((a,b)=>a.d<b.d?-1:1)[0];
   open(`<div class="head"><h2>${F.from==='town'?'Trout near '+esc(town.n):'Pennsylvania trout'}</h2>${X}</div>${spPick()}
    <div class="stock${S.s==='shut'?' shut':' keep'}"><b>${head}</b><span>${txt} You need a fishing license and a trout permit.</span></div>
    <div class="stock"><b>${up?'Next stocking on the list: '+evDay(up):t<(TR.y+1)+'-02-01'?TR.y+' stocking is done':'Look up '+t.slice(0,4)+' stocking dates'}</b><span>${up?'Dates can change without notice.':t<(TR.y+1)+'-02-01'?`The ${TR.y+1} schedule usually comes out around Feb. 1. Last year's dates are a good guide.`:'The dates shown here are from '+TR.y+'. Use the state schedule for new ones.'} <a target="_blank" rel="noopener" href="${TROUTLINK}">State schedule</a></span></div>
-   ${fromSeg()}${seg('tk',[['all','All'],['stream','Streams'],['lake','Lakes']],F.tk)}${seg('tw',[['all','Any rules'],['open','Open now'],['keep','Can keep trout']],F.tw)}
+   ${fromSeg()}${seg('tk',[['all','All'],['stream','Streams'],['lake','Lakes']],F.tk)}${seg('tw',[['all','Any rules'],['open','Open now'],['keep','Can keep'],['gauge','Has gauge']],F.tw)}
    <p class="dim">${trState==='failed'?"Couldn't load the state's stream map, so only lakes are listed. ":trState==='loading'?'Loading streams. ':''}${all.length?num(all.length)+(all.length===1?' water':' waters')+', closest first.':'Nothing matches.'}</p>
    ${trState==='failed'?'<div class="acts"><button class="btn" id="tRetry">Try again</button></div>':''}
-   ${all.slice(0,60).map(([d,o],i)=>{const r=trRules(o)[0];return`<button class="row" data-i="${i}"><span class="fdot" style="--c:${o.lake?'#16a5d8':trCol(o)}">${ico(o.lake?'<path d="M3 9c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0M3 15c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/>':FISHI)}</span><span class="g"><b>${esc(o.n)}</b><span class="dim">${o.lake?'Lake. ':`${all.some(z=>z[1]!==o&&z[1].n===o.n&&z[1].co===o.co)&&o.sec?'Section '+o.sec+', ':''}${num(o.tot)} trout. `}${trWhen(o)}${r.now.o===0?'. Closed now':r.now.k===0?'. Catch and release now':''}</span></span><span class="mi">${far(d)}</span></button>`}).join('')}
+   ${all.slice(0,60).map(([d,o],i)=>{const r=trRules(o)[0];return`<button class="row" data-i="${i}"><span class="fdot" style="--c:${o.lake?'#16a5d8':trCol(o)}">${ico(o.lake?'<path d="M3 9c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0M3 15c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/>':FISHI)}</span><span class="g"><b>${esc(o.n)}</b><span class="dim">${o.lake?'Lake. ':`${all.some(z=>z[1]!==o&&z[1].n===o.n&&z[1].co===o.co)&&o.sec?'Section '+o.sec+', ':''}${num(o.tot)} trout. `}${trWhen(o)}${r.now.o===0?'. Closed now':r.now.k===0?'. Catch and release now':''}${flowLine(o)?'. '+flowLine(o):''}</span>${chip(o)}</span><span class="mi">${far(d)}</span></button>`}).join('')}
    <div class="key"><span><i style="--c:#16c5ff"></i>Stocked stream</span><span><i style="--c:#c79bff"></i>Special rules</span></div>
-   <p class="dim">Streams and fish counts: PA Fish and Boat Commission, ${trYear||TR.y}. Rules are a summary, so check the book before you keep a fish.</p>
+   <p class="dim">Streams and fish counts: PA Fish and Boat Commission, ${trYear||TR.y}. Water levels: USGS, compared with what is normal for the date. Rules are a summary, so check the book before you keep a fish.</p>
    <div class="acts"><a class="btn" target="_blank" rel="noopener" href="${TROUTBOOK}">Rule book</a></div>`);
   spWire();body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const o=all[b.dataset.i][1];showTrout(o);seeTrout(o)});
   if($('tRetry'))$('tRetry').onclick=()=>{trState='loading';show('species');trout(true)}}
@@ -1619,6 +1631,53 @@ function fromPoint(){const home=store.get('home',null);if(F.from==='town'&&!town
 const fromSeg=()=>seg('from',[...(town?[['town','Town']]:[]),['map','Map center'],['me','Me',!me],['home','Home',!store.get('home',null)]],F.from);
 P.species=()=>SPEC[F.sp][2]();spIcon();
 
+/* ---------- Live water ----------
+   Flow and temperature now, plus what is normal for the date, from USGS stream gauges.
+   The older USGS feed is due to be retired, so the new one is the backup. */
+const FLOW={},NORM={},WAT={};let wView=null,GAUGES=null,gBusy=null;
+const okNum=v=>v!=null&&v!==''&&+v>-900,fah=c=>Math.round(c*1.8+32),cfs=q=>num(q<10?Math.round(q*10)/10:Math.round(q));
+const grab=async(u,t)=>{const r=await fetch(u,{signal:AbortSignal.timeout?.(25000)});if(!r.ok)throw Error(r.status);return t?r.text():r.json()},chunks=(l,n)=>Array.from({length:Math.ceil(l.length/n)},(_,i)=>l.slice(i*n,i*n+n));
+async function water(ids){const now=Date.now(),need=[...new Set(ids)].filter(i=>i&&!(WAT[i]&&now-WAT[i].t<(WAT[i].s==='fail'?3e4:9e5)));if(off()||!need.length)return;for(const i of need)WAT[i]={t:now,s:'load'};
+  const day=today().slice(5),got={},put=(s,k,v,t)=>{if(okNum(v)&&Date.now()-new Date(t)<2*864e5)(got[s]??={t})[k]=+v};
+  const live=chunks(need,60).map(async l=>{let ok=1;
+    try{for(const s of(await grab(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${l}&parameterCd=00060,00010&siteStatus=all`)).value.timeSeries){const v=s.values[0]?.value?.[0];if(v)put(s.sourceInfo.siteCode[0].value,s.variable.variableCode[0].value==='00060'?'q':'c',v.value,v.dateTime)}}
+    catch{try{for(const x of(await grab(`https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=json&monitoring_location_id=${l.map(i=>'USGS-'+i)}&parameter_code=00060,00010&skipGeometry=true&limit=500`)).features)put(x.properties.monitoring_location_id.slice(5),x.properties.parameter_code==='00060'?'q':'c',x.properties.value,x.properties.time)}catch{ok=0}}
+    for(const i of l){if(got[i])FLOW[i]=got[i];else if(ok)delete FLOW[i];WAT[i]={t:Date.now(),s:ok?'ok':'fail'}}});
+  const usual=chunks(need.filter(i=>NORM[i]?.day!==day),20).map(async l=>{let u=`https://api.waterdata.usgs.gov/statistics/v0/observationNormals?${l.map(i=>'monitoring_location_id=USGS-'+i).join('&')}&parameter_code=00060&start_date=${day}&end_date=${day}&computation_type=percentile`;
+    try{const d=await grab(u);for(const x of d.features||[]){const v=x.properties.data?.[0]?.values?.[0];if(!v)continue;const n={day,yrs:v.sample_count};v.percentiles.forEach((p,i)=>{const k=+v.values[i];if(isFinite(k))n['p'+p]=k});if(n.p50!=null&&n.p25!=null&&n.p75!=null)NORM[x.properties.monitoring_location_id.slice(5)]=n}}catch{}});
+  await Promise.allSettled(live);wDraw(need);await Promise.allSettled(usual);if(usual.length)wDraw(need)}
+function wDraw(ids){const y=body.scrollTop;if(panel==='species'&&(F.sp==='steel'||F.sp==='trout')){show('species');body.scrollTop=y}
+  else{const w=$('wBox');if(w&&ids.includes(w.dataset.g)&&wView){wView();body.scrollTop=y}}}
+/* How the flow compares: with the range local guides like, or else with what is normal for the date */
+function level(o){const q=FLOW[o.ga]?.q,n=NORM[o.ga];if(q==null)return null;if(o.mx&&q>=o.mx)return['Too high','no'];
+  if(o.g2){const[a,b,m]=o.g2;return q<a?['Low','lo']:q<=b?['Good flow','ok']:q<=(m||b*2.5)?['High','hi']:['Too high','no']}
+  if(!n)return null;return q<n.p25?['Below normal','lo']:q<=n.p75?['Normal','nm']:q<=(n.p90??n.p75*2)?['Above normal','hi']:['Well above normal','no']}
+const flowOK=o=>level(o)?.[1]==='ok',chip=o=>{const l=level(o);return l?`<span class="lv ${l[1]}">${l[0]}</span>`:''};
+const flowLine=o=>{const f=FLOW[o.ga];return f?[f.q!=null?cfs(f.q)+' cfs':'',f.c!=null?fah(f.c)+'°F':''].filter(Boolean).join(', '):''};
+const steelTemp=f=>f<34?'Near freezing. Watch for ice, and fish slow, deep pools.':f<40?'Cold, so steelhead move little. Fish slow in the deep pools.':f<45?'Cool. Fish are starting to move.':f<=58?'Prime range. Steelhead are active and moving.':f<68?'Warmer than steelhead like. Go early in the day.':'Too warm for steelhead. Let them rest.';
+const troutTemp=f=>f<34?'Near freezing. Watch for ice.':f<40?'Cold, so trout feed little. Fish slow and deep.':f<50?'Cool. Midday is usually best.':f<=65?'Prime range for trout.':f<68?'Getting warm. Go early in the day.':'Too warm for trout. Let them rest.';
+const guideTalk=(o,q)=>{if(!o.g2)return'';const[a,b,m]=o.g2,w=`Local guides like ${num(a)} to ${num(b)} cfs for wading.`;return q>(m||b*2.5)?w+' It is far above that now, so stay out of the river.':q>b?w+' It is higher than that now, so take care.':q<a?w+' It is low now, so fish are easily spooked.':w+' It is in that range now.'};
+const normTalk=(o,q)=>{const n=NORM[o.ga];if(!n)return'';const w=q<n.p25?'below normal':q<=n.p75?'normal':q<=(n.p90??n.p75*2)?'above normal':'well above normal';
+  return`For ${md('2026-'+(n.day==='02-29'?'02-28':n.day))}, ${cfs(n.p50)} cfs is typical, and ${cfs(n.p25)} to ${cfs(n.p75)} is the usual range (${n.yrs} years of records). Today is ${w}.${o.g2?'':' Normal does not always mean safe to wade.'}`};
+/* The bar runs on a stretched scale so small and big flows both fit */
+function flowBar(o,q){const n=NORM[o.ga],g=o.g2;if(!n&&!g)return'';const all=[q,...(n?[n.p25,n.p75,n.p50]:[]),...(g?[g[0],g[1]]:[])].filter(x=>x>0);if(!(q>0)||all.length<3)return'';
+  const lo=Math.log(Math.min(...all)*.7),hi=Math.log(Math.max(...all)*1.4),x=v=>Math.max(0,Math.min(100,(Math.log(Math.max(v,.01))-lo)/(hi-lo)*100)),band=(a,b,c,t)=>`<div class="fr"><span>${t}</span><div class="ft"><i class="${c}" style="left:${x(a)}%;width:${Math.max(1.500,x(b)-x(a))}%"></i><u style="left:${x(q)}%"></u></div><b>${cfs(a)} to ${cfs(b)}</b></div>`;
+  return`<div class="fbar">${g?band(g[0],g[1],'g','Good'):''}${n?band(n.p25,n.p75,'n','Normal'):''}<div class="fr k"><span></span><span><u></u>Now, ${cfs(q)} cfs</span></div></div>`}
+function waterBox(o,steel){if(!o.ga)return`<p class="dim">No stream gauge here.${o.cl?` It usually clears in ${o.cl} after a big rain.`:' Check a nearby stream.'}</p>`;
+  const f=FLOW[o.ga],s=WAT[o.ga]?.s,T=f?.c!=null?fah(f.c):null,open=`<div id="wBox" data-g="${o.ga}">`,link=`<p class="dim">USGS gauge${o.gn?' on '+esc(o.gn):''}. <a target="_blank" rel="noopener" href="https://waterdata.usgs.gov/monitoring-location/USGS-${o.ga}/">Full chart</a></p>`;
+  if(!f)return open+`<p class="dim">${off()?'Water levels need signal.':s==='load'?'Checking the stream gauge.':s==='fail'?'Couldn’t reach the stream gauge.':'The stream gauge has no current reading.'}</p></div>`;
+  return open+`<h3>Water now ${chip(o)}</h3>${steel?'':`<p>${flowLine(o)}. <span id="sTrend"></span></p>`}${f.q!=null?flowBar(o,f.q):''}<p>${[f.q!=null?guideTalk(o,f.q):'',f.q!=null?normTalk(o,f.q):'',T!=null?(steel?steelTemp:troutTemp)(T):'',o.cl?`It usually clears in ${o.cl} after a big rain.`:'',o.mx?`Wading is very dangerous here above ${num(o.mx)} cfs.`:''].filter(Boolean).join(' ')}${steel?' <span id="sTrend"></span>':''}</p>${link}</div>`}
+/* Rising or falling, compared with a day ago */
+async function runTrend(o){const el=$('sTrend');if(!el||FLOW[o.ga]?.q==null||off())return;try{const v=(await grab(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${o.ga}&parameterCd=00060&period=P1D`)).value.timeSeries[0].values[0].value.filter(x=>okNum(x.value));if(v.length<8)return;const a=+v[0].value,b=+v[v.length-1].value,d=(b-a)/Math.max(a,1);if(el.isConnected)el.textContent=d>.1?'Up from '+cfs(a)+' cfs a day ago.':d<-.1?'Down from '+cfs(a)+' cfs a day ago.':'About the same as a day ago.'}catch{}}
+/* Match Pennsylvania gauges to stocked streams: same stream name, within 5 miles of the stretch */
+const wName=s=>s.toLowerCase().replace(/,.*$/,'').replace(/\s+(at|near|nr|below|bl|blw|above|ab|abv|in|along|upstream|downstream|on|@)\b.*$/,'').replace(/\bcr\b\.?|\bck\b/g,'creek').replace(/\bbr\b\.?/g,'branch').replace(/\bnb\b/g,'north branch').replace(/\bsb\b/g,'south branch').replace(/\beb\b/g,'east branch').replace(/\bwb\b/g,'west branch').replace(/\br\b\.?/g,'river').replace(/\s+/g,' ').trim();
+function gMatch(){if(!GAUGES||TROUT.g===GAUGES)return;const by=new Map();for(const g of GAUGES){const k=wName(g[1]);by.set(k,[...(by.get(k)||[]),g])}
+  for(const o of TROUT){let best=null;for(const g of by.get(wName(o.n))||[]){const d=trNear(L.latLng(g[2],g[3]),o);if(d<=5&&(!best||d<best[0]))best=[d,g]}
+    o.ga=best?best[1][0]:'';o.gn=best?best[1][1].replace(/,?\s*PA$/i,'')+(best[0]>=.3?', '+far(best[0])+' away':''):''}TROUT.g=GAUGES}
+const gauges=()=>gBusy??=(async()=>{const c=await idb.get('gauges').catch(()=>null);let l=c?.l;
+  if((!l||Date.now()-c.t>30*864e5)&&!off())try{const t=await grab('https://waterservices.usgs.gov/nwis/site/?format=rdb&stateCd=pa&siteType=ST&hasDataTypeCd=iv&parameterCd=00060&siteStatus=active',1),n=t.split('\n').map(x=>x.split('\t')).filter(x=>x[0]==='USGS'&&+x[4]).map(x=>[x[1],x[2],+x[4],+x[5]]);if(n.length){l=n;idb.set('gauges',{t:Date.now(),l})}}catch{}
+  gBusy=null;if(l){GAUGES=l;gMatch();if(panel==='species'&&F.sp==='trout'){const y=body.scrollTop;show('species');body.scrollTop=y}else if(wView&&$('tWater')){const y=body.scrollTop;wView();body.scrollTop=y}}})();
+
 /* ---------- Steelhead ----------
    Pennsylvania streams, parking and easements come live from the PA Fish and Boat Commission's Erie steelhead map.
    Ohio and New York stream lines come live from the national stream map (NHDPlus), trimmed to the part steelhead can reach.
@@ -1628,13 +1687,13 @@ const OHM='https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/wildli
 const STBOOK={OH:OHM+'laws-regs-licenses/OhioFishingRegs_English.pdf',PA:TROUTBOOK,NY:DEC+'/things-to-do/freshwater-fishing/regulations/great-lakes-tributaries'};
 /* id, name, state, water (E Lake Erie, O Lake Ontario, N lower Niagara), names on the stream map, mouth, miles up from the mouth, box to stay inside [w,s,e,n], gauge, reach, access, map link, extras */
 const STR=[
-['oh1','Vermilion River','OH','E',['Vermilion River'],[41.426,-82.365],0,[-82.45,41.25,-82.3,41.45],'04199500','Lake Erie up to Wakeman Dam','','',{nk:50}],
-['oh2','Rocky River','OH','E',['Rocky River'],[41.49,-81.837],0,[-81.95,41.38,-81.8,41.5],'04201500','Lake Erie up to where the East and West Branches meet','','rockyriver',{nk:80}],
-['oh3','Cuyahoga River','OH','E',['Cuyahoga River'],[41.5,-81.71],0,[-81.75,41.12,-81.515,41.52],'04208000','Lake Erie up through the Cuyahoga Valley','Ohio started stocking this river in 2024.','',{nk:60}],
-['oh4','Chagrin River','OH','E',['Chagrin River'],[41.677,-81.437],0,[-81.5,41.428,-81.37,41.7],'04209000','Lake Erie up to Chagrin Falls','','chagrinriver',{nk:80,g2:[150,350]}],
-['oh5','Grand River','OH','E',['Grand River'],[41.76,-81.28],0,[-81.35,41.65,-80.945,41.78],'04212100','Lake Erie up to the dam at Harpersfield Covered Bridge','','grandriver',{nk:80,g2:[250,450]}],
-['oh6','Ashtabula River','OH','E',['Ashtabula River'],[41.91,-80.798],0,[-80.85,41.8,-80.6,41.93],'','Lake Erie up to Hadlock Road','','ashtabulariver',{nk:50}],
-['oh7','Conneaut Creek (Ohio)','OH','E',['Conneaut Creek'],[41.965,-80.545],0,[-80.75,41.8,-80.5195,41.99],'04213000','Lake Erie up to the Pennsylvania line','Pennsylvania stocks this creek too.','conneautcreek',{nk:50}],
+['oh1','Vermilion River','OH','E',['Vermilion River'],[41.426,-82.365],0,[-82.45,41.25,-82.3,41.45],'04199500','Lake Erie up to Wakeman Dam','','',{nk:50,g2:[100,250],cl:'3 to 5 days'}],
+['oh2','Rocky River','OH','E',['Rocky River'],[41.49,-81.837],0,[-81.95,41.38,-81.8,41.5],'04201500','Lake Erie up to where the East and West Branches meet','','rockyriver',{nk:80,g2:[150,250],cl:'2 to 3 days'}],
+['oh3','Cuyahoga River','OH','E',['Cuyahoga River'],[41.5,-81.71],0,[-81.75,41.12,-81.515,41.52],'04208000','Lake Erie up through the Cuyahoga Valley','Ohio started stocking this river in 2024.','',{nk:60,g2:[250,350],cl:'a week or more'}],
+['oh4','Chagrin River','OH','E',['Chagrin River'],[41.677,-81.437],0,[-81.5,41.428,-81.37,41.7],'04209000','Lake Erie up to Chagrin Falls','','chagrinriver',{nk:80,g2:[150,350],cl:'3 to 4 days'}],
+['oh5','Grand River','OH','E',['Grand River'],[41.76,-81.28],0,[-81.35,41.65,-80.945,41.78],'04212100','Lake Erie up to the dam at Harpersfield Covered Bridge','','grandriver',{nk:80,g2:[250,450],cl:'a week or more'}],
+['oh6','Ashtabula River','OH','E',['Ashtabula River'],[41.91,-80.798],0,[-80.85,41.8,-80.6,41.93],'','Lake Erie up to Hadlock Road','','ashtabulariver',{nk:50,cl:'2 to 3 days'}],
+['oh7','Conneaut Creek (Ohio)','OH','E',['Conneaut Creek'],[41.965,-80.545],0,[-80.75,41.8,-80.5195,41.99],'04213000','Lake Erie up to the Pennsylvania line','Pennsylvania stocks this creek too.','conneautcreek',{nk:50,g2:[150,350],cl:'3 to 4 days'}],
 ['oh8','Euclid Creek','OH','E',['Euclid Creek'],[41.587,-81.566],5,null,'04208700','Lower creek','','',{s:1}],
 ['oh9','Arcola Creek','OH','E',['Arcola Creek'],[41.851,-81.006],5,null,'','Lower creek','','',{s:1}],
 ['oh10','Cowles Creek','OH','E',['Cowles Creek'],[41.858,-80.969],5,null,'','Lower creek','','',{s:1}],
@@ -1644,11 +1703,11 @@ const STR=[
 ['pa1','Elk Creek','PA','E',0,[42.0238,-80.3704],0,0,'','The largest and most popular Erie stream','','',{}],
 ['pa2','Walnut Creek (Pennsylvania)','PA','E',0,[42.0753,-80.2374],0,0,'04213152','The second most popular Erie stream','','',{}],
 ['pa3','Twentymile Creek (Pennsylvania)','PA','E',0,[42.2601,-79.7815],0,0,'','The largest steelhead stream east of Erie','Some posted land, mostly south of Route 5 and south of Route 20.','',{}],
-['pa4','Conneaut Creek (Pennsylvania)','PA','E',0,[41.9179,-80.4691],0,0,'04213000','From the Ohio line upstream','','',{gn:'the lower creek in Conneaut, Ohio'}],
+['pa4','Conneaut Creek (Pennsylvania)','PA','E',0,[41.9179,-80.4691],0,0,'04213000','From the Ohio line upstream','','',{gn:'the lower creek in Conneaut, Ohio',g2:[150,350],cl:'3 to 4 days'}],
 ['pa5','Crooked Creek','PA','E',0,[42.0026,-80.4313],0,0,'','','The lower end, from the lake up to Abels Road, is a nursery and is closed to fishing.','',{}],
 ['pa6','Sixteenmile Creek','PA','E',0,[42.2413,-79.8331],0,0,'','','','',{}],
 ['pa7','Twelvemile Creek','PA','E',0,[42.2084,-79.9149],0,0,'','','','',{}],
-['ny1','Cattaraugus Creek','NY','E',['Cattaraugus Creek'],[42.57,-79.137],34,[-79.2,42.35,-78.62,42.62],'04213500','Lake Erie up to Springville Dam, 34 miles','The lower 14 miles cross Seneca Nation land, where you need a Seneca Nation license. Zoar Valley has about 6 miles of public water.','/docs/fish_marine_pdf/cattcreeksteelhead.pdf',{top:1}],
+['ny1','Cattaraugus Creek','NY','E',['Cattaraugus Creek'],[42.57,-79.137],34,[-79.2,42.35,-78.62,42.62],'04213500','Lake Erie up to Springville Dam, 34 miles','The lower 14 miles cross Seneca Nation land, where you need a Seneca Nation license. Zoar Valley has about 6 miles of public water.','/docs/fish_marine_pdf/cattcreeksteelhead.pdf',{top:1,g2:[250,500,900],cl:'a week or more'}],
 ['ny2','South Branch Cattaraugus Creek','NY','E',['South Branch Cattaraugus Creek'],[42.44,-78.9],3.5,[-79.05,42.3,-78.8,42.5],'','Lowest 3.5 miles','','',{}],
 ['ny3','Spooner Creek','NY','E',['Spooner Creek'],[42.47,-78.75],5,[-78.9,42.4,-78.6,42.6],'','Lowest 5 miles','Private. Ask the landowner first.','',{pv:1}],
 ['ny4','Connoisarauley Creek','NY','E',['Connoisarauley Creek'],[42.45,-78.8],2,[-78.95,42.35,-78.6,42.55],'','Lowest 2 miles','Private. Ask the landowner first.','',{pv:1}],
@@ -1673,21 +1732,21 @@ const STR=[
 ['ny23','Skinner Creek','NY','O',['Skinner Creek'],[43.673,-76.177],6,null,'','Lower creek','','',{}],
 ['ny24','Stony Creek','NY','O',['Stony Creek'],[43.824,-76.229],7,[-76.35,43.75,-76,43.92],'','Lower creek, near Henderson Harbor','','/media/7411',{}],
 ['ny25','Black River','NY','O',['Black River'],[43.999,-76.06],9,[-76.2,43.9,-75.9,44.08],'04260500','Lower river, from Dexter upstream','','/media/7351',{}],
-['ny26','Oswego River','NY','O',['Oswego River'],[43.464,-76.513],1.3,[-76.6,43.4,-76.4,43.5],'04249000','Lake Ontario up to the dam in Oswego','Fast, deep water below the dam. Most people fish from the wall.','/places/oswego-river',{top:1}],
+['ny26','Oswego River','NY','O',['Oswego River'],[43.464,-76.513],1.3,[-76.6,43.4,-76.4,43.5],'04249000','Lake Ontario up to the dam in Oswego','Fast, deep water below the dam. Most people fish from the wall.','/places/oswego-river',{top:1,mx:10000}],
 ['ny27','Maxwell Creek','NY','O',['Salmon Creek'],[43.27,-77.025],3,[-77.07,43.2,-76.98,43.3],'','Lower creek, near Sodus','','',{}],
 ['ny28','Bear Creek','NY','O',['Bear Creek'],[43.277,-77.276],3,[-77.33,43.2,-77.23,43.3],'','Lower creek','','',{}],
 ['ny29','Irondequoit Creek','NY','O',['Irondequoit Creek'],[43.175,-77.527],18,[-77.6,42.98,-77.35,43.2],'0423205010','Irondequoit Bay upstream','','/media/7376',{}],
 ['ny30','Genesee River','NY','O',['Genesee River'],[43.258,-77.603],0,[-77.7,43.178,-77.55,43.3],'04231600','Lake Ontario up to the Lower Falls in Rochester','','/media/7366',{top:1}],
 ['ny31','Slater Creek','NY','O',['Slater Creek'],[43.269,-77.626],2,null,'','Lower creek','','/media/7366',{}],
-['ny32','Sandy Creek (Monroe County)','NY','O',['Sandy Creek'],[43.34,-77.9],12,[-78.1,43.2,-77.8,43.4],'','Lower creek, near Hamlin','','/media/7401',{}],
-['ny33','Oak Orchard Creek','NY','O',['*oak'],[43.372,-78.192],0,[-78.26,43.3,-78.17,43.4],'0422016550','Lake Ontario up to Waterport Dam','','/media/7391',{top:1}],
+['ny32','Sandy Creek (Monroe County)','NY','O',['Sandy Creek'],[43.34,-77.9],12,[-78.1,43.2,-77.8,43.4],'04220223','Lower creek, near Hamlin','','/media/7401',{}],
+['ny33','Oak Orchard Creek','NY','O',['*oak'],[43.372,-78.192],0,[-78.26,43.3,-78.17,43.4],'0422018610','Lake Ontario up to Waterport Dam','','/media/7391',{top:1}],
 ['ny34','Marsh Creek','NY','O',['Marsh Creek'],[43.35,-78.193],5,[-78.3,43.25,-78,43.4],'','Lowest 5 miles, off Oak Orchard Creek','','/media/7391',{}],
-['ny35','Johnson Creek','NY','O',['Johnson Creek'],[43.373,-78.268],10,[-78.6,43.2,-78.2,43.4],'','Lower creek, near Kuckville','','/media/7381',{}],
+['ny35','Johnson Creek','NY','O',['Johnson Creek'],[43.373,-78.268],10,[-78.6,43.2,-78.2,43.4],'04219915','Lower creek, near Kuckville','','/media/7381',{}],
 ['ny36','Keg Creek','NY','O',['Keg Creek'],[43.353,-78.653],3,null,'','Lowest 3 miles','','/media/7346',{}],
-['ny37','Eighteenmile Creek (Niagara County)','NY','O',['Eighteenmile Creek'],[43.339,-78.719],2.2,[-78.8,43.29,-78.65,43.36],'04219768','Lake Ontario up to Burt Dam, 2.2 miles','Public access at Fisherman’s Park in Burt.','',{top:1}],
+['ny37','Eighteenmile Creek (Niagara County)','NY','O',['Eighteenmile Creek'],[43.339,-78.719],2.2,[-78.8,43.29,-78.65,43.36],'04219767','Lake Ontario up to Burt Dam, 2.2 miles','Public access at Fisherman’s Park in Burt.','',{top:1,gn:'the creek at Newfane, above Burt Dam'}],
 ['ny38','Twelve Mile Creek','NY','O',['Twelvemile Creek'],[43.311,-78.854],5,null,'','Lowest 5 miles','About 2.2 miles have public fishing rights.','/media/7461',{}],
 ['ny39','East Branch Twelve Mile Creek','NY','O',['East Branch Twelvemile Creek'],[43.317,-78.836],7,null,'','Lowest 7 miles','About 4 miles have public fishing rights.','/media/7461',{}]];
-const steelLayer=L.layerGroup(),steelNear=L.layerGroup(),steelDots=L.layerGroup(),steelLots=L.layerGroup(),steelLotsOn=L.layerGroup();let STEEL=[],stState='idle',stX=null,FLOW={},flowAt=0,flowSt='',stView=null;
+const steelLayer=L.layerGroup(),steelNear=L.layerGroup(),steelDots=L.layerGroup(),steelLots=L.layerGroup(),steelLotsOn=L.layerGroup();let STEEL=[],stState='idle',stX=null;
 const LAKE={E:'Lake Erie',O:'Lake Ontario',N:'the Niagara River'},STN={OH:'Ohio',PA:'Pennsylvania',NY:'New York'};
 const STBASE=STR.map(([id,n,st,w,g,p,mi,box,ga,reach,acc,link,x])=>({key:id,n,st,w,g,p,mi,box:box||(g?[p[1]-mi/48-.02,p[0]-mi/66-.02,p[1]+mi/48+.02,p[0]+mi/66+.02]:null),ga,reach,acc,link:link?(st==='NY'?DEC+link:OHM+'river-stream-fishing/'+link+'.pdf'):'',...x,paths:[]}));
 STEEL=STBASE.map(o=>({...o}));
@@ -1718,19 +1777,7 @@ let stBusy=null;const steel=force=>stBusy??=(async()=>{if(stState==='idle')stSta
       if(d.nhd||d.pa){use(d);const{park,...keep}=d;idb.set('steel',{t:Date.now(),d:keep});stState=d.miss&&!c?'part':'ok'}else if(!c)stState='failed'}
     else stState='ok'}catch{if(!stX)stState='failed'}
   stBusy=null;if(panel==='species'&&F.sp==='steel')show('species')})();
-/* Flow and temperature. The older USGS feed is due to be retired, so the new one is the backup. */
-const okNum=v=>v!=null&&v!==''&&+v>-900;
-async function flows(){if(off()||Date.now()-flowAt<9e5)return;flowAt=Date.now();flowSt='load';const ids=[...new Set(STBASE.map(o=>o.ga).filter(Boolean))],got={},put=(s,k,v,t)=>{if(okNum(v)&&Date.now()-new Date(t)<2*864e5)(got[s]??={t})[k]=+v};
-  const grab=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout?.(20000)});if(!r.ok)throw 0;return r.json()};
-  try{for(const s of(await grab(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${ids}&parameterCd=00060,00010&siteStatus=all`)).value.timeSeries){const v=s.values[0]?.value?.[0];if(v)put(s.sourceInfo.siteCode[0].value,s.variable.variableCode[0].value==='00060'?'q':'c',v.value,v.dateTime)}}
-  catch{try{for(const x of(await grab(`https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=json&monitoring_location_id=${ids.map(i=>'USGS-'+i)}&parameter_code=00060,00010&skipGeometry=true&limit=500`)).features)put(x.properties.monitoring_location_id.slice(5),x.properties.parameter_code==='00060'?'q':'c',x.properties.value,x.properties.time)}catch{flowAt=Date.now()-87e4}}
-  flowSt=Object.keys(got).length?'ok':'fail';if(flowSt==='ok')FLOW=got;if(flowSt==='ok'&&panel==='species'&&F.sp==='steel')show('species');
-  if(stView&&$('sGauge')?.isConnected){const y=body.scrollTop;showSteel(...stView);body.scrollTop=y}}
-/* Rising or falling, compared with a day ago */
-async function trend(o){if(!o.ga||off())return'';try{const r=await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${o.ga}&parameterCd=00060&period=P1D`,{signal:AbortSignal.timeout?.(20000)}),v=(await r.json()).value.timeSeries[0].values[0].value.filter(x=>okNum(x.value));if(v.length<8)return'';const a=+v[0].value,b=+v[v.length-1].value,d=(b-a)/Math.max(a,1);return d>.1?'Up from '+num(a)+' cfs a day ago.':d<-.1?'Down from '+num(a)+' cfs a day ago.':'About the same as a day ago.'}catch{return''}}
-const fah=c=>Math.round(c*1.8+32);
-const tempTalk=f=>f<34?'Near freezing. Watch for ice, and fish slow, deep pools.':f<40?'Cold, so steelhead move little. Fish slow in the deep pools.':f<45?'Cool. Fish are starting to move.':f<=58?'Prime range. Steelhead are active and moving.':f<68?'Warmer than steelhead like. Go early in the day.':'Too warm for steelhead. Let them rest.';
-const flowTalk=(o,q)=>{if(!o.g2)return'';const[a,b,m]=o.g2,w=`Local guides like ${num(a)} to ${num(b)} cfs for wading.`;return q>(m||b*2.5)?w+' It is far above that now, so stay out of the river.':q>b?w+' It is higher than that now, so take care.':q<a?w+' It is low now, so fish are easily spooked.':w+' It is in that range now.'};
+const flows=()=>water(STBASE.map(o=>o.ga));
 STEEL=STBASE.map(o=>({...o,bounds:L.latLng(o.p).toBounds(2500)}));
 
 /* The steelhead year */
@@ -1764,42 +1811,41 @@ function drawSteel(){steelLayer.clearLayers();steelNear.clearLayers();steelDots.
   for(const k of stX?.park||[])L.marker(k.p,{lot:1,icon:L.divIcon({className:'park',html:'P',iconSize:[18,18]}),title:'Fishing parking'}).on('click',()=>{if(!mode)showSpot('Parking, '+k.n,k.t||'Public fishing access, New York DEC',k.p)}).addTo(steelLots);
   paint()}
 function seeSteel(o){if(!on.steel){on.steel=true;store.set('layers',on);paint()}follow=false;const pd=innerWidth<860?{paddingTopLeft:[20,80],paddingBottomRight:[70,innerHeight*.56]}:{paddingTopLeft:[440,90],paddingBottomRight:[90,140]};map.fitBounds(o.bounds,{...pd,maxZoom:14})}
-const stFlow=o=>{const f=FLOW[o.ga];return f?[f.q!=null?num(f.q)+' cfs':'',f.c!=null?fah(f.c)+'°F':''].filter(Boolean).join(', '):''};
 const stYear=()=>{const n=stNow();return`<dl class="rel">${STYEAR.map((x,i)=>`<div class="${i===n?'next':''}"><dt><b>${x[2]}</b><span class="dim">${stSpan(x)}${i===n?'. Now':''}</span></dt></div>`).join('')}</dl>`};
 
 function showSteel(o,ll){
-  stView=[o,ll];if(o.ga&&!FLOW[o.ga])flows();
+  wView=()=>showSteel(o,ll);water([o.ga]);
   panel=null;mark();picked?.remove();picked=L.circleMarker(ll||o.p,{radius:ll?8:16,color:ll?'#fff':'#ff5a00',weight:ll?3:4,fill:!!ll,fillColor:'#ff5a00',fillOpacity:1,interactive:false}).addTo(map);
   const p=ll?[ll.lat,ll.lng]:o.p,R=stRule(o),f=FLOW[o.ga],T=f?.c!=null?fah(f.c):null,n=stNow(),pk=(stX?.park||[]).filter(k=>k.s==='PA'?o.st==='PA'&&paName(k.n)===paName(o.n):o.st==='NY'&&o.paths.length&&o.bounds.pad(.1).contains(k.p)&&trNear(L.latLng(k.p),o)<.5).sort((a,b)=>map.distance(a.p,o.p)-map.distance(b.p,o.p));
   open(`<div class="head"><h2>${esc(o.n)}</h2>${X}</div><p class="at">${o.shut?'Closed stream':'Steelhead stream'}, ${STN[o.st]}. ${o.w==='N'?'Runs to Lake Ontario':'Runs to '+LAKE[o.w]}</p>
-   ${f&&!o.shut?`<div class="facts"><div><b>${f.q!=null?num(f.q)+' cfs':'No reading'}</b><span class="dim">flow now</span></div><div><b>${T!=null?T+'°F':'No reading'}</b><span class="dim">water temperature</span></div></div>`:''}
+   ${f&&!o.shut?`<div class="facts"><div><b>${f.q!=null?num(f.q)+' cfs':'No reading'}</b><span class="dim">flow now ${chip(o)}</span></div><div><b>${T!=null?T+'°F':'No reading'}</b><span class="dim">water temperature</span></div></div>`:''}
    <div class="stock${R.o?' keep':' shut'}"><b>${R.h}</b><span>${R.t}${o.shut?'':' '+STNEED[o.st]}</span></div>
    ${o.shut?'':`${o.cr?`<p class="flag">${o.cr}</p>`:''}${o.pv?'<p class="flag">Private banks. Ask the landowner before you fish.</p>':''}
    ${n<0?'<div class="stock"><b>Steelhead are out in the lake</b><span>The next run starts around Sept. 15.</span></div>':`<div class="stock now"><b>Now: ${STYEAR[n][2].toLowerCase()}</b><span>${STYEAR[n][3]}</span></div>`}`}
    <div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(!ll&&pk[0]?.p||p)}">${GO}Directions</a><button class="btn" id="sZoom">Show the stream</button><button class="btn" id="sPin">Drop pin here</button></div>
    ${o.shut?'':`<h3>When to fish</h3><dl class="info"><div><dt>The run</dt><dd>${STRUN[o.st==='NY'?(o.w==='E'?'E':'O'):o.st]}</dd></div><div><dt>Spawning</dt><dd>Mostly mid-March through late April. A few go earlier.</dd></div><div><dt>Best water</dt><dd>45 to 58°F, dropping and clearing after rain</dd></div></dl>`}
-   ${f&&!o.shut?`<h3>Water now</h3><p>${T!=null?tempTalk(T)+' ':''}${f.q!=null?flowTalk(o,f.q):''} <span id="sTrend"></span></p><p class="dim">USGS gauge${o.gn?' on '+o.gn:''}. <a target="_blank" rel="noopener" href="https://waterdata.usgs.gov/monitoring-location/USGS-${o.ga}/">Full chart</a></p>`:o.shut?'':`<p class="dim" id="sGauge">${o.ga?(off()?'Water levels need signal.':flowSt==='load'?'Checking the stream gauge.':flowSt==='fail'?'Couldn’t reach the stream gauge.':'The stream gauge has no current reading.'):'No stream gauge here. Check a nearby stream.'}</p>`}
+   ${o.shut?'':waterBox(o,1)}
    <h3>Where</h3><p>${[o.reach&&!o.about&&o.reach+'.',o.acc,o.nk?`Ohio stocks about ${o.nk},000 young steelhead here each spring.`:'',o.s?'Ohio does not stock this creek, but steelhead can turn up here. It is on the state’s no-snagging list.':'',o.about?esc(o.about):''].filter(Boolean).join(' ')}</p>
    ${pk.length?`<h3>${pk.length} public parking ${pk.length===1?'spot':'spots'}</h3>${pk.slice(0,14).map((k,i)=>`<button class="row" data-k5="${i}"><span class="park st">P</span><span class="g"><b>${esc(k.t?k.t.split(/(?<=\.)\s/)[0]:'Fishing access '+(i+1))}</b><span class="dim">Tap to see it on the map</span></span></button>`).join('')}`:''}
    <div class="acts">${o.link?`<a class="btn" target="_blank" rel="noopener" href="${esc(o.link)}">State access map</a>`:''}<a class="btn" target="_blank" rel="noopener" href="${STBOOK[o.st]}">Rule book</a></div>
    <p class="dim">Rules are a summary, so check the rule book before you keep a fish. Streams cross private land. Turn on property lines and watch for posted signs.</p>`);
   body.scrollTop=0;$('sPin').onclick=()=>editPin({p,name:o.n,kind:'fish'});$('sZoom').onclick=()=>seeSteel(o);
   body.querySelectorAll('[data-k5]').forEach(b=>b.onclick=()=>{const k=pk[b.dataset.k5];seeSteel(o);map.setView(k.p,15);showSpot('Parking, '+k.n,k.t||'Public fishing access, New York DEC',k.p)});
-  if($('sTrend')&&f?.q!=null){const el=$('sTrend');trend(o).then(t=>{if(el.isConnected)el.textContent=t})}}
+  runTrend(o)}
 
 function steelPanel(){
-  if(stState==='idle')steel();flows();F.ss??='all';const p=fromPoint(),n=stNow(),x=STYEAR[n];
-  const all=STEEL.filter(o=>F.ss==='all'||o.st===F.ss).map(o=>[o.paths.length?trNear(p,o):map.distance(p,o.p)/MI,o]).sort((a,b)=>a[0]-b[0]);
+  if(stState==='idle')steel();flows();F.ss??='all';F.sf??='all';const p=fromPoint(),n=stNow(),x=STYEAR[n];
+  const all=STEEL.filter(o=>(F.ss==='all'||o.st===F.ss)&&(F.sf==='all'||!o.shut&&flowOK(o))).map(o=>[o.paths.length?trNear(p,o):map.distance(p,o.p)/MI,o]).sort((a,b)=>a[0]-b[0]);
   open(`<div class="head"><h2>${F.from==='town'?'Steelhead near '+esc(town.n):'Steelhead'}</h2>${X}</div>${spPick()}
    <div class="stock${n<0?'':' keep'}"><b>${n<0?'Steelhead are out in the lake':'Now: '+x[2].toLowerCase()}</b><span>${n<0?'The next run starts around Sept. 15.':x[3]}</span></div>
    <h3>The steelhead year</h3>${stYear()}
    <p class="dim">Dates are typical, and rain and water temperature decide the rest. Steelhead spawn mostly from mid-March through late April.</p>
-   <h3>Streams</h3>${fromSeg()}${seg('ss',[['all','All'],['OH','Ohio'],['PA','Pa.'],['NY','N.Y.']],F.ss)}
-   <p class="dim">${stState==='loading'?'Loading stream lines. ':stState==='failed'?"Couldn't load the stream lines, so only dots show on the map. ":stState==='part'?'Some stream lines or parking didn’t load. ':''}${num(all.length)} streams, closest first.</p>
+   <h3>Streams</h3>${fromSeg()}${seg('ss',[['all','All'],['OH','Ohio'],['PA','Pa.'],['NY','N.Y.']],F.ss)}${seg('sf',[['all','Any flow'],['ok','Good flow now']],F.sf)}
+   <p class="dim">${stState==='loading'?'Loading stream lines. ':stState==='failed'?"Couldn't load the stream lines, so only dots show on the map. ":stState==='part'?'Some stream lines or parking didn’t load. ':''}${all.length?num(all.length)+(all.length===1?' stream':' streams')+', closest first.':'No streams match right now.'}${F.sf==='ok'?' Shows only rivers with a published wading range that are in it now.':''}</p>
    ${stState==='failed'||stState==='part'?'<div class="acts"><button class="btn" id="sRetry">Try again</button></div>':''}
-   ${all.map(([d,o],i)=>`<button class="row" data-i="${i}"><span class="fdot" style="--c:${stCol(o)}">${ico(STEELI)}</span><span class="g"><b>${esc(o.n)}</b><span class="dim">${STN[o.st]}${o.shut?'. Closed to fishing':!stOpen(o)?'. Closed now':(stFlow(o)?'. '+stFlow(o):'')+(o.pv?'. Ask the landowner':'')}</span></span><span class="mi">${far(d)}</span></button>`).join('')}
+   ${all.map(([d,o],i)=>`<button class="row" data-i="${i}"><span class="fdot" style="--c:${stCol(o)}">${ico(STEELI)}</span><span class="g"><b>${esc(o.n)}</b><span class="dim">${STN[o.st]}${o.shut?'. Closed to fishing':!stOpen(o)?'. Closed now':(flowLine(o)?'. '+flowLine(o):'')+(o.pv?'. Ask the landowner':'')}</span>${o.shut?'':chip(o)}</span><span class="mi">${far(d)}</span></button>`).join('')}
    <div class="key"><span><i style="--c:#ff7ab8"></i>Steelhead stream</span><span><i style="--c:#c79bff"></i>Part catch and release</span><span><i style="--c:#ff4438"></i>No fishing</span><span><i style="--c:#7ddc3a"></i>Public easement</span></div>
-   <p class="dim">Sources: PA Fish and Boat Commission, Ohio DNR, New York DEC, USGS. Lines are approximate.</p>
+   <p class="dim">Sources: PA Fish and Boat Commission, Ohio DNR, New York DEC, USGS. Good flow ranges: Mad River Outfitters, DIY Fly Fishing and local fishing reports, so treat them as a rule of thumb. Lines are approximate.</p>
    <div class="acts">${['OH','PA','NY'].map(s=>`<a class="btn" target="_blank" rel="noopener" href="${STBOOK[s]}">${STN[s]} rules</a>`).join('')}</div>`);
   spWire();body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const o=all[b.dataset.i][1];showSteel(o);seeSteel(o)});
   if($('sRetry'))$('sRetry').onclick=()=>{stState='idle';steel(true);show('species')}}
