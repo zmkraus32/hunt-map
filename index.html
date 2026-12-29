@@ -1687,7 +1687,7 @@ const STR=[
 ['ny37','Eighteenmile Creek (Niagara County)','NY','O',['Eighteenmile Creek'],[43.339,-78.719],2.2,[-78.8,43.29,-78.65,43.36],'04219768','Lake Ontario up to Burt Dam, 2.2 miles','Public access at Fisherman’s Park in Burt.','',{top:1}],
 ['ny38','Twelve Mile Creek','NY','O',['Twelvemile Creek'],[43.311,-78.854],5,null,'','Lowest 5 miles','About 2.2 miles have public fishing rights.','/media/7461',{}],
 ['ny39','East Branch Twelve Mile Creek','NY','O',['East Branch Twelvemile Creek'],[43.317,-78.836],7,null,'','Lowest 7 miles','About 4 miles have public fishing rights.','/media/7461',{}]];
-const steelLayer=L.layerGroup(),steelNear=L.layerGroup(),steelDots=L.layerGroup(),steelLots=L.layerGroup(),steelLotsOn=L.layerGroup();let STEEL=[],stState='idle',stX=null,FLOW={},flowAt=0;
+const steelLayer=L.layerGroup(),steelNear=L.layerGroup(),steelDots=L.layerGroup(),steelLots=L.layerGroup(),steelLotsOn=L.layerGroup();let STEEL=[],stState='idle',stX=null,FLOW={},flowAt=0,flowSt='',stView=null;
 const LAKE={E:'Lake Erie',O:'Lake Ontario',N:'the Niagara River'},STN={OH:'Ohio',PA:'Pennsylvania',NY:'New York'};
 const STBASE=STR.map(([id,n,st,w,g,p,mi,box,ga,reach,acc,link,x])=>({key:id,n,st,w,g,p,mi,box:box||(g?[p[1]-mi/48-.02,p[0]-mi/66-.02,p[1]+mi/48+.02,p[0]+mi/66+.02]:null),ga,reach,acc,link:link?(st==='NY'?DEC+link:OHM+'river-stream-fishing/'+link+'.pdf'):'',...x,paths:[]}));
 STEEL=STBASE.map(o=>({...o}));
@@ -1720,11 +1720,12 @@ let stBusy=null;const steel=force=>stBusy??=(async()=>{if(stState==='idle')stSta
   stBusy=null;if(panel==='species'&&F.sp==='steel')show('species')})();
 /* Flow and temperature. The older USGS feed is due to be retired, so the new one is the backup. */
 const okNum=v=>v!=null&&v!==''&&+v>-900;
-async function flows(){if(off()||Date.now()-flowAt<9e5)return;flowAt=Date.now();const ids=[...new Set(STBASE.map(o=>o.ga).filter(Boolean))],got={},put=(s,k,v,t)=>{if(okNum(v)&&Date.now()-new Date(t)<2*864e5)(got[s]??={t})[k]=+v};
+async function flows(){if(off()||Date.now()-flowAt<9e5)return;flowAt=Date.now();flowSt='load';const ids=[...new Set(STBASE.map(o=>o.ga).filter(Boolean))],got={},put=(s,k,v,t)=>{if(okNum(v)&&Date.now()-new Date(t)<2*864e5)(got[s]??={t})[k]=+v};
   const grab=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout?.(20000)});if(!r.ok)throw 0;return r.json()};
   try{for(const s of(await grab(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${ids}&parameterCd=00060,00010&siteStatus=all`)).value.timeSeries){const v=s.values[0]?.value?.[0];if(v)put(s.sourceInfo.siteCode[0].value,s.variable.variableCode[0].value==='00060'?'q':'c',v.value,v.dateTime)}}
-  catch{try{for(const x of(await grab(`https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=json&monitoring_location_id=${ids.map(i=>'USGS-'+i)}&parameter_code=00060,00010&skipGeometry=true&limit=500`)).features)put(x.properties.monitoring_location_id.slice(5),x.properties.parameter_code==='00060'?'q':'c',x.properties.value,x.properties.time)}catch{flowAt=0}}
-  if(Object.keys(got).length){FLOW=got;if(panel==='species'&&F.sp==='steel')show('species')}}
+  catch{try{for(const x of(await grab(`https://api.waterdata.usgs.gov/ogcapi/v1/collections/latest-continuous/items?f=json&monitoring_location_id=${ids.map(i=>'USGS-'+i)}&parameter_code=00060,00010&skipGeometry=true&limit=500`)).features)put(x.properties.monitoring_location_id.slice(5),x.properties.parameter_code==='00060'?'q':'c',x.properties.value,x.properties.time)}catch{flowAt=Date.now()-87e4}}
+  flowSt=Object.keys(got).length?'ok':'fail';if(flowSt==='ok')FLOW=got;if(flowSt==='ok'&&panel==='species'&&F.sp==='steel')show('species');
+  if(stView&&$('sGauge')?.isConnected){const y=body.scrollTop;showSteel(...stView);body.scrollTop=y}}
 /* Rising or falling, compared with a day ago */
 async function trend(o){if(!o.ga||off())return'';try{const r=await fetch(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${o.ga}&parameterCd=00060&period=P1D`,{signal:AbortSignal.timeout?.(20000)}),v=(await r.json()).value.timeSeries[0].values[0].value.filter(x=>okNum(x.value));if(v.length<8)return'';const a=+v[0].value,b=+v[v.length-1].value,d=(b-a)/Math.max(a,1);return d>.1?'Up from '+num(a)+' cfs a day ago.':d<-.1?'Down from '+num(a)+' cfs a day ago.':'About the same as a day ago.'}catch{return''}}
 const fah=c=>Math.round(c*1.8+32);
@@ -1767,6 +1768,7 @@ const stFlow=o=>{const f=FLOW[o.ga];return f?[f.q!=null?num(f.q)+' cfs':'',f.c!=
 const stYear=()=>{const n=stNow();return`<dl class="rel">${STYEAR.map((x,i)=>`<div class="${i===n?'next':''}"><dt><b>${x[2]}</b><span class="dim">${stSpan(x)}${i===n?'. Now':''}</span></dt></div>`).join('')}</dl>`};
 
 function showSteel(o,ll){
+  stView=[o,ll];if(o.ga&&!FLOW[o.ga])flows();
   panel=null;mark();picked?.remove();picked=L.circleMarker(ll||o.p,{radius:ll?8:16,color:ll?'#fff':'#ff5a00',weight:ll?3:4,fill:!!ll,fillColor:'#ff5a00',fillOpacity:1,interactive:false}).addTo(map);
   const p=ll?[ll.lat,ll.lng]:o.p,R=stRule(o),f=FLOW[o.ga],T=f?.c!=null?fah(f.c):null,n=stNow(),pk=(stX?.park||[]).filter(k=>k.s==='PA'?o.st==='PA'&&paName(k.n)===paName(o.n):o.st==='NY'&&o.paths.length&&o.bounds.pad(.1).contains(k.p)&&trNear(L.latLng(k.p),o)<.5).sort((a,b)=>map.distance(a.p,o.p)-map.distance(b.p,o.p));
   open(`<div class="head"><h2>${esc(o.n)}</h2>${X}</div><p class="at">${o.shut?'Closed stream':'Steelhead stream'}, ${STN[o.st]}. ${o.w==='N'?'Runs to Lake Ontario':'Runs to '+LAKE[o.w]}</p>
@@ -1776,7 +1778,7 @@ function showSteel(o,ll){
    ${n<0?'<div class="stock"><b>Steelhead are out in the lake</b><span>The next run starts around Sept. 15.</span></div>':`<div class="stock now"><b>Now: ${STYEAR[n][2].toLowerCase()}</b><span>${STYEAR[n][3]}</span></div>`}`}
    <div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(!ll&&pk[0]?.p||p)}">${GO}Directions</a><button class="btn" id="sZoom">Show the stream</button><button class="btn" id="sPin">Drop pin here</button></div>
    ${o.shut?'':`<h3>When to fish</h3><dl class="info"><div><dt>The run</dt><dd>${STRUN[o.st==='NY'?(o.w==='E'?'E':'O'):o.st]}</dd></div><div><dt>Spawning</dt><dd>Mostly mid-March through late April. A few go earlier.</dd></div><div><dt>Best water</dt><dd>45 to 58°F, dropping and clearing after rain</dd></div></dl>`}
-   ${f&&!o.shut?`<h3>Water now</h3><p>${T!=null?tempTalk(T)+' ':''}${f.q!=null?flowTalk(o,f.q):''} <span id="sTrend"></span></p><p class="dim">USGS gauge${o.gn?' on '+o.gn:''}. <a target="_blank" rel="noopener" href="https://waterdata.usgs.gov/monitoring-location/USGS-${o.ga}/">Full chart</a></p>`:o.shut?'':`<p class="dim">${o.ga?(off()?'Water levels need signal.':'The stream gauge has no current reading.'):'No stream gauge here. Check a nearby stream.'}</p>`}
+   ${f&&!o.shut?`<h3>Water now</h3><p>${T!=null?tempTalk(T)+' ':''}${f.q!=null?flowTalk(o,f.q):''} <span id="sTrend"></span></p><p class="dim">USGS gauge${o.gn?' on '+o.gn:''}. <a target="_blank" rel="noopener" href="https://waterdata.usgs.gov/monitoring-location/USGS-${o.ga}/">Full chart</a></p>`:o.shut?'':`<p class="dim" id="sGauge">${o.ga?(off()?'Water levels need signal.':flowSt==='load'?'Checking the stream gauge.':flowSt==='fail'?'Couldn’t reach the stream gauge.':'The stream gauge has no current reading.'):'No stream gauge here. Check a nearby stream.'}</p>`}
    <h3>Where</h3><p>${[o.reach&&!o.about&&o.reach+'.',o.acc,o.nk?`Ohio stocks about ${o.nk},000 young steelhead here each spring.`:'',o.s?'Ohio does not stock this creek, but steelhead can turn up here. It is on the state’s no-snagging list.':'',o.about?esc(o.about):''].filter(Boolean).join(' ')}</p>
    ${pk.length?`<h3>${pk.length} public parking ${pk.length===1?'spot':'spots'}</h3>${pk.slice(0,14).map((k,i)=>`<button class="row" data-k5="${i}"><span class="park st">P</span><span class="g"><b>${esc(k.t?k.t.split(/(?<=\.)\s/)[0]:'Fishing access '+(i+1))}</b><span class="dim">Tap to see it on the map</span></span></button>`).join('')}`:''}
    <div class="acts">${o.link?`<a class="btn" target="_blank" rel="noopener" href="${esc(o.link)}">State access map</a>`:''}<a class="btn" target="_blank" rel="noopener" href="${STBOOK[o.st]}">Rule book</a></div>
