@@ -27,7 +27,7 @@ Lettering is National Park (SIL Open Font License 1.1). The map runs on Leaflet 
 - The stored dates need an update each fall.
 
 ## Android app
-`android/` wraps this page in an app. GitHub Actions builds it, tests it on an emulator and posts it under Releases. Pages edits reach the app without a new install. The signing key in `android/` is a public test key.
+`android/` wraps this page in an app. GitHub Actions builds it, tests it on an emulator and posts it under Releases. Pages edits reach the app without a new install. Releases are signed with the private key in the `SIGNING_KEY` secret. Changing that key would stop updates from installing over the current app. `android/signing.lineage` is public: it lets phones with the first test builds accept that key.
 
 ## Steelhead data
 

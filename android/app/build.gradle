@@ -10,18 +10,7 @@ android {
         versionCode((System.getenv('BUILD_NUMBER') ?: '1') as int)
         versionName "1.${System.getenv('BUILD_NUMBER') ?: '0'}"
     }
-    signingConfigs {
-        // Test key, kept in this public repo on purpose so each build installs over the last one.
-        // Use a private key before giving the app to anyone else.
-        test {
-            storeFile file('../test-key.p12')
-            storeType 'pkcs12'
-            storePassword 'huntmap-test'
-            keyAlias 'huntmap'
-            keyPassword 'huntmap-test'
-        }
-    }
-    buildTypes { release { signingConfig signingConfigs.test } }
+    // The release is left unsigned here. sign.sh signs it.
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 

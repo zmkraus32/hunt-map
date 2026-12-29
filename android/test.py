@@ -4,7 +4,7 @@ PKG = 'io.github.zmkraus32.huntmap'
 os.makedirs('shots', exist_ok=True)
 fails, n = [], 0
 def adb(*a, b=False):
-    r = subprocess.run(['adb', *a], capture_output=True, timeout=90)
+    r = subprocess.run(['adb', *a], capture_output=True, timeout=180)
     return r.stdout if b else r.stdout.decode(errors='replace')
 def shot(name):
     global n; n += 1
@@ -39,6 +39,15 @@ def listed(rx, wait):
 def front(): return next((l.strip() for l in adb('shell', 'dumpsys', 'activity', 'activities').splitlines() if 'ResumedActivity' in l), '')
 def start(): adb('shell', 'am', 'start', '-n', PKG + '/.MainActivity'); time.sleep(10)
 
+def install(apk, *a): x = adb('install', *a, apk); print(apk, x.strip()[-200:]); return 'Success' in x
+if os.path.exists('old.apk'):  # update an app signed with the first key, and keep its pins
+    check('older app installs', install('old.apk')); start(); find('^Species$', 60); time.sleep(8)
+    tap('^Pins$'); tap('^Drop a pin$'); w = list(map(int, re.findall(r'\d+', adb('shell', 'wm', 'size'))))[-2:]
+    adb('shell', 'input', 'tap', str(w[0]//2), str(w[1]//2)); time.sleep(2); check('older app saves a pin', tap('^Save pin$')); time.sleep(3)
+    adb('shell', 'am', 'force-stop', PKG); check('update installs over the older app', install('hunt-map.apk', '-r'))
+    start(); find('^Species$', 60); check('pin survives the update', tap('^Pins$') and bool(find('^1 pin$', 10))); shot('updated')
+    check('older app cannot replace the new one', not install('old.apk', '-r', '-d')); adb('uninstall', PKG)
+check('app installs', install('hunt-map.apk'))
 adb('emu', 'geo', 'fix', '-80.47', '40.60'); adb('logcat', '-c')
 start(); check('map opens', bool(find('^Species$', 60))); time.sleep(12); shot('open')
 check('pheasant tab', tap('^Species$') and bool(find('Pennsylvania: '))); time.sleep(2); shot('pheasants')

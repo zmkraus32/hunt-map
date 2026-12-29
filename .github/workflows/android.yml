@@ -9,6 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs: { real: '${{ steps.sign.outputs.real }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -18,7 +19,12 @@ jobs:
       - run: gradle --no-daemon assembleRelease lintRelease
         working-directory: android
         env: { BUILD_NUMBER: '${{ github.run_number }}' }
-      - run: cp android/app/build/outputs/apk/release/app-release.apk hunt-map.apk && ls -l hunt-map.apk
+      - name: Sign
+        id: sign
+        env: { SIGNING_KEY: '${{ secrets.SIGNING_KEY }}' }
+        run: |
+          android/sign.sh "$PWD/android/app/build/outputs/apk/release/app-release-unsigned.apk" "$PWD/hunt-map.apk"
+          [ -n "$SIGNING_KEY" ] && echo real=yes >> "$GITHUB_OUTPUT" || echo "::warning::No SIGNING_KEY secret, so this build is for testing only and won't be released."
       - uses: actions/upload-artifact@v4
         with: { name: app, path: hunt-map.apk }
   test:
@@ -28,6 +34,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: app }
+      # The last build signed with the old test key. The test updates it to check that pins survive.
+      - name: Get the older app
+        if: needs.build.outputs.real == 'yes'
+        run: gh release download app-6 -p hunt-map.apk -O old.apk
+        env: { GH_TOKEN: '${{ github.token }}' }
       - name: Let the emulator use hardware speed
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -39,7 +50,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: adb install hunt-map.apk && python3 android/test.py
+          script: python3 android/test.py
       - name: Put the screens side by side
         if: always()
         run: |
@@ -56,7 +67,8 @@ jobs:
         if: always()
         with: { name: screenshots, path: shots }
   release:
-    needs: test
+    needs: [build, test]
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.real == 'yes'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -67,5 +79,5 @@ jobs:
         with: { name: screenshots }
       - run: |
           gh release create "app-${{ github.run_number }}" hunt-map.apk screens.png -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Hunt Map for Android, build ${{ github.run_number }}" --notes "Open this page on an Android phone and tap hunt-map.apk to install. Android 10 or newer. Test build."
+            --title "Hunt Map for Android, build ${{ github.run_number }}" --notes "Open this page on an Android phone and tap hunt-map.apk to install. Android 10 or newer."
         env: { GH_TOKEN: '${{ github.token }}' }
