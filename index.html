@@ -912,7 +912,7 @@ const SRC=[
   flagOf:()=>'Many parks need a park hunting permit and limit species, weapons and dates. Contact the park office first.',
   note:'Only the parts of the park that New York State Parks maps as hunting areas are shown. Red spots are safety zones closed to hunting.'},
  {id:'nf',state:'both',label:'National forests',color:'#806000',url:'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_BasicOwnership_01/MapServer/0/query',where:"FORESTNAME IN ('Wayne National Forest','Allegheny National Forest','Monongahela National Forest','Green Mountain and Finger Lakes National Forests') AND OWNERCLASSIFICATION='USDA FOREST SERVICE'",fields:'FORESTNAME',
-  key:a=>a.FORESTNAME||a.forestname,name:a=>(a.FORESTNAME||a.forestname).replace(/^Green.*/,'Finger Lakes National Forest'),ck:'nf3',keepG:g=>!(g[0][0][0]>-75&&g[0][0][1]>42.6),stateOf:a=>({W:'OH',A:'PA',M:'WV',G:'NY'})[(a.FORESTNAME||a.forestname)[0]],
+  key:a=>a.FORESTNAME||a.forestname,name:a=>(a.FORESTNAME||a.forestname).replace(/^Green.*/,'Finger Lakes National Forest'),ck:'nf3',trim:g=>g.filter(q=>!(q[0][0]>-75&&q[0][1]>42.6)),stateOf:a=>({W:'OH',A:'PA',M:'WV',G:'NY'})[(a.FORESTNAME||a.forestname)[0]],
   note:'Only parcels the Forest Service owns are shaded. Private land is mixed in, so watch boundary signs closely.'}
 ];
 /* Raccoon Creek: areas closed to hunting, traced from DCNR's park map. n = closed, late = late archery and flintlock only. */
@@ -991,10 +991,10 @@ function ringArea(rings){ // signed sum: Esri outer rings run clockwise and hole
 
 function build(s,feats){
   AREAS=AREAS.filter(a=>a.src!==s);if(s.id==='nypark')NYNO.length=0;const by=new Map();
-  for(const f of feats){const a=f.attributes;if(!f.geometry?.rings)continue;if(s.id==='nypark'&&!s.keep(a))NYNO.push(f.geometry.rings);if((s.keep&&!s.keep(a))||s.keepG?.(f.geometry.rings)===false)continue;
+  for(const f of feats){const a=f.attributes;if(!f.geometry?.rings)continue;if(s.id==='nypark'&&!s.keep(a))NYNO.push(f.geometry.rings);if(s.keep&&!s.keep(a))continue;const G=s.trim?s.trim(f.geometry.rings):f.geometry.rings;if(!G.length)continue;
     const k=String(s.key(a));let o=by.get(k);
     if(!o)by.set(k,o={k,src:s,a,name:s.name(a)||'Unnamed land',state:s.stateOf?s.stateOf(a):s.state,acres:0,rings:[]});
-    o.link=o.link||s.urlOf?.(a);o.rings.push(...f.geometry.rings);if(s.acres)o.acres+=+s.acres(a)||0}
+    o.link=o.link||s.urlOf?.(a);o.rings.push(...G);if(s.acres)o.acres+=+s.acres(a)||0}
   s.by=by;s.over??=L.layerGroup();s.over.clearLayers();
   for(const o of by.values()){if(!o.acres)o.acres=ringArea(o.rings);
     o.bounds=L.latLngBounds(toLL(o.rings).flat());o.rings.push(...holes(s,o.k));
@@ -1104,7 +1104,7 @@ async function detail(){
     const n=s.req=(s.req||0)+1;
     try{const f=await query(s.url,{where:s.where,outFields:s.fields,maxAllowableOffset:'0.00001',...env(b)});
       if(n!==s.req)return;
-      const g=L.layerGroup();for(const x of f){if((s.keep&&!s.keep(x.attributes))||(x.geometry?.rings&&s.keepG?.(x.geometry.rings)===false))continue;const o=s.by.get(String(s.key(x.attributes)));if(o&&x.geometry?.rings)L.polygon(toLL([...x.geometry.rings,...holes(s,o.k)]),style(s)).on('click',e=>tapArea(e,o)).addTo(g)}
+      const g=L.layerGroup();for(const x of f){if(s.keep&&!s.keep(x.attributes))continue;if(s.trim&&x.geometry?.rings){x.geometry.rings=s.trim(x.geometry.rings);if(!x.geometry.rings.length)continue}const o=s.by.get(String(s.key(x.attributes)));if(o&&x.geometry?.rings)L.polygon(toLL([...x.geometry.rings,...holes(s,o.k)]),style(s)).on('click',e=>tapArea(e,o)).addTo(g)}
       s.det?.remove();s.det=g;s.detB=b;paint()}catch{}}))}
 let parkB=null;
 async function parking(){
