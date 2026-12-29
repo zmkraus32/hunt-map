@@ -785,8 +785,16 @@ label.lb{display:block;font-weight:700;margin:14px 0 4px}
 .pin{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--pin);color:#fff;border:3px solid #fff;box-shadow:0 2px 6px #0007}
 .pin svg.i{width:20px;height:20px;stroke-width:2.4}
 .row .pin{flex:none;border-color:var(--sheet);box-shadow:none}
-.bird{display:grid;place-items:center;border-radius:17px;background:#7a1f12;color:#fff;border:2px solid #fff;font-weight:800;font-size:12px;box-shadow:0 1px 4px #0007}
-.far .bird{font-size:0;clip-path:circle(5px)}
+.bird{display:grid;place-items:center;min-width:38px;height:26px;border-radius:13px;background:#7a1f12;color:#fff;border:2px solid #fff;font-weight:800;font-size:12px;box-shadow:0 1px 4px #0007}
+.bird.now{background:#ff5a00;color:#1c0d02}
+.bird.done{background:#fff;color:#7a1f12;border-color:#7a1f12}
+.far .bird{font-size:0;clip-path:circle(5px)}.far .leaflet-marker-icon.bird.done{background:#7a1f12;opacity:.6}
+.row .bird{flex:none;width:52px;box-shadow:none;border-color:transparent}.row .bird.done{border-color:currentColor;background:none;color:inherit}
+.stock{border-left:5px solid #7a1f12;padding:2px 0 2px 12px;margin:0 0 14px}.stock.now{border-color:#ff5a00}.stock b{display:block;font-size:18px}
+.rel{margin:0 0 8px}.rel div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}.rel dt b{display:block}.rel dd{margin:0;text-align:right}
+.rel .past{opacity:.62}.rel .next{border-left:5px solid #ff5a00;padding-left:10px}
+.fit{font-size:18px}
+.key{display:flex;gap:18px;flex-wrap:wrap}.key span{display:flex;gap:8px;align-items:center}.key i,.fieldnote i{flex:none;display:inline-block;width:20px;height:16px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 38%,transparent);border-radius:3px}.fieldnote i{margin-right:8px;vertical-align:-3px}
 .park{display:grid;place-items:center;border-radius:5px;background:#1558b0;color:#fff;border:1.5px solid #fff;font-weight:800;font-size:13px}
 .leaflet-bottom.leaflet-left{bottom:122px}
 body.open .leaflet-bottom.leaflet-left{bottom:0}
@@ -834,6 +842,7 @@ body.open .leaflet-bottom.leaflet-left{bottom:0}
 <section id="sheet" hidden><div id="grab" aria-hidden="true"></div><div id="body"></div></section>
 <nav id="bar">
  <button data-p="land"><span><svg class="i" viewBox="0 0 24 24"><path d="M3 19 9 8l4 6 2.500-4L21 19z"/><path d="M17 5.500h.01"/></svg></span>Nearby</button>
+ <button data-p="birds"><span><svg class="i" viewBox="0 0 24 24"><path d="M2.500 19.500 9 13.500M3 15l5-1.500M21.500 6.500 18.800 5.300A2.600 2.600 0 0 0 14.200 6.600c0 2.400-1.700 3.200-3.400 4.200-1.500.9-2.300 1.900-2.300 3.200 0 2.300 1.900 3.500 4.500 3.500 3.700 0 6-2.800 6-6.300V8zM12.500 17.500V21M15 17.200V21"/></svg></span>Pheasants</button>
  <button data-p="layers"><span><svg class="i" viewBox="0 0 24 24"><path d="m12 4 9 5-9 5-9-5zM3 14l9 5 9-5"/></svg></span>Layers</button>
  <button data-p="pins"><span><svg class="i" viewBox="0 0 24 24"><path d="M12 21.500s-7-6.500-7-11.500a7 7 0 0 1 14 0c0 5-7 11.500-7 11.500z"/><circle cx="12" cy="10" r="2.500"/></svg></span>Pins</button>
  <button data-p="info"><span><svg class="i" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/></svg></span>Rules</button>
@@ -939,7 +948,6 @@ PARCELS.push({b:[-79.77,40.49,-71.85,45.02],url:'https://nysgeohub.ny.gov/arcgis
   g:a=>({o:[a.PRIMARY_OWNER,a.ADD_OWNER],id:a.PRINT_KEY,ac:+a.CALC_ACRES||+a.ACRES,co:a.COUNTY_NAME,at:a.PARCEL_ADDR,use:({1:'Agricultural',2:'Residential',3:'Vacant land',4:'Commercial',5:'Recreation and entertainment',6:'Community services',7:'Industrial',8:'Public services',9:'Forest, conservation or public park'})[String(a.PROP_CLASS||'')[0]]})});
 const ST={OH:'Ohio',PA:'Pennsylvania',WV:'West Virginia',NY:'New York'};
 const PARK='https://gis.ohiodnr.gov/arcgis/rest/services/DOW_Services/Roads_ParkingAreas/MapServer/29/query';
-const BIRD='https://gis.ohiodnr.gov/arcgis/rest/services/DOW_Services/PheasantRelease_Viewer/MapServer/0/query';
 
 let jn=0;
 function jsonp(url){return new Promise((ok,no)=>{
@@ -981,7 +989,7 @@ let theme=store.get('theme','auto');const dark=matchMedia('(prefers-color-scheme
 const night=()=>theme==='night'||(theme==='auto'&&dark.matches);
 function setTheme(t){theme=t;store.set('theme',t);document.documentElement.toggleAttribute('data-night',night());document.querySelector('meta[name=theme-color]').content=night()?'#14231c':'#ffffff'}
 setTheme(theme);dark.addEventListener('change',()=>setTheme(theme));
-const on=Object.assign(Object.fromEntries(SRC.map(s=>[s.id,true])),{park:true,bird:true,parcel:false},store.get('layers',{}));
+const on=Object.assign(Object.fromEntries(SRC.map(s=>[s.id,true])),{park:true,bird:true,field:true,parcel:false},store.get('layers',{}));
 let AREAS=[],picked=null;
 const pinLayer=L.layerGroup().addTo(map),parkLayer=L.layerGroup(),zoneLayer=L.layerGroup(),nyzLayer=L.layerGroup(),lotLayer=L.layerGroup(),nameLayer=L.layerGroup(),birdLayer=L.layerGroup();
 const toLL=rings=>rings.map(r=>r.map(p=>[p[1],p[0]]));
@@ -1041,6 +1049,7 @@ function paint(){
   on.pastate&&z>=10?zoneLayer.addTo(map):zoneLayer.remove();
   const lots=on.parcel&&z>=LOT_ZOOM;lots?lotLayer.addTo(map):lotLayer.remove();lots?nameLayer.addTo(map):nameLayer.remove();
   on.nypark&&z>=10?nyzLayer.addTo(map):nyzLayer.remove();for(const y of[zoneLayer,nyzLayer])if(map.hasLayer(y))y.eachLayer(l=>l.bringToFront());if(lots)lotLayer.eachLayer(l=>{l.setStyle(lotStyle());l.bringToFront()});
+  if(on.field&&z>=FIELD_ZOOM){fieldLayer.addTo(map);fieldLayer.eachLayer(l=>l.bringToFront());for(const y of[zoneLayer,nyzLayer])if(map.hasLayer(y))y.eachLayer(l=>l.bringToFront())}else fieldLayer.remove();
   $('lots').classList.toggle('on',!!on.parcel);$('lots').setAttribute('aria-pressed',!!on.parcel);
   picked?.bringToFront?.();halo?.bringToFront();dot?.bringToFront();
   on.park&&z>=13?parkLayer.addTo(map):parkLayer.remove();
@@ -1125,15 +1134,6 @@ async function parking(){
     for(const x of f){if(!x.geometry)continue;const p=[x.geometry.y,x.geometry.x];
       L.marker(p,{icon:L.divIcon({className:'park',html:'P',iconSize:[18,18]}),title:'Parking'}).on('click',()=>{if(!mode)showSpot('Parking',[x.attributes.WORK_UNIT,x.attributes.SPACES?x.attributes.SPACES+' spaces':''].filter(Boolean).join(', ')||'Ohio DNR parking area',p)}).addTo(parkLayer)}
     paint()}catch{}}
-async function birds(){
-  try{const c=await idb.get('bird');let f=c?.f;
-    if(!f||Date.now()-c.t>FRESH_DAYS*864e5){try{f=(await query(BIRD,{where:'1=1',outFields:'*'})).map(x=>{const g=k=>x.attributes[Object.keys(x.attributes).find(n=>n.endsWith(k))];
-        return{n:g('.FULL_NAME'),t:g('release.total'),w:g('release.notes'),p:[x.geometry.y,x.geometry.x]}});idb.set('bird',{t:Date.now(),f})}catch(e){if(!f)throw e}}
-    birdLayer.clearLayers();
-    for(const x of f){if(!x.t)continue;L.marker(x.p,{icon:L.divIcon({className:'bird',html:num(x.t),iconSize:[34,34]}),title:'Pheasant release: '+x.n})
-      .on('click',()=>{if(!mode)showSpot(x.n,`Pheasant release site. ${num(x.t)} birds in ODNR's posted release table. Access: ${x.w||'not listed'}. Confirm this season's release dates with ODNR.`,x.p)}).addTo(birdLayer)}
-    paint()}catch{}}
-
 /* ---------- Panels ---------- */
 const ico=(d,x='')=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"${x}>${d}</svg>`;
 const X=`<button class="x" aria-label="Close">${ico('<path d="m6 6 12 12M18 6 6 18"/>')}</button>`;
@@ -1203,11 +1203,11 @@ function showArea(o,p){
   open(`<div class="board" style="--c:${s.color}">${shape(o)}<div><h2>${esc(o.name)}</h2><p>${esc(s.label)}</p></div>${X}</div>
    <div class="facts"><div><b>${num(o.acres)}</b><span class="dim">acres</span></div>${from?`<div><b>${mi<.05?'Inside':far(mi)}</b><span class="dim">${mi<.05?(F.from==='town'&&town?'the town center is on this land':me?'you are on this land':'home is on this land'):from[1]}</span></div>`:''}</div>
    ${flag?`<p class="flag">${esc(flag)}</p>`:''}${s.note?`<p>${esc(s.note)}</p>`:''}
-   <div class="acts">${p?`<a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Drop pin here</button>`:'<button class="btn go" id="aZoom">Zoom to area</button>'}
+   <div class="acts">${p?`<a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Drop pin here</button>`:'<button class="btn go" id="aZoom">Zoom to area</button>'}${birdsAt(o)?'<button class="btn" id="aBird">Pheasant dates</button>':''}
    <a class="btn" target="_blank" rel="noopener" href="${esc(link[1])}">${esc(link[0])}</a></div>
    ${p?`<p class="dim">Directions go to the spot you tapped: ${spot(p)}</p>`:'<p class="dim">Tap the spot you want on the map to get directions there.</p>'}`);
   body.scrollTop=0;
-  if($('aZoom'))$('aZoom').onclick=()=>fit(o);
+  if($('aZoom'))$('aZoom').onclick=()=>fit(o);if($('aBird'))$('aBird').onclick=()=>showBird(birdsAt(o));
   if(p)$('aPin').onclick=()=>editPin({p})}
 function showSpot(n,t,p,u){panel=null;mark();picked?.remove();picked=null;
   open(`<div class="head"><h2>${esc(n)}</h2>${X}</div><p>${esc(t)}</p><div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Save as pin</button>${u?`<a class="btn" target="_blank" rel="noopener" href="${esc(u[1])}">${esc(u[0])}</a>`:''}</div><p class="dim">${spot(p)}</p>`);
@@ -1241,9 +1241,10 @@ const P={
    <h3>Property</h3>${row('parcel','#8a5a2b','Property lines','Zoom in close, then tap a lot for its owner')}
    <h3>Public land</h3>
    ${SRC.map(s=>row(s.id,s.color,esc(s.label),s.state_==='failed'?"Couldn't load: "+esc(s.err):s.by?s.by.size+(s.by.size===1?' area':' areas'):'Loading')).join('')}
-   <h3>Ohio extras</h3>${row('bird','#7a1f12','Pheasant releases','Birds per site in ODNR’s table')+row('park','#1558b0','Parking lots','Shows once you zoom in')}
+   <h3>Pheasants</h3>${row('bird','#7a1f12','Stocking sites','Pennsylvania and Ohio')+row('field','#f5b800','Pheasant fields','Shows once you zoom in. Pink ones need an Ohio permit')}
+   <h3>Ohio extras</h3>${row('park','#1558b0','Parking lots','Shows once you zoom in')}
    <p class="dim">${when.length?'Boundaries downloaded '+new Date(Math.min(...when)).toLocaleDateString()+'. They refresh weekly.':''}</p><div class="acts"><button class="btn" id="refresh">Refresh now</button></div>`);
-  body.querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>{if(c.dataset.l==='parcel')return setLots(c.checked);on[c.dataset.l]=c.checked;store.set('layers',on);paint();detail();parking();near()});
+  body.querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>{if(c.dataset.l==='parcel')return setLots(c.checked);on[c.dataset.l]=c.checked;store.set('layers',on);paint();detail();parking();fields();near()});
   body.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{setBase(b.dataset.b);paint();show('layers')});
   body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.v);show('layers')});
   $('refresh').onclick=()=>{SRC.forEach(s=>{s.detB=null;load(s,true)});flash('Refreshing boundaries')}},
@@ -1269,7 +1270,7 @@ const P={
    <h3>Ohio</h3>${a('https://ohiodnr.gov','Seasons, licenses and area maps')}
    ${a('https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/wildlife/wildlife-area-maps/State%20Owned%20Lands%20Designated%20as%20Public%20Hunting%20Areas.pdf','State lands designated for public hunting')}
    <h3>Pennsylvania</h3>${a('https://www.pa.gov/agencies/pgc/newsroom/final-2026-27-hunting-seasons-approved','2026–27 seasons and bag limits')}
-   ${a('https://www.pa.gov/agencies/pgc/huntingandtrapping/get-started-hunting/pheasant-hunting/pheasant-allocation','Pheasant stocking by county and date')}
+   ${a('https://www.pa.gov/agencies/pgc/huntingandtrapping/get-started-hunting/pheasant-hunting/pheasant-allocation','Pheasant stocking list')}
    ${a('https://www.pa.gov/agencies/dcnr/recreation/what-to-do/hunting','Hunting in state forests and state parks')}
    <h3>West Virginia</h3>${a('https://wvdnr.gov/','Seasons, licenses and regulations')}
    ${a('https://wvdnr.gov/lands-waters/wildlife-management-areas/rules-and-regulations/','Wildlife management area rules')}
@@ -1347,6 +1348,101 @@ function showTown(n,ll){
   const l=closest(ll,AREAS.filter(o=>on[o.src.id]),5),d=Math.min(40,Math.max(4,l.length?l[l.length-1][0]+1:12));
   map.fitBounds(ll.toBounds(2*d*MI),{paddingTopLeft:innerWidth<860?[10,75]:[440,20],paddingBottomRight:innerWidth<860?[10,innerHeight*.56]:[90,140]})}
 
+/* ---------- Pheasants ----------
+   Dates and counts: PA Game Commission 2026-27 allocation tables and Ohio DNR 2026 release table.
+   PA sites and both states' fields come live from the agencies' map servers. */
+const PH={"PA":{"Allegheny":["203*","",[0,130,150,130,130,120,80,70,70],[0,40,50,20,20,20,20,20,20]],"Armstrong":["105 137 247* 287","Crooked Creek",[160,520,670,550,550,530,360,50,40],[50,170,240,180,170,170,110,20,20]],"Beaver":["173* 189 285*","Raccoon Creek*",[40,260,400,320,310,300,200,300,200],[20,90,140,100,90,90,70,100,80]],"Cambria":["79* 108* 120* 279* 334*","Prince Gallitzin;Gallitzin State Forest;Gallitztin State Forest",[290,670,930,750,690,660,400,380,370],[90,220,340,260,230,220,160,160,160]],"Fayette":["51* 238","Ohiopyle",[130,380,470,400,400,390,140,110,110],[40,120,150,150,150,130,40,40,40]],"Greene":["179 223*","",[130,440,590,470,470,460,330,250,250],[40,140,210,170,160,160,110,80,80]],"Indiana":["248 262* 276 332","Yellow Creek;Mahoning*;Conemaugh*",[280,640,880,700,680,670,360,240,240],[100,220,320,250,240,220,110,70,70]],"Somerset":["82* 93* 111* 228","Laurel Hill;Kimberly Run*;Shaffer;Menser",[390,750,910,910,900,780,560,540,530],[150,230,310,310,300,240,180,160,160]],"Washington":["117* 232* 245* 297* 302","Cross Creek*;Hillman*",[620,920,1220,990,950,900,640,670,500],[200,330,440,360,350,270,200,230,150]],"Westmoreland":["42*","Loyalhanna*;Conemaugh*;Cedar Creek;Mammoth;Hanson",[30,370,540,420,420,380,210,200,160],[10,110,180,140,140,110,60,60,50]],"Butler":["95* 304","Moraine",[310,380,510,420,410,410,260,160,150],[120,140,190,160,150,140,90,50,40]],"Clarion":["63* 72* 74* 266 330*","",[360,360,490,420,410,400,250,160,160],[150,130,180,150,140,140,90,50,60]],"Crawford":["69 85 101 199 202 213 214 269 277","Woodcock",[220,690,970,760,730,730,410,0,0],[80,250,320,280,260,260,180,0,0]],"Erie":["109 144 154 155 162 167 190 191 218 263","Erie Bluffs",[130,330,410,350,280,260,190,0,0],[50,120,140,120,120,110,60,0,0]],"Forest":["24*","Allegheny National Forest*;Tionesta",[70,190,260,230,230,210,130,100,100],[30,70,100,90,80,70,40,30,30]],"Jefferson":["31* 54* 195 244*","",[240,340,460,370,370,350,220,140,140],[100,130,160,150,140,130,80,40,40]],"Lawrence":["150 151* 216* 336*","",[230,200,260,230,210,210,140,100,100],[100,80,110,80,80,60,40,30,30]],"Mercer":["130 270* 284* 294","Goddard*;Shenango*",[190,580,780,650,650,630,510,340,340],[60,200,280,250,240,230,190,130,120]],"Venango":["39* 96* 253","",[80,150,200,160,160,150,30,40,0],[30,40,60,50,50,40,10,20,0]],"Warren":["86 143 272 282","Allegheny National Forest;Hatch Run",[50,370,500,410,400,390,270,0,0],[30,130,180,150,150,130,90,0,0]],"Centre":["333*","Sayers",[160,480,650,530,520,440,340,270,230],[60,170,230,180,180,160,120,80,60]],"Clearfield":["60* 77 87* 98","",[200,410,570,480,450,430,280,310,250],[70,150,200,170,170,160,120,90,60]],"Clinton":["255","",[0,90,150,120,120,80,60,0,0],[0,30,50,40,40,30,20,0,0]],"Elk":["44*","",[330,510,720,560,550,550,380,340,270],[130,180,260,210,200,200,140,130,80]],"Lycoming":["75 252*","",[380,410,530,440,430,430,330,290,270],[130,140,200,150,150,140,110,110,90]],"McKean":["61","Allegheny National Forest;Carlson",[260,300,410,320,310,300,220,0,0],[90,100,140,120,110,90,70,0,0]],"Potter":["64","Oswayo",[150,180,250,200,180,180,120,0,0],[50,50,100,70,60,60,40,0,0]],"Tioga":["37 208","Tioga-Hammond",[180,190,250,220,200,190,140,0,0],[60,60,90,80,70,60,40,0,0]],"Union":["193 201 252* 317*","",[890,260,370,290,280,280,210,220,190],[290,80,140,90,90,90,60,60,50]],"Adams":["249*","",[140,240,320,260,250,250,100,130,130],[40,70,120,90,80,80,30,40,40]],"Bedford":["48 49 97* 261*","",[100,310,510,380,360,350,230,130,130],[30,110,180,130,120,110,80,40,40]],"Blair":["147 198*","Canoe Creek",[150,180,250,190,180,180,130,80,0],[50,60,80,70,70,60,40,30,0]],"Cumberland":["169* 230*","",[300,490,660,530,530,500,270,270,340],[110,160,240,180,170,160,80,70,100]],"Franklin":["124* 235*","",[140,210,300,230,210,210,160,150,100],[50,80,130,90,80,80,60,60,40]],"Fulton":["53* 65 128","",[80,150,240,160,160,160,80,30,30],[30,60,100,70,70,60,30,10,10]],"Huntingdon":["121 251*","Raystown*",[240,230,310,240,240,240,180,140,140],[80,80,110,90,80,80,60,40,40]],"Juniata":["215","",[0,70,100,80,80,70,40,0,0],[0,30,40,40,30,30,20,0,0]],"Mifflin":["113","",[0,100,140,120,110,110,60,0,0],[0,30,50,40,40,30,20,0,0]],"Perry":["170 258* 281* 290*","Little Buffalo",[80,150,250,170,170,170,120,140,140],[30,40,100,70,70,60,30,40,40]],"Snyder":["188* 194* 212*","",[250,310,410,340,330,320,140,200,220],[80,110,130,110,110,100,40,70,80]],"York":["83* 181* 242* 243*","Codorus;Indian Rock*",[360,340,460,360,350,340,220,400,400],[130,130,160,140,140,120,80,140,130]],"Berks":["106 280*","Blue Marsh*;French Creek",[830,1250,1590,1330,1300,1290,930,860,670],[300,430,560,480,450,450,340,330,240]],"Bucks":["","Nockamixon",[270,140,190,160,150,150,110,0,0],[100,40,70,50,50,50,30,0,0]],"Chester":["43","Struble;Chester Water",[180,710,950,750,740,720,420,0,0],[60,250,350,270,270,260,150,0,0]],"Dauphin":["211 264","",[0,260,340,280,270,270,140,0,0],[0,70,130,110,100,90,40,0,0]],"Lancaster":["46 220","Muddy Run",[420,590,880,650,640,620,310,0,0],[190,210,330,280,250,240,120,0,0]],"Lebanon":["80 145","Swatara",[360,360,410,410,380,330,250,0,0],[120,130,160,150,130,120,100,0,0]],"Lehigh":["205*","",[620,460,630,510,490,490,350,410,340],[230,160,230,180,170,170,120,140,130]],"Montgomery":["234*","",[250,180,240,200,190,190,110,80,70],[80,60,80,60,60,60,30,30,30]],"Schuylkill":["106 160 227* 229* 257","Swatara",[390,700,930,750,740,720,670,820,520],[140,250,340,270,260,250,240,290,180]],"Bradford":["36* 123* 219* 239* 250* 289*","Mount Pisgah*",[170,590,780,630,630,610,350,440,420],[50,220,290,240,240,220,130,150,150]],"Carbon":["40*","Beltzville*",[170,350,470,380,380,360,270,340,140],[50,130,170,140,140,130,100,120,40]],"Columbia":["58* 226* 329*","",[200,370,460,380,380,370,220,300,300],[60,130,160,140,140,130,70,120,120]],"Lackawanna":["","Lackawanna*",[60,50,110,60,60,50,60,80,80],[20,20,40,30,30,20,30,40,40]],"Luzerne":["119* 187*","Butler Enterprise*;Frances Slocum*;Nescopeck*;Francis E Walter*",[60,390,530,410,410,390,190,240,120],[20,130,190,150,140,130,60,80,50]],"Monroe":["","Delaware Water Gap*;Jackson TWP*",[0,250,340,260,260,250,80,220,100],[0,80,120,100,100,90,30,70,30]],"Northumberland":["84* 165*","",[50,80,140,80,80,80,60,80,80],[20,30,50,40,40,30,30,40,30]],"Pike":["","Delaware Water Gap*",[230,260,360,290,290,280,180,140,140],[70,100,140,110,110,100,50,40,40]],"Sullivan":["13* 66*","Ricketts Glen*",[70,130,160,140,140,130,80,130,100],[30,40,50,40,40,40,40,40,30]],"Susquehanna":["140* 236*","Salt Spring*",[60,290,390,320,310,300,180,290,290],[20,120,150,130,120,120,60,130,130]],"Wayne":["70* 159* 299*","Prompton*",[120,240,320,270,260,250,140,180,180],[40,80,130,100,100,90,50,60,60]],"Wyoming":["57*","Vosburg*;Furman*",[30,130,170,140,140,140,100,150,130],[10,40,60,50,50,40,30,50,40]]},"OH":[["Delaware Wildlife Area",[40.4061,-83.042],[334,[140,160,280,270,280]],0],["Kokosing Lake Wildlife Area",[40.5146,-82.5836],0,[40,[20,20,20,20,20]]],["Urbana Wildlife Area",[40.1857,-83.7215],0,[128,[30,30,30,30,30]]],["Hancock County Wildlife Area 5",[40.8211,-83.6263],0,[27,[10,10,10,10,10]]],["Killdeer Plains Wildlife Area",[40.7087,-83.314],[2034,[30,30,450,280,400]],[113,[40,40,40,40,40]]],["Oxbow Lake Wildlife Area",[41.346,-84.4371],[54,[30,20,50,50,50]],0],["Parkersburg Wildlife Area",[41.5396,-84.5219],0,[40,[20,20,20,20,20]]],["Pickerel Creek Wildlife Area",[41.4166,-82.9517],0,[92,[40,40,40,40,40]]],["Resthaven Wildlife Area",[41.4153,-82.8294],[216,[30,30,140,130,130]],0],["Ringneck Ridge Wildlife Area",[41.3921,-83.2821],0,[76,[20,20,40,40,40]]],["Tiffin River Wildlife Area",[41.6107,-84.3082],[49,[30,20,50,40,50]],0],["Wyandot Wildlife Area",[40.9246,-83.3769],[30,[0,0,60,40,40]],0],["Wood County Wildlife Area 5",[41.2496,-83.7995],0,[39,[10,10,10,10,10]]],["Berlin Lake Wildlife Area",[40.9834,-81.0933],[393,[130,100,200,160,130]],0],["Camp Belden Wildlife Area",[41.2027,-82.0372],[128,[40,40,40,40,40]],0],["Charlemont Metro Park",[41.0748,-82.2668],[310,[70,70,130,70,130]],0],["Funk Bottoms Wildlife Area",[40.7533,-82.0994],0,[57,[30,30,30,30,30]]],["Grand River Wildlife Area",[41.3975,-80.9208],[432,[130,90,210,160,130]],0],["Highlandtown Wildlife Area",[40.6505,-80.7725],[329,[0,0,170,110,120]],0],["Killbuck Marsh Wildlife Area",[40.6789,-81.9672],0,[39,[30,30,30,30,30]]],["Mosquito Creek Wildlife Area",[41.438,-80.7958],0,[68,[20,20,20,20,20]]],["Shreve Lake Wildlife Area",[40.6846,-82.0477],0,[27,[20,20,20,20,20]]],["Spencer Lake Wildlife Area",[41.1117,-82.0848],[100,[40,40,80,50,80]],0],["West Branch State Park",[41.139,-81.132],[222,[0,0,120,100,100]],0],["Zepernick Wildlife Area",[40.7895,-80.9777],[115,[0,60,70,50,50]],0],["Appalachian Hills Wildlife Area",[39.7777,-81.6639],[338,[80,80,200,200,200]],0],["Pleasant Valley Wildlife Area",[39.3857,-83.0455],[217,[0,0,30,30,30]],[62,[30,30,30,30,30]]],["Salt Fork Wildlife Area",[40.1195,-81.4774],[216,[0,0,60,60,60]],[245,[0,0,90,90,90]]],["Tri-Valley Wildlife Area",[40.0816,-81.9395],[1723,[110,120,320,310,300]],0],["Wolf Creek Wildlife Area",[39.5727,-81.9495],0,[77,[50,50,50,50,50]]],["Caesar Creek Wildlife Area",[39.574,-83.9579],[310,[110,150,170,160,140]],[97,[20,20,20,20,20]]],["Coldwater Creek Nature Corridor",[40.512,-84.5825],0,[69,[10,10,10,10,10]]],["Darke Wildlife Area",[40.1158,-84.5274],[42,[40,40,90,50,70]],0],["East Fork Wildlife Area",[39.0182,-84.0866],0,[160,[40,40,40,40,40]]],["Fallsville Wildlife Area",[39.2865,-83.6497],[232,[0,140,160,0,140]],[50,[20,20,20,20,20]]],["Indian Creek Wildlife Area",[39.1715,-83.8942],[317,[0,0,190,130,160]],0],["Pater Wildlife Area",[39.4226,-84.7383],0,[17,[10,10,10,10,10]]],["Rush Run Wildlife Area",[39.5883,-84.6181],[106,[60,70,170,70,70]],0],["Spring Valley Wildlife Area",[39.5722,-84.0144],[118,[40,40,80,70,70]],0],["Tranquility Wildlife Area",[38.9762,-83.501],0,[48,[30,30,30,30,30]]]]};
+const REL={PA:[['Youth hunt','2026-10-08','2026-10-09'],['Preseason','2026-10-21','2026-10-23'],['1st in season','2026-10-27','2026-10-30'],['2nd in season','2026-11-03','2026-11-06'],['3rd in season','2026-11-09','2026-11-13'],['4th in season','2026-11-18','2026-11-20'],['1st winter','2026-12-16','2026-12-18'],['2nd winter','2026-12-29','2026-12-30'],['3rd winter','2027-01-05','2027-01-07']],
+ OH:[['Youth weekend 1','2026-10-24','2026-10-24'],['Youth weekend 2','2026-10-31','2026-10-31'],['Opening day','2026-11-06','2026-11-06'],['2nd weekend','2026-11-14','2026-11-14'],['Thanksgiving','2026-11-26','2026-11-26']]};
+const BIRDPA='https://services1.arcgis.com/k8yxvICm95iIFicb/arcgis/rest/services/Pheasant_Hunting_Pennsylvania/FeatureServer/100/query',FIELDPA='https://services1.arcgis.com/k8yxvICm95iIFicb/arcgis/rest/services/PA_Pheasant_Hunting_Habitat/FeatureServer/300/query',
+ FIELDOH='https://gis.ohiodnr.gov/arcgis/rest/services/DOW_Services/PheasantRelease_Viewer/MapServer/1/query',FIELD_ZOOM=11;
+const BIRDLINK={PA:'https://www.pa.gov/agencies/pgc/huntingandtrapping/get-started-hunting/pheasant-hunting/pheasant-allocation',OH:'https://ohiodnr.gov/discover-and-learn/safety-conservation/about-ODNR/news/pheasants-to-be-released-on-select-wildlife-areas-for-hunting-this-fall'};
+const today=()=>new Date().toLocaleDateString('en-CA'),md=s=>new Date(s+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const span=r=>r[1]===r[2]?md(r[1]):r[1].slice(0,7)===r[2].slice(0,7)?md(r[1])+'–'+ +r[2].slice(8):md(r[1])+'–'+md(r[2]);
+const oldSeason=()=>today()>'2027-06-30';
+const goes=(s,i)=>s.st==='PA'?(i<7||s.late)&&(!s.co.length||s.co.some(c=>PH.PA[c][2][i]+PH.PA[c][3][i]>0)):!!((s.open&&s.open[1][i])||(s.permit&&s.permit[1][i]));
+const nextRel=s=>{const t=today(),i=REL[s.st].findIndex((r,i)=>r[2]>=t&&goes(s,i));return i<0?null:{i,r:REL[s.st][i],now:REL[s.st][i][1]<=t}};
+const when=s=>{const n=nextRel(s);return n?(n.now?'Releasing now, ':'Next: ')+span(n.r):'Done for the season'};
+let SITES=PH.OH.map(([n,p,open,permit])=>({st:'OH',n,p,open,permit,tot:[open,permit].reduce((a,x)=>a+(x?x[1].reduce((b,c)=>b+c,0):0),0)})),paState='loading';
+const fieldLayer=L.layerGroup();let fieldB=null,fieldReq=0;
+
+async function birds(force){
+  drawBirds();
+  try{const c=await idb.get('birdpa');let f=c?.f;
+    if(force||!f||Date.now()-c.t>FRESH_DAYS*864e5){try{f=(await query(BIRDPA,{where:'1=1',outFields:'property_name,late_season_status,number_releases,total_released'},true)).filter(x=>x.geometry).map(({attributes:a,geometry:g})=>({n:a.property_name,l:a.late_season_status==='Late Season Stocking',r:a.number_releases,t:a.total_released,p:[g.y,g.x]}));idb.set('birdpa',{t:Date.now(),f})}catch(e){if(!f)throw e}}
+    const pa=f.map(x=>{const sgl=/^\d+$/.test(x.n),co=[];let late=x.l;
+      for(const[c,[a,b]]of Object.entries(PH.PA)){const hit=sgl?a.split(' ').find(y=>y.replace('*','')===x.n):b.split(';').find(y=>y&&x.n.toLowerCase().startsWith(y.replace('*','').toLowerCase())||y&&x.n.includes(y.replace('*','')));if(hit){co.push(c);if(hit.endsWith('*'))late=true}}
+      return{st:'PA',n:sgl?'State Game Lands '+x.n:x.n.replace('Gallitztin','Gallitzin').replace('TWP','Township').replace(' - ACOE',' Lake'),sgl:sgl?+x.n:null,p:x.p,late,co,tot:x.t,rels:x.r}});
+    SITES=SITES.filter(s=>s.st!=='PA').concat(pa);paState='ok'}catch{paState='failed'}
+  drawBirds();if(panel==='birds')show('birds')}
+function drawBirds(){
+  birdLayer.clearLayers();
+  for(const s of SITES){const n=nextRel(s);L.marker(s.p,{icon:L.divIcon({className:'bird'+(n?n.now?' now':'':' done'),html:s.tot?num(s.tot):'?',iconSize:[36,26]}),title:s.n+'. '+when(s),zIndexOffset:n?500:0}).on('click',()=>{if(!mode)showBird(s)}).addTo(birdLayer)}
+  paint()}
+
+/* Mapped pheasant fields, drawn once you zoom in */
+async function fields(){
+  if(!on.field||map.getZoom()<FIELD_ZOOM)return;const v=map.getBounds();if(fieldB?.contains(v))return;
+  const b=v.pad(.4),n=++fieldReq,off=String(map.getZoom()>13?.00001:.00005),U='WILDLIFE_CREATOR.LandUnits_Uplands.',M='WILDLIFE_CREATOR.tblLand_Management.';
+  const R=await Promise.all([b.getWest()<-74.6&&b.getEast()>-80.6&&b.getSouth()<42.4&&b.getNorth()>39.6?query(FIELDPA,{where:'1=1',outFields:'property_name,sgl,area_ac',maxAllowableOffset:off,...env(b)},true).then(f=>f.map(x=>({st:'PA',n:x.attributes.property_name,sgl:x.attributes.sgl,ac:x.attributes.area_ac,g:x.geometry?.rings})),()=>null):[],
+    b.getWest()<-80.5&&b.getNorth()>38.3&&b.getSouth()<42?query(FIELDOH,{where:'1=1',outFields:[U+'Acres',M+'PLANNED'].join(','),maxAllowableOffset:off,...env(b)},true).then(f=>f.map(x=>({st:'OH',ac:x.attributes[U+'Acres'],permit:/wapx05/.test(x.attributes[M+'PLANNED']||''),g:x.geometry?.rings})),()=>null):[]]);
+  if(n!==fieldReq)return;if(R.every(x=>x===null))return;
+  fieldB=R.includes(null)?null:b;fieldLayer.clearLayers();
+  for(const f of R.filter(Boolean).flat()){if(!f.g)continue;const c=f.permit?'#d0127a':'#f5b800';
+    L.polygon(toLL(f.g),{color:c,weight:2,fillColor:c,fillOpacity:.38}).on('click',e=>{if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;const s=fieldSite(f,e.latlng);s?showBird(s,f,e.latlng):showSpot('Pheasant field',fieldText(f),[e.latlng.lat,e.latlng.lng])}).addTo(fieldLayer)}
+  paint()}
+const fieldText=f=>(f.ac?(+f.ac).toFixed(f.ac<10?1:0)+' acre field. ':'')+(f.st==='PA'?'The Game Commission maps this as its best pheasant cover.':f.permit?'Permit field: you need a controlled access permit from ODNR.':'Open to public pheasant hunting.');
+const near2=(p,l)=>l.map(s=>[map.distance(p,s.p),s]).sort((a,b)=>a[0]-b[0])[0];
+function fieldSite(f,p){const l=SITES.filter(s=>s.st===f.st),k=x=>String(x||'').toLowerCase().replace(/[^a-z]/g,'').slice(0,10);
+  if(f.st==='PA')return(f.sgl?l.find(s=>s.sgl===+f.sgl):l.find(s=>!s.sgl&&k(s.n)===k(f.n)))||null;
+  const n=near2(p,l);return n&&n[0]<20000?n[1]:null}
+const landOf=s=>AREAS.find(o=>o.state===s.st&&o.name===s.n)||AREAS.find(o=>o.state===s.st&&o.bounds.contains(s.p)&&inside(L.latLng(s.p),o.rings));
+const birdsAt=o=>SITES.find(s=>s.st===o.state&&s.n===o.name)||(o.acres<60000&&SITES.find(s=>s.st===o.state&&!s.sgl&&o.bounds.contains(s.p)&&inside(L.latLng(s.p),o.rings)));
+
+function showBird(s,f,ll){
+  panel=null;mark();picked?.remove();picked=L.circleMarker(ll||s.p,{radius:ll?8:20,color:ll?'#fff':'#ff5a00',weight:ll?3:4,fillColor:'#ff5a00',fillOpacity:ll?1:0,interactive:false}).addTo(map);
+  const t=today(),n=nextRel(s),land=landOf(s),p=ll?[ll.lat,ll.lng]:s.p,sum=k=>i=>s.co.reduce((a,c)=>a+PH.PA[c][k][i],0),C=sum(2),H=sum(3),co=s.co?.length?s.co.join(', ').replace(/, ([^,]*)$/,' and $1')+(s.co.length>1?' counties':' County'):'';
+  const R=REL[s.st].map((r,i)=>{const g=goes(s,i),st=n?.i===i?'next':r[2]<t?'past':'';
+    const txt=s.st==='PA'?!g?'Not stocked here':co?C(i)+H(i)?`${num(C(i))} roosters<br>${num(H(i))} hens`:'None':'':[s.open&&[s.open[1][i],s.permit?'open':''],s.permit&&[s.permit[1][i],'permit']].filter(x=>x&&x[0]).map(x=>num(x[0])+(x[1]?' '+x[1]:' birds')).join('<br>')||'None';
+    return`<div class="${st}"><dt><b>${span(r)}</b><span class="dim">${r[0]}</span></dt><dd>${txt}</dd></div>`}),k=n?REL[s.st].findIndex(r=>r[2]>=t):0,up=R.slice(k).join(''),was=R.slice(0,k).join('');
+  open(`<div class="head"><h2>${esc(s.n)}</h2>${X}</div><p class="at">${s.st==='PA'?'Pennsylvania pheasant stocking'+(co?', '+esc(co):''):'Ohio pheasant release site'}</p>
+   <div class="facts"><div><b>${s.tot?num(s.tot):'Not listed'}</b><span class="dim">${s.st==='PA'?'birds here last season':'roosters here this season'}</span></div><div><b class="fit">${n?span(n.r):'Done'}</b><span class="dim">${n?n.now?'releasing now':'next release':oldSeason()?'new dates come in fall':'no more birds this season'}</span></div></div>
+   ${f?`<p class="fieldnote"><i style="--c:${f.permit?'#d0127a':'#f5b800'}"></i>${fieldText(f)}</p>`:''}
+   ${s.n.startsWith('Camp Belden')?'<p class="flag">ODNR lists this site for youth hunters only.</p>':''}${s.permit?`<p class="flag">${s.open?'Some fields here':'Pheasant fields here'} need a controlled access permit from ODNR. Check the signs.</p>`:''}
+   <div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="bZoom">Show the fields</button>${land?'<button class="btn" id="bLand">About this land</button>':''}</div>
+   <h3>${n?'Coming up':s.st==='PA'?'Release dates':'2026 releases'}</h3>${oldSeason()?'<p class="flag">These are last season\'s dates.</p>':''}<dl class="rel">${up}</dl>${was?`<h3>Earlier this season</h3><dl class="rel">${was}</dl>`:''}
+   <p class="dim">${s.st==='PA'?`Bird numbers on each date are for all stocked sites in ${esc(co)||'the county'}, not just this one. The state does not post a count per site.${s.rels&&s.rels<(s.late?9:7)?` This site got ${s.rels} releases last season, so it may skip some of these dates.`:''} Dates are when birds ship.`:'Roosters only. Counts are for this site.'} Weather can change releases.</p>
+   <div class="acts"><a class="btn" target="_blank" rel="noopener" href="${BIRDLINK[s.st]}">Official list</a><button class="btn" id="aPin">Drop pin here</button></div>`);
+  body.scrollTop=0;$('aPin').onclick=()=>editPin({p,name:s.n,kind:'bird'});$('bZoom').onclick=()=>seeFields(s);if(land)$('bLand').onclick=()=>go(land)}
+async function seeFields(s){
+  if(!on.field){on.field=true;store.set('layers',on)}follow=false;
+  let b=landOf(s)?.bounds;const q=s.st==='PA'&&s.sgl?{where:'sgl='+s.sgl}:null;
+  if(q)try{const f=await query(FIELDPA,{...q,outFields:'sgl',maxAllowableOffset:'0.001'},true),pts=f.flatMap(x=>x.geometry?toLL(x.geometry.rings).flat():[]);if(pts.length)b=L.latLngBounds(pts)}catch{}
+  if(b)map.fitBounds(b,{paddingTopLeft:innerWidth<860?[20,80]:[440,90],paddingBottomRight:innerWidth<860?[70,innerHeight*.56]:[90,140],maxZoom:15});else map.setView(s.p,14);
+  if(map.getZoom()<FIELD_ZOOM){map.setView(s.p,FIELD_ZOOM+1,{animate:false});if(innerWidth<860)map.panBy([0,innerHeight*.22],{animate:false})}
+  fields()}
+
+P.birds=()=>{
+  const home=store.get('home',null);if(F.from==='town'&&!town||F.from==='me'&&!me||F.from==='home'&&!home)F.from='map';
+  const p=F.from==='town'?town.ll:F.from==='me'?me:F.from==='home'?L.latLng(home):map.getCenter();F.bst??='both';F.bw??='all';
+  const t=today(),card=st=>{const R=REL[st],i=R.findIndex(r=>r[2]>=t),r=R[i],now=r&&r[1]<=t,after=R[i+1];
+    return`<div class="stock${now?' now':''}"><b>${st==='PA'?'Pennsylvania':'Ohio'}: ${oldSeason()?'new dates come in fall':!r?'releases are done':now?'birds going out now':'next birds '+span(r)}</b>
+    <span>${oldSeason()?'The dates below are from the 2026–27 season.':st==='PA'?(r?`${r[0]} release${now?', '+span(r):''}: ${num(Object.values(PH.PA).reduce((a,c)=>a+c[2][i]+c[3][i],0))} birds statewide.${after?' Then '+span(after)+'.':''} `:'The state may add one more stocking in mid-February. ')+'Season runs through Feb. 28. Two a day, roosters or hens. Adults need a pheasant permit.':(r?`${r[0]} release. `:'The last release was '+md(R[R.length-1][1])+'. ')+(t>'2027-01-10'?'The season closed Jan. 10.':'Season runs through Jan. 10. Two roosters a day, no hens.')}</span></div>`};
+  const all=SITES.filter(s=>(F.bst==='both'||s.st===F.bst)&&(F.bw==='all'||nextRel(s))).map(s=>[map.distance(p,s.p)/MI,s]).sort((a,b)=>a[0]-b[0]);
+  open(`<div class="head"><h2>${F.from==='town'?'Pheasants near '+esc(town.n):'Pheasants'}</h2>${X}</div>
+   ${F.bst!=='OH'?card('PA'):''}${F.bst!=='PA'?card('OH'):''}
+   ${seg('from',[...(town?[['town','Town']]:[]),['map','Map center'],['me','Me',!me],['home','Home',!home]],F.from)}
+   ${seg('bst',[['both','Both states'],['PA','Penn.'],['OH','Ohio']],F.bst)}
+   ${seg('bw',[['all','All sites'],['more','More birds coming']],F.bw)}
+   <p class="dim">${paState==='failed'&&F.bst!=='OH'?"Couldn't load Pennsylvania's sites. ":paState==='loading'&&F.bst!=='OH'?'Loading Pennsylvania sites. ':''}${all.length?num(all.length)+(all.length===1?' site':' sites')+', closest first.':F.bw==='more'?'No sites have birds coming.':''}</p>
+   ${paState==='failed'?'<div class="acts"><button class="btn" id="bRetry">Try again</button></div>':''}
+   ${all.slice(0,60).map(([d,s],i)=>`<button class="row" data-i="${i}"><span class="bird${nextRel(s)?nextRel(s).now?' now':'':' done'}">${s.tot?num(s.tot):'?'}</span><span class="g"><b>${esc(s.n)}</b><span class="dim">${when(s)}${s.permit?s.open?'. Some permit fields':'. Permit only':''}</span></span><span class="mi">${far(d)}</span></button>`).join('')}
+   <p class="dim">Pennsylvania numbers are birds released at each site last season. Ohio numbers are roosters for this season.</p>
+   <div class="key"><span><i style="--c:#f5b800"></i>Pheasant fields</span><span><i style="--c:#d0127a"></i>Ohio permit fields</span></div>`);
+  body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{F[b.dataset.k]=b.dataset.v;store.set('filter',F);show('birds')});
+  body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const s=all[b.dataset.i][1];if(!on.bird){on.bird=true;store.set('layers',on)}showBird(s);seeFields(s)});
+  if($('bRetry'))$('bRetry').onclick=()=>{paState='loading';show('birds');birds(true)}};
+
 /* ---------- Pins ---------- */
 const KIND={stand:['<path d="M8 21 10 3M16 21 14 3M9.500 8h5M9 12.500h6M8.500 17h7"/>','Stand or blind'],park:['<path d="M9 20V4h4.500a4.500 4.500 0 0 1 0 9H9"/>','Parking'],
  sign:['<path d="M12 21v-7M12 14C8 14 5 11 5 4M12 14c4 0 7-3 7-10M5.500 8.500 9 8M18.500 8.500 15 8"/>','Deer sign'],bird:['<path d="M4 20 14 10M20 4c-8 0-12 5-12 12 7 0 12-4 12-12z"/>','Birds flushed'],
@@ -1417,9 +1513,9 @@ $('wx').onclick=async()=>{$('hits').hidden=true;await wind();panel=null;mark();p
    <p class="dim">Bars are wind in mph. Percent is chance of rain or snow. Pressure ${(n.surface_pressure*.02953).toFixed(2)} inHg at ground level. For the map center, from Open-Meteo.com.</p>`);
   body.scrollTop=0};
 
-let tm;map.on('moveend',()=>{const c=map.getCenter();store.set('view',{c:[c.lat,c.lng],z:map.getZoom()});paint();clearTimeout(tm);tm=setTimeout(()=>{detail();parking();wind();near();parcels();if(panel==='land'&&F.from==='map')show('land')},450)});
+let tm;map.on('moveend',()=>{const c=map.getCenter();store.set('view',{c:[c.lat,c.lng],z:map.getZoom()});paint();clearTimeout(tm);tm=setTimeout(()=>{detail();parking();wind();near();parcels();fields();if((panel==='land'||panel==='birds')&&F.from==='map')show(panel)},450)});
 Promise.all(SRC.map(s=>load(s))).then(()=>{detail();parking()});
-birds();wind();parking();parcels();
+birds();wind();parking();parcels();fields();
 }
 </script>
 </body>

@@ -14,3 +14,8 @@ Open `index.html` in a browser, or visit the GitHub Pages address. There is noth
 This is a scouting aid, not a legal boundary. Posted signs and the agency's own map win.
 
 Lettering is National Park (SIL Open Font License 1.1). The map runs on Leaflet (BSD 2-Clause).
+
+## Pheasants
+- Pennsylvania sites and pheasant fields: Pennsylvania Game Commission map services. Release dates and county bird counts: Game Commission 2026-27 allocation tables, stored in the page. The page regroups the tables by site.
+- Ohio sites and counts: Ohio DNR 2026 pheasant release table, stored in the page. Fields: Ohio DNR map service.
+- The stored dates need an update each fall.
