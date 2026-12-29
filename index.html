@@ -1095,7 +1095,7 @@ function paint(){
   paintTrout(z);
   picked?.bringToFront?.();halo?.bringToFront();dot?.bringToFront();
   on.park&&z>=13?parkLayer.addTo(map):parkLayer.remove();
-  on.bird?birdLayer.addTo(map):birdLayer.remove()}
+  paintBirds()}
 
 for(const[n,z]of Object.entries(ZONES))for(const[k,c,t,d]of[['late','#c96a00','Late archery and flintlock only','Hunting in the Wildflower Reserve is limited to the late archery and flintlock deer seasons.'],['no','#c81e1e','No hunting here',z.why]])
   for(const g of z[k])L.polygon(toLL([g]),{color:c,weight:2,fillColor:c,fillOpacity:.45}).on('click',e=>{if(mode)return;L.DomEvent.stopPropagation(e);const p=[e.latlng.lat,e.latlng.lng];showSpot(t,d+' '+z.src+' Follow posted signs.',p,['Official park map',z.map])}).addTo(zoneLayer);
@@ -1422,9 +1422,12 @@ async function birds(force){
       return{st:'PA',n:sgl?'State Game Lands '+x.n:x.n.replace('Gallitztin','Gallitzin').replace('TWP','Township').replace(' - ACOE',' Lake'),sgl:sgl?+x.n:null,p:x.p,late,co,tot:x.t,rels:x.r}});
     SITES=SITES.filter(s=>s.st!=='PA').concat(pa);paState='ok'}catch{paState='failed'}
   drawBirds();if(panel==='species'&&F.sp==='bird')show('species')}
+/* Only markers near the screen are on the page, which keeps panning quick */
+let birdMarks=[];
+function paintBirds(){if(!on.bird){birdLayer.remove();return}birdLayer.addTo(map);const b=map.getBounds().pad(.3);for(const m of birdMarks){const see=b.contains(m.getLatLng());if(see!==birdLayer.hasLayer(m))see?birdLayer.addLayer(m):birdLayer.removeLayer(m)}}
 function drawBirds(){
-  birdLayer.clearLayers();
-  for(const s of SITES){const n=nextRel(s);L.marker(s.p,{icon:L.divIcon({className:'bird'+(n?n.now?' now':'':' done'),html:s.tot?num(s.tot):'?',iconSize:[36,26]}),title:s.n+'. '+when(s),zIndexOffset:n?500:0}).on('click',()=>{if(!mode)showBird(s)}).addTo(birdLayer)}
+  birdLayer.clearLayers();birdMarks=[];
+  for(const s of SITES){const n=nextRel(s);birdMarks.push(L.marker(s.p,{icon:L.divIcon({className:'bird'+(n?n.now?' now':'':' done'),html:s.tot?num(s.tot):'?',iconSize:[36,26]}),title:s.n+'. '+when(s),zIndexOffset:n?500:0}).on('click',()=>{if(!mode)showBird(s)}))}
   paint()}
 
 /* Mapped pheasant fields, drawn once you zoom in */
