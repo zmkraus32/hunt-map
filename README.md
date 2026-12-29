@@ -20,6 +20,10 @@ Lettering is National Park (SIL Open Font License 1.1). The map runs on Leaflet 
 ## Pheasants
 - Pennsylvania sites and pheasant fields: Pennsylvania Game Commission map services. Release dates and county bird counts: Game Commission 2026-27 allocation tables, stored in the page. The page regroups the tables by site.
 - Ohio sites and counts: Ohio DNR 2026 pheasant release table, stored in the page. Fields: Ohio DNR map service.
+
+## Trout
+- Stream sections, fish counts and rules: Pennsylvania Fish and Boat Commission map service (TroutStockedSections), read live and simplified for the wide view.
+- 2026 stocking dates, meeting places and lakes: the Commission's adult trout stocking schedule (fbweb.pa.gov/TroutStocking), stored in the page as of September 29, 2026, taken from the copy collected by github.com/LoydGC/Troutimization-Project. The page reorganizes it; the Commission has not reviewed it. Schedules change without notice.
 - The stored dates need an update each fall.
 
 ## Android app
