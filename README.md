@@ -9,3 +9,5 @@ Open `index.html` in a browser, or visit the GitHub Pages address. There is noth
 - Pins stay in your browser. They are never uploaded here.
 
 This is a scouting aid, not a legal boundary. Posted signs and the agency's own map win.
+
+Lettering is National Park (SIL Open Font License 1.1). The map runs on Leaflet (BSD 2-Clause).
