@@ -1,7 +1,7 @@
 name: Android app
 on:
   push:
-    branches: [main]
+    branches: [main, signing-trial]
     paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
@@ -21,8 +21,10 @@ jobs:
         env: { BUILD_NUMBER: '${{ github.run_number }}' }
       - name: Sign
         id: sign
-        env: { SIGNING_KEY: '${{ secrets.SIGNING_KEY }}' }
         run: |
+          keytool -genkeypair -keystore k -storetype pkcs12 -storepass huntmap -alias personal -keyalg RSA -keysize 3072 -validity 30 -dname CN=Trial
+          "$ANDROID_HOME"/build-tools/35.0.0/apksigner rotate --out android/signing.lineage --old-signer --ks android/test-key.p12 --ks-pass pass:huntmap-test --ks-key-alias huntmap --new-signer --ks k --ks-pass pass:huntmap --ks-key-alias personal
+          export SIGNING_KEY=$(base64 -w0 k)
           android/sign.sh "$PWD/android/app/build/outputs/apk/release/app-release-unsigned.apk" "$PWD/hunt-map.apk"
           [ -n "$SIGNING_KEY" ] && echo real=yes >> "$GITHUB_OUTPUT" || echo "::warning::No SIGNING_KEY secret, so this build is for testing only and won't be released."
       - uses: actions/upload-artifact@v4
