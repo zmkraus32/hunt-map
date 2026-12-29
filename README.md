@@ -9,6 +9,8 @@ Open `index.html` in a browser, or visit the GitHub Pages address. There is noth
 - Property lines (off by default) come from public county and state tax records. They are not a survey.
 - Town and address search uses Esri's public address finder. Lookups are not stored.
 - Map backgrounds come from USGS and Esri. Wind comes from Open-Meteo.
+- Offline maps save USGS topo and photo tiles, land boundaries, pheasant fields and optional property lines on your device. Esri's photos are never saved.
+- `sw.js` lets the page open in a browser with no signal.
 - Pins stay in your browser. They are never uploaded here.
 
 This is a scouting aid, not a legal boundary. Posted signs and the agency's own map win.

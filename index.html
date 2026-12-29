@@ -820,6 +820,12 @@ body.open .leaflet-bottom.leaflet-left{bottom:0}
 
 .at{margin:-4px 0 4px;color:var(--dim)}
 .info{margin:0 0 12px}.info div{display:flex;gap:16px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}.info dt{color:var(--dim);flex:none}.info dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+
+#net{position:absolute;z-index:1090;top:calc(72px + env(safe-area-inset-top));left:10px;border:0;border-radius:18px;min-height:36px;padding:6px 16px;background:#10261c;color:#fff;font:inherit;font-size:15px;font-weight:700;box-shadow:0 2px 8px var(--shade)}#net[hidden]{display:none}
+@media(min-width:860px){#net{left:520px;top:26px}}
+progress{display:block;width:100%;height:12px;margin:8px 0 10px;accent-color:#ff5a00}
+.pack{border-bottom:1px solid var(--line);padding-bottom:12px}.pack .row{border:0}.pack .acts{margin:0}
+.btn:disabled{opacity:.5}.btn .i{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -958,10 +964,10 @@ function jsonp(url){return new Promise((ok,no)=>{
   s.src=url+'&callback='+cb;document.head.append(s)})}
 async function query(url,p,all){
   const u=url+'?'+new URLSearchParams({f:'json',outSR:'4326',geometryPrecision:'6',...p});
-  let d;
+  let d;if(off())throw Error('No signal');
   try{const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
       const r=await fetch(u,{signal:c.signal});d=await r.json();clearTimeout(t)}
-  catch{d=await jsonp(u)}            // some state servers refuse cross-site fetch; ArcGIS also offers a callback form
+  catch{try{d=await jsonp(u)}catch(e){netMiss();throw e}}netOK();            // some state servers refuse cross-site fetch; ArcGIS also offers a callback form
   if(d.error)throw Error(d.error.message||'server error');
   const f=d.features||[];
   if(all&&d.exceededTransferLimit&&f.length&&+(p.resultOffset||0)<9000)f.push(...await query(url,{...p,resultOffset:String(+(p.resultOffset||0)+f.length)},true));
@@ -976,13 +982,38 @@ const view=store.get('view',null);
 const map=L.map('map',{preferCanvas:true,zoomControl:false,maxZoom:19}).setView(view?view.c:[40.55,-80.1],view?view.z:7);
 if(!view)innerWidth<860?map.setView([40.1,-80.7],7):map.fitBounds([[37.4,-84.8],[44.9,-73]]);
 L.control.scale({metric:false,position:'bottomleft'}).addTo(map);
+/* ---------- Offline maps: storage and tiles ----------
+   Saved maps hold USGS tiles (free to reuse). Esri's satellite tiles may not be saved, so "Satellite" falls back to USGS photos. */
+const mdb=(()=>{let p;const open=()=>p??=new Promise((ok,no)=>{const r=indexedDB.open('hunt-maps',1);r.onupgradeneeded=()=>['tiles','packs','data'].forEach(s=>r.result.createObjectStore(s));r.onsuccess=()=>ok(r.result);r.onerror=()=>{p=null;no(r.error)}});
+  const run=(st,m,f)=>open().then(db=>new Promise((ok,no)=>{const t=db.transaction(st,m),r=f(t.objectStore(st));if(m==='readonly'){r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}else{t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(t.error||r?.error)}}));
+  return{get:(s,k)=>run(s,'readonly',o=>o.get(k)),all:s=>run(s,'readonly',o=>o.getAll()),keys:s=>run(s,'readonly',o=>o.getAllKeys()),put:(s,k,v)=>run(s,'readwrite',o=>o.put(v,k)),del:(s,ks)=>run(s,'readwrite',o=>{let r;for(const k of ks)r=o.delete(k);return r})}})();
+let forced=store.get('offline',false),misses=0;
+const off=()=>forced||navigator.onLine===false,weak=()=>!off()&&misses>=4;
+const netOK=()=>{const w=weak();misses=0;if(w)netPill()},netMiss=()=>{misses++;if(misses===4)netPill()};
+const SAVED_Z=16;
+async function savedTile(kind,z,x,y){ // the tile itself, or its piece of the closest wider tile we have
+  for(let d=0;d<=8&&z-d>=8;d++){let t;try{t=await mdb.get('tiles',kind+'/'+(z-d)+'/'+(x>>d)+'/'+(y>>d))}catch{return null}
+    if(!t)continue;const blob=new Blob([t]);if(!d)return URL.createObjectURL(blob);
+    const im=await createImageBitmap(blob),n=2**d,c=document.createElement('canvas'),w=im.width/n;c.width=c.height=256;
+    c.getContext('2d').drawImage(im,(x%n)*w,(y%n)*w,w,w,0,0,256,256);return c.toDataURL('image/jpeg',.85)}
+  return null}
+const Tiles=L.TileLayer.extend({createTile(c,done){
+  const t=document.createElement('img'),url=this.getTileUrl(c),z=this._getZoomForUrl(),kind=this.options.kind;t.alt='';let fin=false,slow;
+  const end=e=>{if(fin)return;fin=true;clearTimeout(slow);done(e,t)};
+  const fromSaved=async()=>{const u=await savedTile(kind,z,c.x,c.y).catch(()=>null);if(!u||fin)return false;clearTimeout(slow);
+    t.onload=()=>{if(u.startsWith('blob:'))URL.revokeObjectURL(u);tileOK=true;end(null)};t.onerror=()=>end(Error('bad saved tile'));t.src=u;return true};
+  const fromNet=()=>{t.onload=()=>{netOK();end(null)};t.onerror=async()=>{if(fin)return;clearTimeout(slow);netMiss();if(!await fromSaved())end(Error('no tile'))};t.src=url;
+    slow=setTimeout(()=>{if(!fin)fromSaved()},5000)};
+  if(off()||weak())fromSaved().then(ok=>{if(!ok&&!fin)off()?end(Error('not saved')):fromNet()});else fromNet();
+  return t}});
+
 const USGS='https://basemap.nationalmap.gov/arcgis/rest/services/';
 const BASE={topo:['Topo',USGS+'USGSTopo/MapServer/tile/{z}/{y}/{x}',16,'USGS The National Map'],
  sat:['Satellite','https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',19,'Imagery: Esri, Maxar, Earthstar Geographics'],
  hyb:['Satellite + roads','https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',19,'Imagery and roads: Esri, Maxar, Earthstar Geographics']};
 const ROADS='https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}';
 let tileOK=false,base,roads,baseId=store.get('base','topo');if(!BASE[baseId])baseId='topo';
-function setBase(id){base?.remove();roads?.remove();roads=null;baseId=id;const[,u,z,a]=BASE[id];base=L.tileLayer(u,{maxNativeZoom:z,maxZoom:19,attribution:a+' | Land: state agencies, USFS'}).on('tileload',()=>{tileOK=true}).addTo(map);if(id==='hyb')roads=L.tileLayer(ROADS,{maxNativeZoom:19,maxZoom:19,zIndex:2}).addTo(map);store.set('base',id)}
+function setBase(id){base?.remove();roads?.remove();roads=null;baseId=id;const[,u,z,a]=BASE[id];base=new Tiles(u,{kind:id==='topo'?'t':'s',maxNativeZoom:z,maxZoom:19,attribution:a+' | Land: state agencies, USFS'}).on('tileload',()=>{tileOK=true}).addTo(map);if(id==='hyb'&&!off())roads=L.tileLayer(ROADS,{maxNativeZoom:19,maxZoom:19,zIndex:2}).addTo(map);store.set('base',id)}
 setBase(baseId);
 
 let theme=store.get('theme','auto');const dark=matchMedia('(prefers-color-scheme: dark)');
@@ -1034,6 +1065,7 @@ function progress(){
   near();
   if(w);
   else if(bad.length===SRC.length&&!tileOK){hush();blocked()}
+  else if(off())hush();
   else if(bad.length===SRC.length)say("Couldn't reach the state land servers",'Retry',()=>{hush();bad.forEach(s=>load(s,true))});
   else if(bad.length)say(`Couldn't load ${bad.map(s=>s.label).join(', ')}`,'Retry',()=>{hush();bad.forEach(s=>load(s,true))});
   else if(!mode)hush();
@@ -1071,14 +1103,14 @@ async function parcels(){
   const v=map.getBounds();if(lotB?.contains(v))return names();
   const b=v.pad(.25),n=++lotReq,hit=lotServers(b);
   $('lots').classList.add('busy');
-  const R=await Promise.all(hit.map(s=>askLots(s,b)));
+  let R=off()?[]:await Promise.all(hit.map(s=>askLots(s,b)));if(off()||hit.length&&R.every(x=>!x))R=[Object.assign((await packData(b)).flatMap(d=>d.lots),{raw:0})];
   if(n!==lotReq)return;$('lots').classList.remove('busy');
   const ok=R.filter(Boolean);if(!on.parcel)return;
   if(!ok.length||(ok.length<R.length&&!ok.flat().length)){flash("Couldn't reach the county property records");return}
   lots=ok.flat();const full=ok.some(x=>x.raw>=1000&&x.raw%1000===0);lotB=ok.length===R.length&&!full?b:null;lotLayer.clearLayers();
   for(const l of lots){l.b=L.latLngBounds(toLL(l.rings).flat());L.polygon(toLL(l.rings),lotStyle()).on('click',e=>tapLot(e,l)).addTo(lotLayer)}
   paint();names();
-  if(!lots.length)flash('No property records online for this area');
+  if(!lots.length)flash(off()?'Property lines are not saved for this spot':'No property records online for this area');
   else if(full)flash('Too many lots here to draw them all. Zoom in more.')}
 function mid(l){ // widest stretch inside the lot, near its middle
   let best=[0];for(const t of[.5,.35,.65]){const y=l.b.getSouth()+(l.b.getNorth()-l.b.getSouth())*t,xs=[];
@@ -1118,18 +1150,18 @@ $('lots').onclick=()=>{setLots(!on.parcel);if(panel==='layers')show('layers')};
 const env=b=>({geometry:[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(n=>n.toFixed(5)).join(','),geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects'});
 async function detail(){
   if(map.getZoom()<DETAIL_ZOOM)return;
-  const v=map.getBounds(),b=v.pad(.6);
+  const v=map.getBounds(),b=v.pad(.6);if(off())return savedDetail(b);let lost=false;
   await Promise.all(SRC.filter(s=>on[s.id]&&s.url&&s.by&&!s.detB?.contains(v)&&[...s.by.values()].some(o=>o.bounds.intersects(b))).map(async s=>{
     const n=s.req=(s.req||0)+1;
     try{const f=await query(s.url,{where:s.where,outFields:s.fields,maxAllowableOffset:'0.00001',...env(b)});
       if(n!==s.req)return;
       const g=L.layerGroup();for(const x of f){if(s.keep&&!s.keep(x.attributes))continue;if(s.trim&&x.geometry?.rings){x.geometry.rings=s.trim(x.geometry.rings);if(!x.geometry.rings.length)continue}const o=s.by.get(String(s.key(x.attributes)));if(o&&x.geometry?.rings)L.polygon(toLL([...x.geometry.rings,...holes(s,o.k)]),style(s)).on('click',e=>tapArea(e,o)).addTo(g)}
-      s.det?.remove();s.det=g;s.detB=b;paint()}catch{}}))}
+      s.det?.remove();s.det=g;s.detB=b;paint()}catch{lost=true}}));if(lost)savedDetail(b)}
 let parkB=null;
 async function parking(){
   if(!on.park||map.getZoom()<13||parkB?.contains(map.getBounds()))return;
   const b=map.getBounds().pad(.5);
-  try{const f=await query(PARK,{where:'1=1',outFields:'WORK_UNIT,SPACES',...env(b)});
+  try{const f=off()?(await packData(b)).flatMap(d=>d.park):await query(PARK,{where:'1=1',outFields:'WORK_UNIT,SPACES',...env(b)});
     parkB=b;parkLayer.clearLayers();
     for(const x of f){if(!x.geometry)continue;const p=[x.geometry.y,x.geometry.x];
       L.marker(p,{icon:L.divIcon({className:'park',html:'P',iconSize:[18,18]}),title:'Parking'}).on('click',()=>{if(!mode)showSpot('Parking',[x.attributes.WORK_UNIT,x.attributes.SPACES?x.attributes.SPACES+' spaces':''].filter(Boolean).join(', ')||'Ohio DNR parking area',p)}).addTo(parkLayer)}
@@ -1141,9 +1173,9 @@ const GO=ico('<path d="M12 3 21 12l-9 9-9-9z"/><path d="M9.500 14v-2.500h5M12.50
 let panel=null,mode=null,me=null;let watch=null,dot,halo,follow=false;
 const sheet=$('sheet'),body=$('body');
 function open(html){body.innerHTML=html;sheet.hidden=false;document.body.classList.add('open');body.querySelectorAll('.x').forEach(b=>b.onclick=close)}
-function close(){sheet.hidden=true;sheet.classList.remove('full');document.body.classList.remove('open');panel=null;mark();picked?.remove();picked=null;near()}
+function close(){sheet.hidden=true;sheet.classList.remove('full');document.body.classList.remove('open');panel=null;mark();picked?.remove();picked=null;near();drawPacks();netPill()}
 const mark=()=>document.querySelectorAll('#bar button').forEach(b=>{const y=b.dataset.p===panel;b.classList.toggle('on',y);b.setAttribute('aria-pressed',y)});
-function show(p){const y=panel===p?body.scrollTop:0;panel=p;mark();picked?.remove();picked=null;P[p]();body.scrollTop=y}
+function show(p){const y=panel===p?body.scrollTop:0;panel=p;mark();picked?.remove();picked=null;P[p]();if(p!=='offline')drawPacks();netPill();body.scrollTop=y}
 document.querySelectorAll('#bar button').forEach(b=>b.onclick=()=>panel===b.dataset.p?close():show(b.dataset.p));
 { // drag the handle up for a taller sheet, down to shrink or close
   const g=$('grab');let y0=null;
@@ -1203,11 +1235,11 @@ function showArea(o,p){
   open(`<div class="board" style="--c:${s.color}">${shape(o)}<div><h2>${esc(o.name)}</h2><p>${esc(s.label)}</p></div>${X}</div>
    <div class="facts"><div><b>${num(o.acres)}</b><span class="dim">acres</span></div>${from?`<div><b>${mi<.05?'Inside':far(mi)}</b><span class="dim">${mi<.05?(F.from==='town'&&town?'the town center is on this land':me?'you are on this land':'home is on this land'):from[1]}</span></div>`:''}</div>
    ${flag?`<p class="flag">${esc(flag)}</p>`:''}${s.note?`<p>${esc(s.note)}</p>`:''}
-   <div class="acts">${p?`<a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Drop pin here</button>`:'<button class="btn go" id="aZoom">Zoom to area</button>'}${birdsAt(o)?'<button class="btn" id="aBird">Pheasant dates</button>':''}
+   <div class="acts">${p?`<a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Drop pin here</button>`:'<button class="btn go" id="aZoom">Zoom to area</button>'}${birdsAt(o)?'<button class="btn" id="aBird">Pheasant dates</button>':''}<button class="btn" id="aSave">${ico(DL)}${packOf(o)?.done?'Saved offline':'Save offline'}</button>
    <a class="btn" target="_blank" rel="noopener" href="${esc(link[1])}">${esc(link[0])}</a></div>
    ${p?`<p class="dim">Directions go to the spot you tapped: ${spot(p)}</p>`:'<p class="dim">Tap the spot you want on the map to get directions there.</p>'}`);
   body.scrollTop=0;
-  if($('aZoom'))$('aZoom').onclick=()=>fit(o);if($('aBird'))$('aBird').onclick=()=>showBird(birdsAt(o));
+  if($('aZoom'))$('aZoom').onclick=()=>fit(o);$('aSave').onclick=()=>saveArea(o);if($('aBird'))$('aBird').onclick=()=>showBird(birdsAt(o));
   if(p)$('aPin').onclick=()=>editPin({p})}
 function showSpot(n,t,p,u){panel=null;mark();picked?.remove();picked=null;
   open(`<div class="head"><h2>${esc(n)}</h2>${X}</div><p>${esc(t)}</p><div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Save as pin</button>${u?`<a class="btn" target="_blank" rel="noopener" href="${esc(u[1])}">${esc(u[0])}</a>`:''}</div><p class="dim">${spot(p)}</p>`);
@@ -1237,6 +1269,7 @@ const P={
   const tile=u=>u.replace('{z}',12).replace('{y}',1540).replace('{x}',1135);
   open(`<div class="head"><h2>Map and layers</h2>${X}</div>
    <div class="maps">${Object.entries(BASE).map(([k,v])=>`<button data-b="${k}" class="${k===baseId?'on':''}" aria-pressed="${k===baseId}"><i style="background-image:${k==='hyb'?`url(${tile(ROADS)}),`:''}url(${tile(v[1])})"></i>${v[0]}</button>`).join('')}</div>
+   <button class="row" id="toOff"><span class="pin">${ico(DL)}</span><span class="g"><b>Offline maps</b><span class="dim">${PACKS.length?PACKS.length+' saved':'Save areas to use with no signal'}</span></span>${ico('<path d="M9 6l6 6-6 6"/>')}</button>
    <h3>Brightness</h3>${seg('theme',[['auto','Match phone'],['day','Day'],['night','Night']],theme)}
    <h3>Property</h3>${row('parcel','#8a5a2b','Property lines','Zoom in close, then tap a lot for its owner')}
    <h3>Public land</h3>
@@ -1244,6 +1277,7 @@ const P={
    <h3>Pheasants</h3>${row('bird','#7a1f12','Stocking sites','Pennsylvania and Ohio')+row('field','#f5b800','Pheasant fields','Shows once you zoom in. Pink ones need an Ohio permit')}
    <h3>Ohio extras</h3>${row('park','#1558b0','Parking lots','Shows once you zoom in')}
    <p class="dim">${when.length?'Boundaries downloaded '+new Date(Math.min(...when)).toLocaleDateString()+'. They refresh weekly.':''}</p><div class="acts"><button class="btn" id="refresh">Refresh now</button></div>`);
+  $('toOff').onclick=()=>show('offline');
   body.querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>{if(c.dataset.l==='parcel')return setLots(c.checked);on[c.dataset.l]=c.checked;store.set('layers',on);paint();detail();parking();fields();near()});
   body.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{setBase(b.dataset.b);paint();show('layers')});
   body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.v);show('layers')});
@@ -1252,7 +1286,7 @@ const P={
   open(`<div class="head"><h2>${pins.length?pins.length+(pins.length===1?' pin':' pins'):'Pins'}</h2>${X}</div>
    ${pins.map((x,i)=>`<button class="row" data-i="${i}"><span class="pin">${ico((KIND[x.kind]||KIND.other)[0])}</span><span class="g"><b>${esc(x.name)}</b><span class="dim">${esc(x.note||(KIND[x.kind]||KIND.other)[1])}</span></span>${me?`<span class="mi">${far(me.distanceTo(x.p)/MI)}</span>`:''}</button>`).join('')||'<p>Mark a stand, a gate or where the birds got up. Press and hold any spot on the map, or start here.</p>'}
    <div class="acts"><button class="btn go" id="newPin">Drop a pin</button><button class="btn" id="gOut"${pins.length?'':' disabled'}>Export GPX</button><label class="btn" for="gIn">Import GPX</label><input id="gIn" type="file" accept=".gpx,application/gpx+xml" hidden></div>
-   <p class="dim">Pins are saved in this browser only. Export a backup now and then.</p>`);
+   <p class="dim">Pins are saved on this phone or computer only. Export a backup now and then.</p>`);
   $('newPin').onclick=()=>setMode('pin');
   body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const x=pins[b.dataset.i];editPin(x);map.setView(x.p,Math.max(15,map.getZoom()));if(innerWidth<860)map.panBy([0,innerHeight*.22],{animate:false})});
   $('gOut').onclick=()=>{const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="My hunt map" xmlns="http://www.topografix.com/GPX/1/1">\n${pins.map(x=>`<wpt lat="${x.p[0]}" lon="${x.p[1]}"><time>${new Date(x.t).toISOString()}</time><name>${esc(x.name)}</name><desc>${esc(x.note||'')}</desc><type>${esc(x.kind)}</type></wpt>`).join('\n')}\n</gpx>`;
@@ -1284,7 +1318,7 @@ function go(o){fit(o);showArea(o)}
 /* ---------- Search ---------- */
 /* Addresses come from Esri's public address finder, asked only when the text looks like one. */
 const GEO='https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/',BOX='-84.9,37.1,-71.8,45.1';
-async function geo(path,p){const u=GEO+path+'?'+new URLSearchParams({f:'json',countryCode:'USA',searchExtent:BOX,...p});let d;
+async function geo(path,p){if(off())throw Error('No signal');const u=GEO+path+'?'+new URLSearchParams({f:'json',countryCode:'USA',searchExtent:BOX,...p});let d;
   try{const r=await fetch(u);d=await r.json()}catch{d=await jsonp(u)}
   if(d.error)throw Error(d.error.message);return d}
 let findT,findN=0;
@@ -1317,7 +1351,7 @@ const words=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').split(/\s+
 async function address(text,key){
   pickDone();if(!sheet.hidden)close();const n=++findN;follow=false;$('gps').classList.remove('on');say('Looking that up');
   let c;try{const d=await geo('findAddressCandidates',{SingleLine:text,...(key?{magicKey:key}:{}),outFields:'Match_addr,Addr_type,Region',maxLocations:'6'});
-    c=(d.candidates||[]).filter(x=>x.score>=80)}catch{if(n===findN)flash("Couldn't reach the address finder. Try again.");return}
+    c=(d.candidates||[]).filter(x=>x.score>=80)}catch{if(n===findN)flash(off()?'Searching for towns and addresses needs signal.':"Couldn't reach the address finder. Try again.");return}
   if(n!==findN)return;
   const ok=c.find(x=>Object.values(ST).includes(x.attributes.Region));
   if(!ok){flash(c.length?'That place is outside Ohio, Pennsylvania, West Virginia and New York.':'No match. Try adding the state, like Salem OH.');return}
@@ -1381,11 +1415,13 @@ function drawBirds(){
   paint()}
 
 /* Mapped pheasant fields, drawn once you zoom in */
+function askFields(b,tol){const U='WILDLIFE_CREATOR.LandUnits_Uplands.',M='WILDLIFE_CREATOR.tblLand_Management.';
+  return Promise.all([b.getWest()<-74.6&&b.getEast()>-80.6&&b.getSouth()<42.4&&b.getNorth()>39.6?query(FIELDPA,{where:'1=1',outFields:'property_name,sgl,area_ac',maxAllowableOffset:tol,...env(b)},true).then(f=>f.map(x=>({st:'PA',n:x.attributes.property_name,sgl:x.attributes.sgl,ac:x.attributes.area_ac,g:x.geometry?.rings})),()=>null):[],
+    b.getWest()<-80.5&&b.getNorth()>38.3&&b.getSouth()<42?query(FIELDOH,{where:'1=1',outFields:[U+'Acres',M+'PLANNED'].join(','),maxAllowableOffset:tol,...env(b)},true).then(f=>f.map(x=>({st:'OH',ac:x.attributes[U+'Acres'],permit:/wapx05/.test(x.attributes[M+'PLANNED']||''),g:x.geometry?.rings})),()=>null):[]]);}
 async function fields(){
   if(!on.field||map.getZoom()<FIELD_ZOOM)return;const v=map.getBounds();if(fieldB?.contains(v))return;
-  const b=v.pad(.4),n=++fieldReq,off=String(map.getZoom()>13?.00001:.00005),U='WILDLIFE_CREATOR.LandUnits_Uplands.',M='WILDLIFE_CREATOR.tblLand_Management.';
-  const R=await Promise.all([b.getWest()<-74.6&&b.getEast()>-80.6&&b.getSouth()<42.4&&b.getNorth()>39.6?query(FIELDPA,{where:'1=1',outFields:'property_name,sgl,area_ac',maxAllowableOffset:off,...env(b)},true).then(f=>f.map(x=>({st:'PA',n:x.attributes.property_name,sgl:x.attributes.sgl,ac:x.attributes.area_ac,g:x.geometry?.rings})),()=>null):[],
-    b.getWest()<-80.5&&b.getNorth()>38.3&&b.getSouth()<42?query(FIELDOH,{where:'1=1',outFields:[U+'Acres',M+'PLANNED'].join(','),maxAllowableOffset:off,...env(b)},true).then(f=>f.map(x=>({st:'OH',ac:x.attributes[U+'Acres'],permit:/wapx05/.test(x.attributes[M+'PLANNED']||''),g:x.geometry?.rings})),()=>null):[]]);
+  const b=v.pad(.4),n=++fieldReq,off_=String(map.getZoom()>13?.00001:.00005);
+  let R=off()?[]:await askFields(b,off_);if(!R.some(Boolean))R=[(await packData(b)).flatMap(d=>d.fields),...(off()?[]:[null])];
   if(n!==fieldReq)return;if(R.every(x=>x===null))return;
   fieldB=R.includes(null)?null:b;fieldLayer.clearLayers();
   for(const f of R.filter(Boolean).flat()){if(!f.g)continue;const c=f.permit?'#d0127a':'#f5b800';
@@ -1443,6 +1479,116 @@ P.birds=()=>{
   body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const s=all[b.dataset.i][1];if(!on.bird){on.bird=true;store.set('layers',on)}showBird(s);seeFields(s)});
   if($('bRetry'))$('bRetry').onclick=()=>{paState='loading';show('birds');birds(true)}};
 
+/* ---------- Offline maps: saving and the panel ---------- */
+let PACKS=[],job=null;const packMem=new Map(),packLayer=L.layerGroup();
+const TILE_KB=22,TILE_CAP=3500,CELL=[.02,.015],LOT_CELLS=60;
+const DL='<path d="M12 4v11M7.500 11 12 15.500 16.500 11M5 20h14"/>',mb=b=>b<1e6?'under 1 MB':num(b/1e6)+' MB';
+const bnds=a=>L.latLngBounds([a[1],a[0]],[a[3],a[2]]),arr=b=>[b.getWest(),b.getSouth(),b.getEast(),b.getNorth()].map(n=>+n.toFixed(5));
+const tx=(l,z)=>Math.floor((l+180)/360*2**z),ty=(l,z)=>{const r=l*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z)};
+function tileSet(m,z1,cap=1e9){const S=new Set();
+  for(let z=8;z<=z1;z++)for(const b of z<13?[m.b]:m.boxes)for(let x=tx(b[0],z);x<=tx(b[2],z);x++)for(let y=ty(b[3],z);y<=ty(b[1],z);y++){S.add(z+'/'+x+'/'+y);if(S.size>cap)return S}
+  return S}
+const keysOf=m=>[...tileSet(m,m.z)].flatMap(k=>[...m.kinds].map(c=>c+'/'+k));
+const packData=async b=>(await Promise.all(PACKS.filter(m=>m.done&&bnds(m.b).intersects(b)).map(async m=>{if(!packMem.has(m.id))packMem.set(m.id,await mdb.get('data',m.id).catch(()=>null));return packMem.get(m.id)}))).filter(Boolean);
+const cellsOf=b=>Math.ceil((b[2]-b[0])/CELL[0])*Math.ceil((b[3]-b[1])/CELL[1]);
+
+/* Full-detail edges from saved maps. Parts of an area outside every saved map keep their normal outline. */
+async function savedDetail(b){
+  const D=await packData(b);if(!D.length)return;const P2=PACKS.filter(m=>m.done).map(m=>bnds(m.b));
+  for(const s of SRC){if(!on[s.id]||!s.by)continue;const F=D.flatMap(d=>d.land[s.id]||[]);if(!F.length)continue;
+    const g=L.layerGroup(),got=new Set(),seen=new Set(),put=(o,r)=>L.polygon(toLL([...r,...holes(s,o.k)]),style(s)).on('click',e=>tapArea(e,o)).addTo(g);
+    for(const x of F){if(s.keep&&!s.keep(x.attributes)||!x.geometry?.rings)continue;const o=s.by.get(String(s.key(x.attributes))),r=s.trim?s.trim(x.geometry.rings):x.geometry.rings,id=o&&o.k+r[0]?.[0]+r.length;if(!o||!r.length||seen.has(id))continue;seen.add(id);got.add(o);put(o,r)}
+    for(const o of s.by.values()){if(!o.bounds.intersects(b))continue;if(!got.has(o)){L.polygon(toLL(o.rings),style(s)).on('click',e=>tapArea(e,o)).addTo(g);continue}
+      const outs=[],R=o.rings.map(r=>[r,L.latLngBounds(toLL([r]).flat())]),cw=r=>r.reduce((a,p,i)=>i?a+(p[0]-r[i-1][0])*(p[1]+r[i-1][1]):0,0)>0;
+      for(const[r,q]of R)if(cw(r)&&!P2.some(p=>p.intersects(q)))outs.push(r);
+      if(outs.length)L.polygon(toLL([...outs,...R.map(x=>x[0]).filter(r=>!cw(r)&&outs.some(u=>inside(L.latLng(r[0][1],r[0][0]),[u])))]),style(s)).on('click',e=>tapArea(e,o)).addTo(g)}
+    s.det?.remove();s.det=g;s.detB=b}
+  paint()}
+
+async function savePack(m){
+  if(job)return flash('One map is already saving');if(off())return flash(forced?'Turn off "Use saved maps only" first':'You need signal to save a map');
+  const J=job={m,n:0,total:1,step:'Getting ready',stop:false};let lock,bad=0,row=0;const old=PACKS.find(p=>p.id===m.id);
+  m.done=false;m.t=Date.now();m.miss=[];PACKS=PACKS.filter(p=>p.id!==m.id).concat(m);show('offline');
+  try{navigator.storage?.persist?.();window.HuntApp?.keepAwake?.(true);lock=await navigator.wakeLock?.request('screen').catch(()=>null)}catch{}
+  try{await mdb.put('packs',m.id,m);
+    const keys=keysOf(m),b=bnds(m.b),url={t:BASE.topo[1],s:USGS+'USGSImageryTopo/MapServer/tile/{z}/{y}/{x}'};J.total=keys.length;J.step='Saving the map';let i=0,bytes=0;
+    const one=async k=>{let t=await mdb.get('tiles',k);if(t&&!m.fresh){bytes+=t.byteLength;return}
+      const[c,z,x,y]=k.split('/'),u=url[c].replace('{z}',z).replace('{y}',y).replace('{x}',x);
+      for(let a=0;a<3;a++){if(J.stop)return;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);let r;
+        try{r=await fetch(u,{signal:ac.signal});if(r.status===404){row=0;return}if(!r.ok)throw Error(r.status);t=await r.arrayBuffer()}catch{clearTimeout(to);await new Promise(q=>setTimeout(q,700*(a+1)));continue}
+        clearTimeout(to);await mdb.put('tiles',k,t);bytes+=t.byteLength;row=0;return}
+      bad++;if(++row>12)throw Error('signal')};
+    await Promise.all(Array.from({length:6},async()=>{while(i<keys.length&&!J.stop){await one(keys[i++]);J.n++;jobBar()}}));
+    if(J.stop)throw Error('stop');if(bad>keys.length*.02)throw Error('signal');if(bad)m.miss.push(bad+(bad===1?' map tile':' map tiles'));
+    J.step='Saving land boundaries';jobBar();const d={land:{},fields:[],park:[],lots:[]},twice=async f=>{try{return await f()}catch{await new Promise(q=>setTimeout(q,2000));return f()}};
+    for(const s of SRC){if(J.stop)throw Error('stop');if(!s.url||!s.by||![...s.by.values()].some(o=>o.bounds.intersects(b)))continue;
+      try{d.land[s.id]=(await twice(()=>query(s.url,{where:s.where,outFields:s.fields,maxAllowableOffset:'0.00001',...env(b)},true))).map(x=>({attributes:x.attributes,geometry:x.geometry&&{rings:x.geometry.rings}}))}catch{m.miss.push('sharp edges for '+s.label)}}
+    J.step='Saving pheasant fields';jobBar();const F=await askFields(b,'0.00002');d.fields=F.filter(Boolean).flat();if(F.includes(null))m.miss.push('some pheasant fields');
+    if(m.b[0]<-80.5&&m.b[3]>38.4)try{d.park=(await query(PARK,{where:'1=1',outFields:'WORK_UNIT,SPACES',...env(b)},true)).filter(x=>x.geometry).map(x=>({attributes:x.attributes,geometry:x.geometry}))}catch{m.miss.push('parking lots')}
+    if(m.lots){J.step='Saving property lines';const C=[],seen=new Set();for(let x=m.b[0];x<m.b[2];x+=CELL[0])for(let y=m.b[1];y<m.b[3];y+=CELL[1])C.push([x,y,Math.min(x+CELL[0],m.b[2]),Math.min(y+CELL[1],m.b[3])]);
+      J.n=0;J.total=C.length;jobBar();let q=0,miss=0;
+      const cell=async(c,deep)=>{const cb=bnds(c),R=await Promise.all(lotServers(cb).map(async s=>await askLots(s,cb)??askLots(s,cb)));if(R.includes(null))miss++;
+        if(deep<2&&R.some(r=>r&&r.raw>=1000&&r.raw%1000===0)){const X=(c[0]+c[2])/2,Y=(c[1]+c[3])/2;for(const k of[[c[0],c[1],X,Y],[X,c[1],c[2],Y],[c[0],Y,X,c[3]],[X,Y,c[2],c[3]]])await cell(k,deep+1);return}
+        for(const l of R.filter(Boolean).flat()){const id=l.st+l.id+l.rings[0][0]+l.rings[0].length;if(!seen.has(id)){seen.add(id);d.lots.push(l)}}};
+      await Promise.all([0,1,2].map(async()=>{while(q<C.length&&!J.stop){await cell(C[q++],0);J.n++;jobBar()}}));if(J.stop)throw Error('stop');if(miss)m.miss.push('some property lines');m.nlots=d.lots.length}
+    const json=JSON.stringify(d).length;await mdb.put('data',m.id,d);packMem.delete(m.id);m.bytes=bytes+json;m.done=true;delete m.fresh;await mdb.put('packs',m.id,m);
+    flash(m.name+' is saved for offline')}
+  catch(e){const full=/quota/i.test(e?.name+e?.message);
+    const kept=old?.done;if(kept){/* a failed update keeps the earlier copy usable */Object.assign(m,old);delete m.fresh;await mdb.put('packs',m.id,m).catch(()=>{})}
+    flash(full?'Your phone is out of space for this map':(J.stop?'Stopped. ':'Lost signal. ')+(kept?'Your earlier copy still works.':'You can finish it later.'))}
+  job=null;lock?.release?.().catch?.(()=>{});window.HuntApp?.keepAwake?.(false);drawPacks();if(panel==='offline')show('offline')}
+let barT=0;function jobBar(){if(!job||Date.now()-barT<120&&job.n<job.total)return;barT=Date.now();const p=Math.round(job.n/job.total*100);const e=$('jobP');if(e){e.value=p;$('jobT').textContent=job.step+(job.total>1?', '+p+'%':'')}netPill()}
+async function dropPack(m){PACKS=PACKS.filter(p=>p.id!==m.id);packMem.delete(m.id);const keep=new Set(PACKS.flatMap(keysOf));
+  await mdb.del('packs',[m.id]);await mdb.del('data',[m.id]);await mdb.del('tiles',keysOf(m).filter(k=>!keep.has(k)));drawPacks();if(off())netChanged();if(panel==='offline')show('offline')}
+function drawPacks(){packLayer.clearLayers();for(const m of PACKS)if(m.done)L.rectangle(bnds(m.b),{color:'#ff5a00',weight:2,dashArray:'8 6',fill:false,interactive:false}).addTo(packLayer);packLayer[off()||panel==='offline'?'addTo':'removeFrom'](map)}
+
+/* Pick what goes into a new saved map */
+function saveForm(m){
+  panel=null;mark();picked?.remove();picked=L.rectangle(bnds(m.b),{color:'#ff5a00',weight:3,dashArray:'8 6',fill:false,interactive:false}).addTo(map);
+  m.z=SAVED_Z;while(m.z>=13&&tileSet(m,m.z,TILE_CAP).size>TILE_CAP)m.z--;
+  if(m.z<13)return open(`<div class="head"><h2>That is too big to save</h2>${X}</div><p>Zoom in on the part you will hunt, then save the map on screen.</p><div class="acts"><button class="btn go" id="oBack">Offline maps</button></div>`),$('oBack').onclick=()=>show('offline');
+  const n=tileSet(m,m.z).size,lotsOK=cellsOf(m.b)<=LOT_CELLS&&lotServers(bnds(m.b)).length>0,c={t:true,s:true,lots:lotsOK};
+  const row=(k,t,d,dis)=>`<label class="row"><span class="g"><b>${t}</b><span class="dim">${d}</span></span><input class="tog" type="checkbox" role="switch" data-c="${k}"${c[k]?' checked':''}${dis?' disabled':''}></label>`;
+  open(`<div class="head"><h2>Save for offline</h2>${X}</div><label class="lb" for="oN">Name</label><input class="txt" id="oN" maxlength="60" value="${esc(m.name)}">
+   ${row('t','Topo map','Hills, creeks, roads and names')}${row('s','Satellite photos','From USGS. A little less sharp than the online ones')}${row('lots','Property lines and owners',lotsOK?'Adds a few minutes in busy areas':'This area is too big. Save a smaller piece to get these',!lotsOK)}
+   <p>Public land, pheasant fields, stocking dates and your pins are always included.${m.z<SAVED_Z?' This area is large, so the closest zoom will look a bit soft.':''}</p>
+   <p class="dim" id="oS"></p><div class="acts"><button class="btn go" id="oGo">${ico(DL)}Save map</button></div>`);body.scrollTop=0;
+  const size=()=>{const k=(c.t?1:0)+(c.s?1:0);$('oS').textContent=k?`About ${mb(n*k*TILE_KB*1000)}. Wi-Fi is best. Keep the map open until it finishes.`:'Pick at least one map.';$('oGo').disabled=!k};size();
+  body.querySelectorAll('[data-c]').forEach(e=>e.onchange=()=>{c[e.dataset.c]=e.checked;size()});
+  $('oGo').onclick=()=>{m.name=$('oN').value.trim()||'Saved map';m.kinds=(c.t?'t':'')+(c.s?'s':'');m.lots=c.lots;savePack(m)}}
+const padB=(b,d)=>[b[0]-d*1.3,b[1]-d,b[2]+d*1.3,b[3]+d];
+const areaKey=o=>o.src.id+'|'+o.k,packOf=o=>PACKS.find(p=>p.area===areaKey(o));
+function saveArea(o){const have=packOf(o);if(have)return show('offline');
+  const outs=o.rings.filter(r=>r.length>3).map(r=>padB(arr(L.latLngBounds(toLL([r]).flat())),.006));saveForm({id:'m'+Date.now(),name:o.name,area:areaKey(o),b:padB(arr(o.bounds),.006),boxes:outs})}
+function saveView(){let b=map.getBounds();
+  if(innerWidth<860&&!sheet.hidden){const s=map.getSize(),y=Math.max(120,innerHeight-sheet.offsetHeight);b=L.latLngBounds(map.containerPointToLatLng([0,0]),map.containerPointToLatLng([s.x,Math.min(s.y,y)]))}
+  const a=arr(b),c=b.getCenter(),nx=closest(c,AREAS.filter(o=>on[o.src.id]),1)[0];saveForm({id:'m'+Date.now(),name:nx&&nx[0]<3?'Near '+nx[1].name:'Map '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'}),b:a,boxes:[a]})}
+
+P.offline=()=>{drawPacks();const tot=PACKS.reduce((a,m)=>a+(m.bytes||0),0),L2=[...PACKS].sort((a,b)=>b.t-a.t);
+  open(`<div class="head"><h2>Offline maps</h2>${X}</div>
+   ${job?`<div class="stock now"><b>${esc(job.m.name)}</b><span id="jobT">${job.step}</span><progress id="jobP" max="100" value="${Math.round(job.n/job.total*100)}"></progress><button class="btn" id="jobX">Stop</button></div>`:''}
+   <p>Save an area while you have signal. The map, your location and your pins then work with no service.</p>
+   <div class="acts"><button class="btn go" id="oV"${job?' disabled':''}>${ico(DL)}Save the map on screen</button></div>
+   <p class="dim">For one hunting area, tap it on the map, then tap Save offline.</p>
+   <label class="row"><span class="g"><b>Use saved maps only</b><span class="dim">Stops slow loading in weak signal, and saves data</span></span><input class="tog" type="checkbox" role="switch" id="oF"${forced?' checked':''}></label>
+   <h3>${PACKS.length?'Saved maps, '+mb(tot):'No saved maps yet'}</h3>
+   ${L2.filter(m=>m!==job?.m).map(m=>`<div class="pack"><button class="row" data-o="${m.id}"><span class="g"><b>${esc(m.name)}</b><span class="dim">${m.done?'Saved '+new Date(m.t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+', '+mb(m.bytes||0)+(m.lots?', with property lines':'')+(m.miss?.length?'. Missing '+esc(m.miss.join(', ')):''):'Not finished'}</span></span></button>
+     <div class="acts"><button class="btn" data-u="${m.id}"${job?' disabled':''}>${m.done?'Update':'Finish saving'}</button><button class="btn" data-x="${m.id}"${job?' disabled':''}>Delete</button></div></div>`).join('')}
+   <p class="dim">Search, wind, directions and new areas still need signal.</p>`);
+  const by=i=>PACKS.find(m=>m.id===i);if($('jobX'))$('jobX').onclick=()=>{job.stop=true;$('jobX').textContent='Stopping'};
+  $('oV').onclick=saveView;$('oF').onchange=e=>{forced=e.target.checked;store.set('offline',forced);netChanged()};
+  body.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const m=by(b.dataset.o);follow=false;close();map.fitBounds(bnds(m.b),{maxZoom:16})});
+  body.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const m=by(b.dataset.u);savePack({...m,fresh:m.done})});
+  body.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(b.dataset.sure)return dropPack(by(b.dataset.x));b.dataset.sure=1;b.textContent='Tap again to delete'})};
+
+const pill=document.createElement('button');pill.id='net';pill.hidden=true;$('top').after(pill);pill.onclick=()=>show('offline');
+function netPill(){const p=job?Math.round(job.n/job.total*100):0;pill.textContent=job?(panel==='offline'?'':'Saving map, '+p+'%'):off()?(forced?'Saved maps only':'No signal, using saved maps'):weak()?'Weak signal':'';pill.hidden=!pill.textContent}
+function netChanged(){misses=0;setBase(baseId);lotB=fieldB=parkB=null;for(const s of SRC)s.detB=null;netPill();drawPacks();
+  if(!off()){for(const s of SRC)if(s.state_==='failed')load(s,true);if(paState!=='ok')birds()}detail();parking();parcels();fields();wind()}
+addEventListener('online',()=>{if(!forced)netChanged()});addEventListener('offline',()=>{if(!forced)netChanged()});
+mdb.all('packs').then(p=>{PACKS=p;drawPacks();if(off())netChanged()}).catch(()=>{});netPill();
+if('serviceWorker'in navigator&&location.protocol==='https:'&&!window.HuntApp)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
 /* ---------- Pins ---------- */
 const KIND={stand:['<path d="M8 21 10 3M16 21 14 3M9.500 8h5M9 12.500h6M8.500 17h7"/>','Stand or blind'],park:['<path d="M9 20V4h4.500a4.500 4.500 0 0 1 0 9H9"/>','Parking'],
  sign:['<path d="M12 21v-7M12 14C8 14 5 11 5 4M12 14c4 0 7-3 7-10M5.500 8.500 9 8M18.500 8.500 15 8"/>','Deer sign'],bird:['<path d="M4 20 14 10M20 4c-8 0-12 5-12 12 7 0 12-4 12-12z"/>','Birds flushed'],
@@ -1497,7 +1643,7 @@ const dial=d=>{const t=(+d+180)%360;return`<svg viewBox="0 0 140 140" role="img"
  <g transform="rotate(${t} 70 70)"><path d="M70 70 48 15a60 60 0 0 1 44 0z" fill="var(--pin)" fill-opacity=".45"/></g><circle cx="70" cy="70" r="6" fill="var(--ink)"/>
  <g fill="var(--ink)" font-size="15" font-weight="800" text-anchor="middle"><text x="70" y="21">N</text><text x="125" y="75">E</text><text x="70" y="130">S</text><text x="15" y="75">W</text></g></svg>`};
 let W=null,wAt=null,wTry=0;
-async function wind(){const c=map.getCenter();if(W&&wAt&&wAt.p.distanceTo(c)<16000&&Date.now()-wAt.t<18e5)return;
+async function wind(){if(off()){if(W&&Date.now()-wAt.t>72e5)W=null;if(!W)$('wx').textContent='Wind';return}const c=map.getCenter();if(W&&wAt&&wAt.p.distanceTo(c)<16000&&Date.now()-wAt.t<18e5)return;
   try{const r=await fetch('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:c.lat.toFixed(2),longitude:c.lng.toFixed(2),current:'temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,surface_pressure',hourly:'temperature_2m,wind_speed_10m,wind_direction_10m,precipitation_probability',daily:'sunrise,sunset',temperature_unit:'fahrenheit',wind_speed_unit:'mph',timezone:'America/New_York',forecast_days:'2'}));
     if(!r.ok)throw 0;W=await r.json();wAt={p:c,t:Date.now()};const n=W.current;
     $('wx').innerHTML=arrow(n.wind_direction_10m)+`<span>${dn(n.wind_direction_10m)} ${Math.round(n.wind_speed_10m)}</span>`}catch{if(!W){$('wx').textContent='Wind';if(wTry++<3)setTimeout(wind,5000)}}}
