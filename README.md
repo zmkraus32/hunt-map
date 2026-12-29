@@ -1,11 +1,11 @@
 # My hunt map
 
-A personal, single-page map of public hunting land in Ohio, Pennsylvania and West Virginia.
+A personal, single-page map of public hunting land in Ohio, Pennsylvania, West Virginia and New York.
 
 Open `index.html` in a browser, or visit the GitHub Pages address. There is nothing to install or build.
 
-- Land boundaries load live from Ohio DNR, the Pennsylvania Game Commission, Pennsylvania DCNR, West Virginia DNR and the US Forest Service.
-- Raccoon Creek no-hunting zones are traced from the DCNR park map and are approximate.
+- Land boundaries load live from Ohio DNR, the Pennsylvania Game Commission, Pennsylvania DCNR, West Virginia DNR, New York DEC, New York State Parks and the US Forest Service.
+- No-hunting zones in Raccoon Creek and Hillman state parks are hand-drawn and approximate.
 - Property lines (off by default) come from public county tax records. They are not a survey.
 - Map backgrounds come from USGS and Esri. Wind comes from Open-Meteo.
 - Pins stay in your browser. They are never uploaded here.

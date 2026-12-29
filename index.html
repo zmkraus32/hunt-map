@@ -862,6 +862,8 @@ const ohName=a=>{const l=a.LANDS_NAME||'',n=title(a.ALT_NAME);return n+(/\bwildl
 const NO_HUNT=/^(Bendigo|Benjamin Rush|Big Spring|Buchanan's Birthplace|Cherry Springs|Fort Washington|Fowlers Hollow|Hills Creek|Hyner View|Kooser|Laurel Caverns|Laurel Mountain|McCalls Dam|Memorial Lake|Milton|Mont Alto|Neshaminy|Nolde Forest|Norristown Farm|Patterson|Penn Roosevelt|Poe Paddy|Point|Presque Isle|Prouty Place|Ralph Stover|Ravensburg|Samuel S\.? Lewis|Sand Bridge|Susquehanna|Susquehannock|Tyler|Upper Pine Bottom|Washington Crossing)( State| Environmental| Park| Historic|$)/;
 const PGC_OK=a=>a.CURRENT_!=='N'&&a.CURRENT_!=='P'&&!/no hunting/i.test(a.NAME||'');
 const coopName=a=>{const n=String(a.NAME||'').replace(/^\d+\s*-\s*/,'').replace(/\s+/g,' ').trim();return !n||/^hunting area/i.test(n)?'Cooperative Area '+(a.SGL-2000)+(n?', '+n:''):n};
+const nyName=n=>title(n).replace(/\bF?wma\b/i,'Wildlife Management Area').replace(/\bMua\b/,'Multiple Use Area').replace(/ (Of|And|The|At)\b/g,m=>m.toLowerCase());
+const LI='Long Island has its own season dates, and many areas need a DEC access permit. Check before you go.';
 const SRC=[
  {id:'ohopen',state:'OH',label:'Ohio wildlife areas',color:'#c2410c',url:OHIO,where:"hunt_status='OPEN'",fields:'*',
   key:a=>a.LANDS_NAME+a.ALT_NAME,name:ohName,acres:a=>a['Shape.STArea()']/43560,
@@ -884,8 +886,8 @@ const SRC=[
   note:'All Pennsylvania state forests are open to hunting in season, apart from safety zones around buildings and picnic areas.'},
  {id:'pastate',state:'PA',label:'Pennsylvania state parks',color:'#a0338a',url:'https://maps.dcnr.pa.gov/agsprod/rest/services/Parks/State_Parks/MapServer/9/query',where:'1=1',fields:'PARK_NAME,GIS_ACRE',
   keep:a=>a.PARK_NAME&&!NO_HUNT.test(a.PARK_NAME),key:a=>a.PARK_NAME,name:a=>a.PARK_NAME,acres:a=>a.GIS_ACRE,
-  flagOf:n=>ZONES[n]?'Red areas inside the park are closed to hunting. The orange area, the Wildflower Reserve, is late archery and flintlock deer season only. The acres are the whole park.':/^(Delaware Canal|Ridley Creek)/.test(n)?'Archery only. Only part of this park is open to hunting.':'Only part of this park is open to hunting. The outline and acres are the whole park, so check the park\'s hunting map before you go.',
-  linkOf:n=>ZONES[n]?['Official park map',ZMAP]:['Park hunting rules and map','https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/'+n.toLowerCase().replace(/[.']/g,'').replace(/\s+/g,'-')+'/hunting'],
+  flagOf:n=>ZONES[n]?ZONES[n].flag:/^(Delaware Canal|Ridley Creek)/.test(n)?'Archery only. Only part of this park is open to hunting.':'Only part of this park is open to hunting. The outline and acres are the whole park, so check the park\'s hunting map before you go.',
+  linkOf:n=>ZONES[n]?['Official park map',ZONES[n].map]:['Park hunting rules and map','https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/'+n.toLowerCase().replace(/[.']/g,'').replace(/\s+/g,'-')+'/hunting'],
   note:'Open during established seasons under state park and Game Commission rules.'},
  {id:'ohmetro',state:'OH',label:'Ohio metro park hunting areas',color:'#d81b60',approx:true,key:a=>a.n,name:a=>a.n,acres:a=>a.ac,
   static:[{attributes:{n:'Battelle Darby Creek Metro Park',ac:1304},geometry:{rings:[[[-83.22105,39.87287],[-83.21844,39.87276],[-83.21655,39.87057],[-83.21552,39.86789],[-83.20599,39.87184],[-83.20328,39.86837],[-83.2004,39.86472],[-83.19776,39.86107],[-83.19786,39.85375],[-83.19627,39.85345],[-83.1962,39.85101],[-83.19801,39.8507],[-83.19754,39.84814],[-83.19279,39.84816],[-83.19162,39.84859],[-83.19277,39.84736],[-83.19349,39.84522],[-83.19664,39.84448],[-83.19675,39.84295],[-83.20236,39.84293],[-83.20247,39.84122],[-83.21102,39.84148],[-83.2112,39.8474],[-83.21397,39.84739],[-83.21388,39.84452],[-83.21578,39.84451],[-83.21595,39.85019],[-83.21801,39.85049],[-83.21977,39.85109],[-83.21943,39.85823],[-83.21892,39.86251],[-83.21873,39.86922],[-83.22114,39.87055],[-83.22181,39.87165],[-83.22105,39.87287]]]}}],
@@ -897,14 +899,27 @@ const SRC=[
  {id:'wvsf',state:'WV',label:'West Virginia state forests',color:'#4a3fb0',where:"AreaType='SF' AND (NoHunting IS NULL OR NoHunting<>1)",url:'https://services.wvgis.wvu.edu/arcgis/rest/services/Applications/dnrRec_hunting/MapServer/10/query',fields:'Name,AreaType,Acres,NoHunting,MapURL',keep:a=>a.NoHunting!==1,key:a=>a.Name,name:a=>a.Name,acres:a=>a.Acres,urlOf:a=>a.MapURL,
   flagOf:n=>/^Kanawha/.test(n)?'Hunting is allowed only in specified areas. No-hunting zones surround the recreation facilities.':'',
   note:'West Virginia state forests are open to hunting in season. Stay clear of campgrounds, cabins and other posted areas.'},
- {id:'nf',state:'both',label:'National forests',color:'#806000',url:'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_BasicOwnership_01/MapServer/0/query',where:"FORESTNAME IN ('Wayne National Forest','Allegheny National Forest','Monongahela National Forest') AND OWNERCLASSIFICATION='USDA FOREST SERVICE'",fields:'FORESTNAME',
-  key:a=>a.FORESTNAME||a.forestname,name:a=>a.FORESTNAME||a.forestname,ck:'nf2',stateOf:a=>({W:'OH',A:'PA',M:'WV'})[(a.FORESTNAME||a.forestname)[0]],
+ {id:'nywma',state:'NY',label:'New York wildlife areas',color:'#3d7a12',where:"PUBLICUSE='Y' AND REGION<>2 AND CATEGORY='WILDLIFE MANAGEMENT' AND FACILITY NOT LIKE 'MOTOR ISLAND%'",url:'https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/Lands_DEC/FeatureServer/0/query',fields:'FACILITY,UNIT,CATEGORY,REGION,ACRES,URL',key:a=>(a.FACILITY||'').trim()||a.UNIT,name:a=>nyName((a.FACILITY||'').trim()||a.UNIT),acres:a=>a.ACRES,urlOf:a=>(a.URL||'').replace(/^http:/,'https:'),urlName:'Official area page',
+  flagOf:(n,a)=>a.REGION===1?LI:'',
+  note:'Wildlife management areas allow hunting except where signs restrict it. Some have refuges, waterfowl permits or their own rules, so check the area page.'},
+ {id:'nysf',state:'NY',label:'New York state forests',color:'#4a3fb0',where:"PUBLICUSE='Y' AND REGION<>2 AND CATEGORY IN ('STATE FOREST','MULTIPLE USE AREA','UNIQUE AREA') AND FACILITY NOT LIKE 'REINSTEIN%' AND FACILITY NOT LIKE '%HAWK WATCH%' AND FACILITY NOT LIKE 'OLD WESTBURY%'",url:'https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/Lands_DEC/FeatureServer/0/query',fields:'FACILITY,UNIT,CATEGORY,REGION,ACRES,URL',key:a=>(a.FACILITY||'').trim()||a.UNIT,name:a=>nyName((a.FACILITY||'').trim()||a.UNIT),acres:a=>a.ACRES,urlOf:a=>(a.URL||'').replace(/^http:/,'https:'),urlName:'Official area page',
+  flagOf:(n,a)=>a.REGION===1?LI:a.CATEGORY==='UNIQUE AREA'?'Unique areas can limit or close hunting. Check the area page before you go.':'',
+  note:'New York state forests are open to public hunting in season, except developed recreation areas.'},
+ {id:'nyfp',state:'NY',label:'Adirondack and Catskill preserve',color:'#0a7f96',where:"PUBLICUSE='Y' AND REGION<>2 AND CATEGORY IN ('FOREST PRESERVE','FOR PRES DET PAR') AND (CLASS IS NULL OR CLASS NOT IN ('INTENSIVE USE','ADMINISTRATIVE','HISTORIC','FPLUW'))",url:'https://services6.arcgis.com/DZHaqZm9cxOD4CWM/ArcGIS/rest/services/Lands_DEC/FeatureServer/0/query',fields:'FACILITY,UNIT,CATEGORY,REGION,ACRES,URL',key:a=>(a.FACILITY||'').trim()||a.UNIT,name:a=>nyName((a.FACILITY||'').trim()||a.UNIT),acres:a=>a.ACRES,urlOf:a=>(a.URL||'').replace(/^http:/,'https:'),urlName:'Official area page',
+  note:'State Forest Preserve land, open to hunting in season. Campgrounds, ski centers and other developed sites are left out of this layer.'},
+ {id:'nypark',state:'NY',label:'New York state park hunting areas',color:'#a0338a',url:'https://services.arcgis.com/1xFZPtKn1wKC6POA/ArcGIS/rest/services/NY_State_Parks_Hunting_Areas_2_view/FeatureServer/1/query',where:'Hunting=1',fields:'Facility,Website,Hunt_Descrip',
+  keep:a=>!/restricted area/i.test(a.Hunt_Descrip||''),key:a=>a.Facility,name:a=>a.Facility,urlOf:a=>a.Website,urlName:'Park page',
+  flagOf:()=>'Many parks need a park hunting permit and limit species, weapons and dates. Contact the park office first.',
+  note:'Only the parts of the park that New York State Parks maps as hunting areas are shown. Red spots are safety zones closed to hunting.'},
+ {id:'nf',state:'both',label:'National forests',color:'#806000',url:'https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_BasicOwnership_01/MapServer/0/query',where:"FORESTNAME IN ('Wayne National Forest','Allegheny National Forest','Monongahela National Forest','Green Mountain and Finger Lakes National Forests') AND OWNERCLASSIFICATION='USDA FOREST SERVICE'",fields:'FORESTNAME',
+  key:a=>a.FORESTNAME||a.forestname,name:a=>(a.FORESTNAME||a.forestname).replace(/^Green.*/,'Finger Lakes National Forest'),ck:'nf3',keepG:g=>!(g[0][0][0]>-75&&g[0][0][1]>42.6),stateOf:a=>({W:'OH',A:'PA',M:'WV',G:'NY'})[(a.FORESTNAME||a.forestname)[0]],
   note:'Only parcels the Forest Service owns are shaded. Private land is mixed in, so watch boundary signs closely.'}
 ];
 /* Raccoon Creek: areas closed to hunting, traced from DCNR's park map. n = closed, late = late archery and flintlock only. */
-const ZONES={'Raccoon Creek State Park':{"no":[[[-80.45721,40.51505],[-80.4546,40.51365],[-80.45321,40.51163],[-80.45426,40.51062],[-80.45398,40.50961],[-80.4516,40.50759],[-80.4515,40.50479],[-80.45378,40.50411],[-80.45815,40.50347],[-80.46047,40.50337],[-80.46285,40.5052],[-80.46302,40.50689],[-80.46394,40.50778],[-80.46291,40.51014],[-80.46252,40.51194],[-80.46041,40.51408],[-80.45721,40.51505]],[[-80.45132,40.51074],[-80.44966,40.5113],[-80.44675,40.51147],[-80.44407,40.51125],[-80.44166,40.51009],[-80.43978,40.50875],[-80.44022,40.5074],[-80.4427,40.50638],[-80.44445,40.50615],[-80.44707,40.50682],[-80.44852,40.50749],[-80.45055,40.50775],[-80.45177,40.50894],[-80.45132,40.51074]],[[-80.44226,40.52367],[-80.43959,40.5226],[-80.43808,40.52153],[-80.43774,40.52],[-80.43519,40.51785],[-80.43426,40.51786],[-80.43193,40.51724],[-80.43112,40.51607],[-80.43107,40.51356],[-80.43429,40.51238],[-80.43592,40.51202],[-80.43777,40.51479],[-80.43834,40.51605],[-80.44055,40.51604],[-80.44405,40.51532],[-80.44427,40.51675],[-80.44543,40.51801],[-80.44531,40.51944],[-80.44472,40.5207],[-80.44262,40.52196],[-80.44226,40.52367]],[[-80.46502,40.53348],[-80.46385,40.53385],[-80.46164,40.53376],[-80.46141,40.53296],[-80.45909,40.53188],[-80.45945,40.53081],[-80.46026,40.53018],[-80.46051,40.52883],[-80.46236,40.52981],[-80.46422,40.53052],[-80.46433,40.53178],[-80.46502,40.53348]],[[-80.42747,40.50342],[-80.42572,40.50315],[-80.42561,40.50244],[-80.42644,40.501],[-80.42794,40.50207],[-80.42747,40.50342]],[[-80.42058,40.50739],[-80.41854,40.50713],[-80.41744,40.50612],[-80.41739,40.50466],[-80.41827,40.50342],[-80.42017,40.50297],[-80.42133,40.50341],[-80.42147,40.50454],[-80.42286,40.50453],[-80.42262,40.50599],[-80.42058,40.50739]],[[-80.41318,40.50355],[-80.41128,40.50382],[-80.41012,40.50322],[-80.4078,40.50211],[-80.40717,40.50087],[-80.4073,40.49908],[-80.40864,40.49728],[-80.41133,40.49514],[-80.41366,40.49491],[-80.41497,40.49535],[-80.41518,40.49434],[-80.41789,40.49433],[-80.41948,40.49534],[-80.4237,40.49526],[-80.42442,40.49656],[-80.42413,40.4975],[-80.42063,40.49765],[-80.41918,40.49707],[-80.41714,40.49842],[-80.41567,40.49955],[-80.4145,40.5013],[-80.41391,40.50265],[-80.41318,40.50355]],[[-80.40111,40.50212],[-80.39804,40.50415],[-80.39178,40.50444],[-80.3915,40.50357],[-80.39441,40.50333],[-80.39543,40.50259],[-80.39602,40.50124],[-80.39524,40.49967],[-80.39458,40.49799],[-80.39663,40.49704],[-80.39939,40.49629],[-80.40018,40.49663],[-80.39962,40.49843],[-80.40068,40.50078],[-80.40111,40.50212]],[[-80.36567,40.50844],[-80.36352,40.50899],[-80.36022,40.50846],[-80.36016,40.50726],[-80.36237,40.50657],[-80.36303,40.50675],[-80.36373,40.50576],[-80.3647,40.50647],[-80.36567,40.50844]]],"late":[[[-80.36601,40.51015],[-80.36433,40.51078],[-80.36235,40.51038],[-80.3535,40.51112],[-80.35262,40.51022],[-80.35434,40.50677],[-80.35523,40.50515],[-80.35401,40.50327],[-80.3536,40.50255],[-80.35729,40.49926],[-80.35892,40.49997],[-80.36316,40.49947],[-80.36391,40.50189],[-80.36459,40.50584],[-80.36586,40.50817],[-80.36601,40.51015]]]}};
-const ZMAP='https://elibrary.dcnr.pa.gov/GetDocument?docId=1737302&DocName=RACR_ParkMap.pdf';
-const holes=(s,k)=>{const z=s.id==='pastate'&&ZONES[k];return z?[...z.no.slice(0,-1),...z.late]:[]};
+const ZONES={'Raccoon Creek State Park':{"no":[[[-80.45721,40.51505],[-80.4546,40.51365],[-80.45321,40.51163],[-80.45426,40.51062],[-80.45398,40.50961],[-80.4516,40.50759],[-80.4515,40.50479],[-80.45378,40.50411],[-80.45815,40.50347],[-80.46047,40.50337],[-80.46285,40.5052],[-80.46302,40.50689],[-80.46394,40.50778],[-80.46291,40.51014],[-80.46252,40.51194],[-80.46041,40.51408],[-80.45721,40.51505]],[[-80.45132,40.51074],[-80.44966,40.5113],[-80.44675,40.51147],[-80.44407,40.51125],[-80.44166,40.51009],[-80.43978,40.50875],[-80.44022,40.5074],[-80.4427,40.50638],[-80.44445,40.50615],[-80.44707,40.50682],[-80.44852,40.50749],[-80.45055,40.50775],[-80.45177,40.50894],[-80.45132,40.51074]],[[-80.44226,40.52367],[-80.43959,40.5226],[-80.43808,40.52153],[-80.43774,40.52],[-80.43519,40.51785],[-80.43426,40.51786],[-80.43193,40.51724],[-80.43112,40.51607],[-80.43107,40.51356],[-80.43429,40.51238],[-80.43592,40.51202],[-80.43777,40.51479],[-80.43834,40.51605],[-80.44055,40.51604],[-80.44405,40.51532],[-80.44427,40.51675],[-80.44543,40.51801],[-80.44531,40.51944],[-80.44472,40.5207],[-80.44262,40.52196],[-80.44226,40.52367]],[[-80.46502,40.53348],[-80.46385,40.53385],[-80.46164,40.53376],[-80.46141,40.53296],[-80.45909,40.53188],[-80.45945,40.53081],[-80.46026,40.53018],[-80.46051,40.52883],[-80.46236,40.52981],[-80.46422,40.53052],[-80.46433,40.53178],[-80.46502,40.53348]],[[-80.42747,40.50342],[-80.42572,40.50315],[-80.42561,40.50244],[-80.42644,40.501],[-80.42794,40.50207],[-80.42747,40.50342]],[[-80.42058,40.50739],[-80.41854,40.50713],[-80.41744,40.50612],[-80.41739,40.50466],[-80.41827,40.50342],[-80.42017,40.50297],[-80.42133,40.50341],[-80.42147,40.50454],[-80.42286,40.50453],[-80.42262,40.50599],[-80.42058,40.50739]],[[-80.41318,40.50355],[-80.41128,40.50382],[-80.41012,40.50322],[-80.4078,40.50211],[-80.40717,40.50087],[-80.4073,40.49908],[-80.40864,40.49728],[-80.41133,40.49514],[-80.41366,40.49491],[-80.41497,40.49535],[-80.41518,40.49434],[-80.41789,40.49433],[-80.41948,40.49534],[-80.4237,40.49526],[-80.42442,40.49656],[-80.42413,40.4975],[-80.42063,40.49765],[-80.41918,40.49707],[-80.41714,40.49842],[-80.41567,40.49955],[-80.4145,40.5013],[-80.41391,40.50265],[-80.41318,40.50355]],[[-80.40111,40.50212],[-80.39804,40.50415],[-80.39178,40.50444],[-80.3915,40.50357],[-80.39441,40.50333],[-80.39543,40.50259],[-80.39602,40.50124],[-80.39524,40.49967],[-80.39458,40.49799],[-80.39663,40.49704],[-80.39939,40.49629],[-80.40018,40.49663],[-80.39962,40.49843],[-80.40068,40.50078],[-80.40111,40.50212]],[[-80.36567,40.50844],[-80.36352,40.50899],[-80.36022,40.50846],[-80.36016,40.50726],[-80.36237,40.50657],[-80.36303,40.50675],[-80.36373,40.50576],[-80.3647,40.50647],[-80.36567,40.50844]]],"late":[[[-80.36601,40.51015],[-80.36433,40.51078],[-80.36235,40.51038],[-80.3535,40.51112],[-80.35262,40.51022],[-80.35434,40.50677],[-80.35523,40.50515],[-80.35401,40.50327],[-80.3536,40.50255],[-80.35729,40.49926],[-80.35892,40.49997],[-80.36316,40.49947],[-80.36391,40.50189],[-80.36459,40.50584],[-80.36586,40.50817],[-80.36601,40.51015]]],"cut":8,"map":"https://elibrary.dcnr.pa.gov/GetDocument?docId=1737302&DocName=RACR_ParkMap.pdf","flag":"Red areas inside the park are closed to hunting. The orange area, the Wildflower Reserve, is late archery and flintlock deer season only. The acres are the whole park.","why":"This part of the park is closed to hunting: campgrounds, cabins, the beach and similar areas.","src":"Traced from the official park map, so edges can be off by about 200 feet."},
+ 'Hillman State Park':{"no":[[[-80.39845,40.46152],[-80.39754,40.46165],[-80.39731,40.4618],[-80.39686,40.4618],[-80.39686,40.4612],[-80.39555,40.46074],[-80.39466,40.45991],[-80.39493,40.45968],[-80.39564,40.45976],[-80.39617,40.45976],[-80.3972,40.46002],[-80.3981,40.46048],[-80.39841,40.46089],[-80.39845,40.46152]]],"late":[],"cut":1,"map":"https://elibrary.dcnr.pa.gov/GetDocument?docId=1753221&DocName=HILL_ParkMap.pdf","flag":"Nearly the whole park is open to hunting. The red area, the model airfield, is closed. Migratory game bird hunting is not allowed on Sundays.","why":"The K. Leroy Irvis model airfield is closed to hunting.","src":"Drawn from satellite photos around the runways, so the edge is approximate."}};
+const NYNO=[];
+const holes=(s,k)=>{const z=s.id==='pastate'&&ZONES[k];return z?[...z.no.slice(0,z.cut),...z.late]:[]};
 /* Property lines: county tax parcels, asked for only where you are looking. */
 const PARCELS=[
  {b:[-84.83,38.39,-80.51,42.0],url:'https://gis.ohiodnr.gov/arcgis/rest/services/OIT_Services/odnr_landbase_v2/MapServer/4/query',w:"PIN IS NOT NULL AND PIN<>' '",f:'OWNER1,OWNER2,PIN,COUNTY,ASSR_ACRES,CALC_ACRES,AUD_LINK',st:'Ohio',
@@ -917,7 +932,9 @@ const PARCELS=[
   g:a=>({o:[a.OWNER_NAME||[a.OWNER_LAST_NAME,a.OWNER_FIRST_NAME].filter(Boolean).join(' ')],id:a.PARCEL_ID,ac:+a.ACREAGE||+a.ACRES,co:a.COUNTY_NAME})},
  {b:[-80.52,39.71,-74.68,42.3],url:'https://apps.pasda.psu.edu/arcgis/rest/services/PA_Parcels/MapServer/1/query',w:"Source IN ('Erie','Fayette','Monroe','Indiana','Crawford','Venango','Mercer','Butler','Bradford','Pike','Juniata','Warren','Forest','Montour')",f:'PIN,Source',st:'Pennsylvania',
   g:a=>({o:[],id:a.PIN,co:a.Source})}];
-const ST={OH:'Ohio',PA:'Pennsylvania',WV:'West Virginia'};
+PARCELS.push({b:[-79.77,40.49,-71.85,45.02],url:'https://nysgeohub.ny.gov/arcgis/rest/services/Parcels/NYS_Tax_Parcels_Public/MapServer/1/query',w:'1=1',f:'COUNTY_NAME,PRINT_KEY,PRIMARY_OWNER,ADD_OWNER,CALC_ACRES,ACRES',st:'New York',
+  g:a=>({o:[a.PRIMARY_OWNER,a.ADD_OWNER],id:a.PRINT_KEY,ac:+a.CALC_ACRES||+a.ACRES,co:a.COUNTY_NAME})});
+const ST={OH:'Ohio',PA:'Pennsylvania',WV:'West Virginia',NY:'New York'};
 const PARK='https://gis.ohiodnr.gov/arcgis/rest/services/DOW_Services/Roads_ParkingAreas/MapServer/29/query';
 const BIRD='https://gis.ohiodnr.gov/arcgis/rest/services/DOW_Services/PheasantRelease_Viewer/MapServer/0/query';
 
@@ -928,14 +945,16 @@ function jsonp(url){return new Promise((ok,no)=>{
   const t=setTimeout(()=>{end();no(Error('timed out'))},45000);
   window[cb]=d=>{end();ok(d)};s.onerror=()=>{end();no(Error('unreachable'))};
   s.src=url+'&callback='+cb;document.head.append(s)})}
-async function query(url,p){
+async function query(url,p,all){
   const u=url+'?'+new URLSearchParams({f:'json',outSR:'4326',geometryPrecision:'6',...p});
   let d;
   try{const c=new AbortController(),t=setTimeout(()=>c.abort(),45000);
       const r=await fetch(u,{signal:c.signal});d=await r.json();clearTimeout(t)}
   catch{d=await jsonp(u)}            // some state servers refuse cross-site fetch; ArcGIS also offers a callback form
   if(d.error)throw Error(d.error.message||'server error');
-  return d.features||[]}
+  const f=d.features||[];
+  if(all&&d.exceededTransferLimit&&f.length&&+(p.resultOffset||0)<9000)f.push(...await query(url,{...p,resultOffset:String(+(p.resultOffset||0)+f.length)},true));
+  return f}
 
 const idb=(()=>{let p;const open=()=>p??=new Promise((ok,no)=>{const r=indexedDB.open('hunt',1);r.onupgradeneeded=()=>r.result.createObjectStore('src');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
   const run=(m,f)=>open().then(db=>new Promise((ok,no)=>{const r=f(db.transaction('src',m).objectStore('src'));r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
@@ -944,7 +963,7 @@ const idb=(()=>{let p;const open=()=>p??=new Promise((ok,no)=>{const r=indexedDB
 /* ---------- Map ---------- */
 const view=store.get('view',null);
 const map=L.map('map',{preferCanvas:true,zoomControl:false,maxZoom:19}).setView(view?view.c:[40.55,-80.1],view?view.z:7);
-if(!view)innerWidth<860?map.setView([40.1,-80.7],7):map.fitBounds([[37.4,-84.8],[42.3,-74.7]]);
+if(!view)innerWidth<860?map.setView([40.1,-80.7],7):map.fitBounds([[37.4,-84.8],[44.9,-73]]);
 L.control.scale({metric:false,position:'bottomleft'}).addTo(map);
 const USGS='https://basemap.nationalmap.gov/arcgis/rest/services/';
 const BASE={topo:['Topo',USGS+'USGSTopo/MapServer/tile/{z}/{y}/{x}',16,'USGS The National Map'],
@@ -961,7 +980,7 @@ function setTheme(t){theme=t;store.set('theme',t);document.documentElement.toggl
 setTheme(theme);dark.addEventListener('change',()=>setTheme(theme));
 const on=Object.assign(Object.fromEntries(SRC.map(s=>[s.id,true])),{park:true,bird:true,parcel:false},store.get('layers',{}));
 let AREAS=[],picked=null;
-const pinLayer=L.layerGroup().addTo(map),parkLayer=L.layerGroup(),zoneLayer=L.layerGroup(),lotLayer=L.layerGroup(),nameLayer=L.layerGroup(),birdLayer=L.layerGroup();
+const pinLayer=L.layerGroup().addTo(map),parkLayer=L.layerGroup(),zoneLayer=L.layerGroup(),nyzLayer=L.layerGroup(),lotLayer=L.layerGroup(),nameLayer=L.layerGroup(),birdLayer=L.layerGroup();
 const toLL=rings=>rings.map(r=>r.map(p=>[p[1],p[0]]));
 const style=s=>({color:s.color,weight:map.getZoom()>=11?3:1.4,fillColor:s.color,fillOpacity:baseId==='topo'?.34:.28,dashArray:s.approx?'7 6':null});
 
@@ -971,16 +990,17 @@ function ringArea(rings){ // signed sum: Esri outer rings run clockwise and hole
   return Math.abs(t*R*R/2)/4046.856}
 
 function build(s,feats){
-  AREAS=AREAS.filter(a=>a.src!==s);const by=new Map();
-  for(const f of feats){const a=f.attributes;if(!f.geometry?.rings||(s.keep&&!s.keep(a)))continue;
+  AREAS=AREAS.filter(a=>a.src!==s);if(s.id==='nypark')NYNO.length=0;const by=new Map();
+  for(const f of feats){const a=f.attributes;if(!f.geometry?.rings)continue;if(s.id==='nypark'&&!s.keep(a))NYNO.push(f.geometry.rings);if((s.keep&&!s.keep(a))||s.keepG?.(f.geometry.rings)===false)continue;
     const k=String(s.key(a));let o=by.get(k);
-    if(!o)by.set(k,o={k,src:s,name:s.name(a),state:s.stateOf?s.stateOf(a):s.state,acres:0,rings:[]});
+    if(!o)by.set(k,o={k,src:s,a,name:s.name(a)||'Unnamed land',state:s.stateOf?s.stateOf(a):s.state,acres:0,rings:[]});
     o.link=o.link||s.urlOf?.(a);o.rings.push(...f.geometry.rings);if(s.acres)o.acres+=+s.acres(a)||0}
   s.by=by;s.over??=L.layerGroup();s.over.clearLayers();
   for(const o of by.values()){if(!o.acres)o.acres=ringArea(o.rings);
     o.bounds=L.latLngBounds(toLL(o.rings).flat());o.rings.push(...holes(s,o.k));
     L.polygon(toLL(o.rings),style(s)).on('click',e=>tapArea(e,o)).addTo(s.over)}
-  AREAS.push(...by.values());s.state_='ok'}
+  AREAS.push(...by.values());s.state_='ok';
+  if(s.id==='nypark'){nyzLayer.clearLayers();for(const g of NYNO)L.polygon(toLL(g),{color:'#c81e1e',weight:2,fillColor:'#c81e1e',fillOpacity:.45}).on('click',e=>{if(mode)return;L.DomEvent.stopPropagation(e);showSpot('No hunting here','New York State Parks maps this as a restricted area or safety zone.',[e.latlng.lat,e.latlng.lng])}).addTo(nyzLayer)}}
 
 async function load(s,force){
   if(s.static){build(s,s.static);s.when=Date.now();paint();near();return}
@@ -988,7 +1008,7 @@ async function load(s,force){
   if(c){build(s,c.f);s.when=c.t;paint();near()}
   if(c&&!force&&Date.now()-c.t<FRESH_DAYS*864e5)return;
   if(!c)s.state_='loading';progress();
-  try{const f=(await query(s.url,{where:s.where,outFields:s.fields,maxAllowableOffset:'0.0008',geometryPrecision:'5'}))
+  try{const f=(await query(s.url,{where:s.where,outFields:s.fields,maxAllowableOffset:'0.0008',geometryPrecision:'5'},true))
         .map(x=>({attributes:x.attributes,geometry:x.geometry&&{rings:x.geometry.rings}}));
     if(!f.length)throw Error('no records came back');
     build(s,f);s.when=Date.now();idb.set(s.ck||s.id,{t:s.when,f});paint()}
@@ -1017,14 +1037,14 @@ function paint(){
     const st=style(s);s.over.eachLayer(l=>l.setStyle(st));s.det?.eachLayer(l=>l.setStyle(st))}
   on.pastate&&z>=10?zoneLayer.addTo(map):zoneLayer.remove();
   const lots=on.parcel&&z>=LOT_ZOOM;lots?lotLayer.addTo(map):lotLayer.remove();lots?nameLayer.addTo(map):nameLayer.remove();
-  zoneLayer.eachLayer(l=>l.bringToFront());if(lots)lotLayer.eachLayer(l=>{l.setStyle(lotStyle());l.bringToFront()});
+  on.nypark&&z>=10?nyzLayer.addTo(map):nyzLayer.remove();for(const y of[zoneLayer,nyzLayer])if(map.hasLayer(y))y.eachLayer(l=>l.bringToFront());if(lots)lotLayer.eachLayer(l=>{l.setStyle(lotStyle());l.bringToFront()});
   $('lots').classList.toggle('on',!!on.parcel);$('lots').setAttribute('aria-pressed',!!on.parcel);
   picked?.bringToFront?.();halo?.bringToFront();dot?.bringToFront();
   on.park&&z>=13?parkLayer.addTo(map):parkLayer.remove();
   on.bird?birdLayer.addTo(map):birdLayer.remove()}
 
-for(const[n,z]of Object.entries(ZONES))for(const[k,c,t,d]of[['late','#c96a00','Late archery and flintlock only','Hunting in the Wildflower Reserve is limited to the late archery and flintlock deer seasons.'],['no','#c81e1e','No hunting here','This part of the park is closed to hunting: campgrounds, cabins, the beach and similar areas.']])
-  for(const g of z[k])L.polygon(toLL([g]),{color:c,weight:2,fillColor:c,fillOpacity:.45}).on('click',e=>{if(mode)return;L.DomEvent.stopPropagation(e);const p=[e.latlng.lat,e.latlng.lng];showSpot(t,d+' '+n+'. Traced from the official park map, so edges can be off by about 200 feet. Follow posted signs.',p,['Official park map',ZMAP])}).addTo(zoneLayer);
+for(const[n,z]of Object.entries(ZONES))for(const[k,c,t,d]of[['late','#c96a00','Late archery and flintlock only','Hunting in the Wildflower Reserve is limited to the late archery and flintlock deer seasons.'],['no','#c81e1e','No hunting here',z.why]])
+  for(const g of z[k])L.polygon(toLL([g]),{color:c,weight:2,fillColor:c,fillOpacity:.45}).on('click',e=>{if(mode)return;L.DomEvent.stopPropagation(e);const p=[e.latlng.lat,e.latlng.lng];showSpot(t,d+' '+z.src+' Follow posted signs.',p,['Official park map',z.map])}).addTo(zoneLayer);
 
 /* ---------- Property lines ---------- */
 const LOT_ZOOM=15;
@@ -1061,7 +1081,7 @@ function names(){
 function tapLot(e,l){
   if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;
   const p=[e.latlng.lat,e.latlng.lng],pub=AREAS.filter(o=>on[o.src.id]&&o.bounds.contains(p)&&inside(e.latlng,o.rings));
-  let z='';if(on.pastate)for(const[,q]of Object.entries(ZONES))z=q.no.some(g=>inside(e.latlng,[g]))?'This spot is closed to hunting.':q.late.some(g=>inside(e.latlng,[g]))?'Late archery and flintlock deer season only here.':z;
+  let z='';for(const[,q]of Object.entries(ZONES))z=q.no.some(g=>inside(e.latlng,[g]))||(on.nypark&&NYNO.some(g=>inside(e.latlng,g)))?'This spot is closed to hunting.':q.late.some(g=>inside(e.latlng,[g]))?'Late archery and flintlock deer season only here.':z;
   panel=null;mark();picked?.remove();picked=L.polygon(toLL(l.rings),{color:'#ff5a00',weight:4,fill:false,interactive:false}).addTo(map);
   const where=[l.co?title(l.co).replace(/ County$/i,'')+' County':'',l.st].filter(Boolean).join(', ');
   open(`<div class="head"><h2>${esc(owner(l)||'Owner not listed')}</h2>${X}</div>
@@ -1084,7 +1104,7 @@ async function detail(){
     const n=s.req=(s.req||0)+1;
     try{const f=await query(s.url,{where:s.where,outFields:s.fields,maxAllowableOffset:'0.00001',...env(b)});
       if(n!==s.req)return;
-      const g=L.layerGroup();for(const x of f){if(s.keep&&!s.keep(x.attributes))continue;const o=s.by.get(String(s.key(x.attributes)));if(o&&x.geometry?.rings)L.polygon(toLL([...x.geometry.rings,...holes(s,o.k)]),style(s)).on('click',e=>tapArea(e,o)).addTo(g)}
+      const g=L.layerGroup();for(const x of f){if((s.keep&&!s.keep(x.attributes))||(x.geometry?.rings&&s.keepG?.(x.geometry.rings)===false))continue;const o=s.by.get(String(s.key(x.attributes)));if(o&&x.geometry?.rings)L.polygon(toLL([...x.geometry.rings,...holes(s,o.k)]),style(s)).on('click',e=>tapArea(e,o)).addTo(g)}
       s.det?.remove();s.det=g;s.detB=b;paint()}catch{}}))}
 let parkB=null;
 async function parking(){
@@ -1151,9 +1171,14 @@ function miles(p,o){ // straight line to the closest edge
   return Math.sqrt(m)}
 
 /* Strip of the closest land, always one thumb-swipe away */
+function closest(p,list,n){
+  const kx=69.172*Math.cos(p.lat*Math.PI/180),low=b=>Math.hypot(Math.max(b.getWest()-p.lng,0,p.lng-b.getEast())*kx,Math.max(b.getSouth()-p.lat,0,p.lat-b.getNorth())*69.05);
+  const q=list.map(o=>[low(o.bounds),o]).sort((a,b)=>a[0]-b[0]),out=[];
+  for(const[d,o]of q){if(out.length>=n&&d>out[n-1][0])break;out.push([miles(p,o),o]);out.sort((a,b)=>a[0]-b[0])}
+  return out.slice(0,n)}
 function near(){
   const el=$('near');if(!sheet.hidden&&innerWidth<860)return;
-  const p=me||map.getCenter(),l=AREAS.filter(o=>on[o.src.id]).map(o=>[miles(p,o),o]).sort((a,b)=>a[0]-b[0]).slice(0,8);
+  const p=me||map.getCenter(),l=closest(p,AREAS.filter(o=>on[o.src.id]),8);
   el.innerHTML=(me?'':`<button class="me">${ico('<circle cx="12" cy="12" r="6"/><path d="M12 2.500V6M12 18v3.500M2.500 12H6M18 12h3.500"/>')}<span><b>Find land near me</b></span></button>`)
    +l.map(([d,o],i)=>`<button data-i="${i}">${shape(o)}<span><b>${esc(o.name)}</b><span class="dim">${num(o.acres)} acres<br>${d<.05?(me?'You are here':'At map center'):far(d)+(me?' away':' from center')}</span></span></button>`).join('');
   el.scrollLeft=0;
@@ -1163,7 +1188,7 @@ function near(){
 function tapArea(e,o){if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;showArea(o,[e.latlng.lat,e.latlng.lng])}
 function showArea(o,p){
   panel=null;mark();picked?.remove();picked=L.polygon(toLL(o.rings),{color:baseId==='topo'&&!night()?'#10261c':'#fff',weight:4,fill:false,interactive:false}).addTo(map);
-  const s=o.src,flag=s.flag||s.flagOf?.(o.name),link=s.linkOf?.(o.name)||(/^https:/.test(o.link||'')&&['Official area map',o.link])||['Look up rules','https://www.google.com/search?q='+encodeURIComponent(o.name+' '+ST[o.state]+' hunting map rules')],home=store.get('home',null),from=me?[me,'from you']:home?[L.latLng(home),'from home']:null;
+  const s=o.src,flag=s.flag||s.flagOf?.(o.name,o.a),link=s.linkOf?.(o.name)||(/^https:/.test(o.link||'')&&[s.urlName||'Official area map',o.link])||['Look up rules','https://www.google.com/search?q='+encodeURIComponent(o.name+' '+ST[o.state]+' hunting map rules')],home=store.get('home',null),from=me?[me,'from you']:home?[L.latLng(home),'from home']:null;
   sheet.style.setProperty('--c',s.color);const mi=from&&miles(from[0],o);
   open(`<div class="board" style="--c:${s.color}">${shape(o)}<div><h2>${esc(o.name)}</h2><p>${esc(s.label)}</p></div>${X}</div>
    <div class="facts"><div><b>${num(o.acres)}</b><span class="dim">acres</span></div>${from?`<div><b>${mi<.05?'Inside':far(mi)}</b><span class="dim">${mi<.05?(me?'you are on this land':'home is on this land'):from[1]}</span></div>`:''}</div>
@@ -1189,7 +1214,7 @@ const P={
   const all=AREAS.filter(o=>on[o.src.id]&&(F.st==='both'||o.state===F.st)&&o.acres>=F.ac).map(o=>[miles(p,o),o]).sort((a,b)=>a[0]-b[0]);
   open(`<div class="head"><h2>Closest public land</h2>${X}</div>
    ${seg('from',[['map','Map center'],['me','Me',!me],['home','Home',!home]],F.from)}
-   ${seg('st',[['both','All states'],['OH','Ohio'],['PA','Penn.'],['WV','W. Va.']],F.st)}
+   ${seg('st',[['both','All'],['OH','Ohio'],['PA','Penn.'],['WV','W. Va.'],['NY','N.Y.']],F.st)}
    ${seg('ac',[[0,'Any size'],[500,'500+'],[2000,'2,000+'],[10000,'10,000+ ac']],F.ac)}
    <p class="dim">${all.length?num(all.length)+' areas. Miles are straight line to the nearest edge.':SRC.some(s=>s.state_==='loading')?'Loading boundaries.':'Nothing matches. Pick a smaller size or turn on more layers.'}</p>
    ${all.slice(0,60).map(([d,o],i)=>listRow(o,i,far(d))).join('')}
@@ -1238,7 +1263,9 @@ const P={
    ${a('https://www.pa.gov/agencies/dcnr/recreation/what-to-do/hunting','Hunting in state forests and state parks')}
    <h3>West Virginia</h3>${a('https://wvdnr.gov/','Seasons, licenses and regulations')}
    ${a('https://wvdnr.gov/lands-waters/wildlife-management-areas/rules-and-regulations/','Wildlife management area rules')}
-   <h3>Property lines</h3><p>Lots come from county tax records. They are close, not exact, and they are not a survey. Owner names are missing in Summit and Meigs counties, Ohio, in parts of Lucas and Warren, and in several Pennsylvania counties, including Butler and Mercer. Some Pennsylvania counties have no lines at all.</p>`)}
+   <h3>New York</h3>${a('https://dec.ny.gov/things-to-do/hunting/places','Public hunting land and permits')}
+   ${a('https://parks.ny.gov/activities/hunting','Hunting in state parks')}
+   <h3>Property lines</h3><p>Lots come from county tax records. They are close, not exact, and they are not a survey. Owner names are missing in Summit and Meigs counties, Ohio, in parts of Lucas and Warren, and in several Pennsylvania counties, including Butler and Mercer. Some Pennsylvania counties have no lines at all, and neither do some New York counties, including Allegany and Cattaraugus.</p>`)}
 };
 const fit=o=>{follow=false;$('gps').classList.remove('on');map.fitBounds(o.bounds,{paddingTopLeft:innerWidth<860?[20,80]:[440,90],paddingBottomRight:innerWidth<860?[70,innerHeight*.56]:[90,140],maxZoom:14})};
 function go(o){fit(o);showArea(o)}
