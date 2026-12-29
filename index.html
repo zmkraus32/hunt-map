@@ -1289,7 +1289,7 @@ async function geo(path,p){const u=GEO+path+'?'+new URLSearchParams({f:'json',co
 let findT,findN=0;
 let town=null,findWait=false,findGo=false;
 const abbr=t=>Object.entries(ST).reduce((a,[k,v])=>a.replace(', '+v,', '+k),t.replace(/, USA\b/,''));
-const HOUSE=/^\d+[a-z]?\s+\S{2,}/i,PINI=ico('<path d="M12 21.500s-7-6.500-7-11.500a7 7 0 0 1 14 0c0 5-7 11.500-7 11.500z"/><circle cx="12" cy="10" r="2.500"/>');
+const HOUSE=/^\d+(-\d+)?[a-z]?\s+[a-z0-9]/i,PINI=ico('<path d="M12 21.500s-7-6.500-7-11.500a7 7 0 0 1 14 0c0 5-7 11.500-7 11.500z"/><circle cx="12" cy="10" r="2.500"/>');
 const pickDone=()=>{$('hits').hidden=true;$('find').value='';$('find').blur()};
 $('find').oninput=()=>{const raw=$('find').value.trim(),q=raw.toLowerCase(),h=$('hits'),n=++findN;clearTimeout(findT);findWait=findGo=false;if(!q){h.hidden=true;return}
   const w=q.replace(/\bsgl\b/,'state game lands').split(/\s+/);
