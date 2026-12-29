@@ -809,6 +809,9 @@ body.open .leaflet-bottom.leaflet-left{bottom:0}
 .lot.sat span{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,0 0 4px #000}
 .facts b.sm{font-size:1rem;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){#lots.busy{animation:none;opacity:.6}}
+
+.at{margin:-4px 0 4px;color:var(--dim)}
+.info{margin:0 0 12px}.info div{display:flex;gap:16px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}.info dt{color:var(--dim);flex:none}.info dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -817,7 +820,7 @@ body.open .leaflet-bottom.leaflet-left{bottom:0}
 <noscript><p style="position:absolute;z-index:2000;top:80px;left:16px;right:16px;margin:0;padding:16px;background:#fff;color:#10261c;border-radius:12px"><b>This viewer has scripts turned off,</b> so the map can't run. Open the file in Chrome or Edge instead.</p></noscript>
 <div id="top">
  <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/></svg>
- <input id="find" type="search" placeholder="Search land" aria-label="Search land by name or number" autocomplete="off">
+ <input id="find" type="search" placeholder="Search land or address" enterkeyhint="search" aria-label="Search land by name or number, or a street address" autocomplete="off">
  <button id="wx" aria-label="Wind and weather at map center">Wind</button>
 </div>
 <div id="hits" hidden></div>
@@ -924,16 +927,16 @@ const holes=(s,k)=>{const z=s.id==='pastate'&&ZONES[k];return z?[...z.no.slice(0
 const PARCELS=[
  {b:[-84.83,38.39,-80.51,42.0],url:'https://gis.ohiodnr.gov/arcgis/rest/services/OIT_Services/odnr_landbase_v2/MapServer/4/query',w:"PIN IS NOT NULL AND PIN<>' '",f:'OWNER1,OWNER2,PIN,COUNTY,ASSR_ACRES,CALC_ACRES,AUD_LINK',st:'Ohio',
   g:a=>({o:[a.OWNER1,a.OWNER2],id:a.PIN,ac:+a.ASSR_ACRES||+a.CALC_ACRES,co:a.COUNTY,u:a.AUD_LINK})},
- {b:[-82.65,37.2,-77.71,40.64],url:'https://services.wvgis.wvu.edu/arcgis/rest/services/Planning_Cadastre/WV_Parcels/MapServer/0/query',w:'1=1',f:'FullOwnerName,CleanParcelID,CALC_ACRE',st:'West Virginia',
-  g:a=>({o:[a.FullOwnerName],id:a.CleanParcelID,ac:+a.CALC_ACRE})},
- {b:[-80.52,40.47,-80.14,40.86],url:'https://gis.beavercountypa.gov/server/rest/services/InfoAtlas/Parcels_with_Owner/MapServer/22/query',w:'1=1',f:'Owner_Name1,Owner_Name2,Parcel_ID,Total_Acres,GIS_Ac',st:'Pennsylvania',
-  g:a=>({o:[a.Owner_Name1,a.Owner_Name2],id:a.Parcel_ID,ac:+a.GIS_Ac||+a.Total_Acres,co:'Beaver'})},
+ {b:[-82.65,37.2,-77.71,40.64],url:'https://services.wvgis.wvu.edu/arcgis/rest/services/Planning_Cadastre/WV_Parcels/MapServer/0/query',w:'1=1',f:'FullOwnerName,CleanParcelID,CALC_ACRE,FullPhysicalAddress,FullLegalDescription',st:'West Virginia',
+  g:a=>({o:[a.FullOwnerName],id:a.CleanParcelID,ac:+a.CALC_ACRE,at:a.FullPhysicalAddress,legal:a.FullLegalDescription})},
+ {b:[-80.52,40.47,-80.14,40.86],url:'https://gis.beavercountypa.gov/server/rest/services/InfoAtlas/Parcels_with_Owner/MapServer/22/query',w:'1=1',f:'Owner_Name1,Owner_Name2,Parcel_ID,Total_Acres,GIS_Ac,Location_Number,Location_Street,Landuse',st:'Pennsylvania',
+  g:a=>({o:[a.Owner_Name1,a.Owner_Name2],id:a.Parcel_ID,ac:+a.GIS_Ac||+a.Total_Acres,co:'Beaver',at:[a.Location_Number,a.Location_Street].filter(Boolean).join(' '),use:a.Landuse})},
  {b:[-80.52,39.71,-74.68,42.3],url:'https://gis.dep.pa.gov/depgisprd/rest/services/Parcels/PA_Parcels/MapServer/0/query',w:'1=1',f:'OWNER_NAME,OWNER_LAST_NAME,OWNER_FIRST_NAME,PARCEL_ID,ACRES,ACREAGE,COUNTY_NAME',st:'Pennsylvania',
   g:a=>({o:[a.OWNER_NAME||[a.OWNER_LAST_NAME,a.OWNER_FIRST_NAME].filter(Boolean).join(' ')],id:a.PARCEL_ID,ac:+a.ACREAGE||+a.ACRES,co:a.COUNTY_NAME})},
  {b:[-80.52,39.71,-74.68,42.3],url:'https://apps.pasda.psu.edu/arcgis/rest/services/PA_Parcels/MapServer/1/query',w:"Source IN ('Erie','Fayette','Monroe','Indiana','Crawford','Venango','Mercer','Butler','Bradford','Pike','Juniata','Warren','Forest','Montour')",f:'PIN,Source',st:'Pennsylvania',
   g:a=>({o:[],id:a.PIN,co:a.Source})}];
-PARCELS.push({b:[-79.77,40.49,-71.85,45.02],url:'https://nysgeohub.ny.gov/arcgis/rest/services/Parcels/NYS_Tax_Parcels_Public/MapServer/1/query',w:'1=1',f:'COUNTY_NAME,PRINT_KEY,PRIMARY_OWNER,ADD_OWNER,CALC_ACRES,ACRES',st:'New York',
-  g:a=>({o:[a.PRIMARY_OWNER,a.ADD_OWNER],id:a.PRINT_KEY,ac:+a.CALC_ACRES||+a.ACRES,co:a.COUNTY_NAME})});
+PARCELS.push({b:[-79.77,40.49,-71.85,45.02],url:'https://nysgeohub.ny.gov/arcgis/rest/services/Parcels/NYS_Tax_Parcels_Public/MapServer/1/query',w:'1=1',f:'COUNTY_NAME,PRINT_KEY,PRIMARY_OWNER,ADD_OWNER,CALC_ACRES,ACRES,PARCEL_ADDR,PROP_CLASS',st:'New York',
+  g:a=>({o:[a.PRIMARY_OWNER,a.ADD_OWNER],id:a.PRINT_KEY,ac:+a.CALC_ACRES||+a.ACRES,co:a.COUNTY_NAME,at:a.PARCEL_ADDR,use:({1:'Agricultural',2:'Residential',3:'Vacant land',4:'Commercial',5:'Recreation and entertainment',6:'Community services',7:'Industrial',8:'Public services',9:'Forest, conservation or public park'})[String(a.PROP_CLASS||'')[0]]})});
 const ST={OH:'Ohio',PA:'Pennsylvania',WV:'West Virginia',NY:'New York'};
 const PARK='https://gis.ohiodnr.gov/arcgis/rest/services/DOW_Services/Roads_ParkingAreas/MapServer/29/query';
 const BIRD='https://gis.ohiodnr.gov/arcgis/rest/services/DOW_Services/PheasantRelease_Viewer/MapServer/0/query';
@@ -1051,13 +1054,15 @@ const LOT_ZOOM=15;
 const lotStyle=()=>baseId==='topo'?{color:'#5b3a1a',weight:1.3,opacity:.85,fillColor:'#fff',fillOpacity:.01}:{color:'#ffe9a8',weight:1.4,opacity:.95,fillColor:'#fff',fillOpacity:.01};
 const owner=l=>{const o=l.o.map(x=>String(x||'').replace(/,\s*/g,', ').replace(/\s*&\s*(?!\/)/g,' & ').replace(/\s+/g,' ').replace(/[\s&]+$/,'').trim()).filter(Boolean);return o.filter((x,i)=>o.indexOf(x)===i).map(x=>title(x).replace(/\b(Llc|Lp|Llp|Usa|Ii|Iii|Iv|Pa|Wv|Dnr|Odnr|Inc)\b/g,m=>m==='Inc'?m:m.toUpperCase()).replace(/ (Of|And)\b/g,m=>m.toLowerCase())).join('; ')};
 let lots=[],lotB=null,lotReq=0,lotMsg='';
+const askLots=(s,b)=>query(s.url,{where:s.w,outFields:s.f,maxAllowableOffset:'0.00001',...env(b)}).then(f=>Object.assign(f.map(x=>({...s.g(x.attributes),st:s.st,rings:x.geometry?.rings})).filter(l=>l.rings),{raw:f.length}),()=>null);
+const lotServers=b=>PARCELS.filter(s=>b.intersects([[s.b[1],s.b[0]],[s.b[3],s.b[2]]]));
 async function parcels(){
   if(!on.parcel)return;
   if(map.getZoom()<LOT_ZOOM){lotMsg='Zoom in to see property lines';return}
   const v=map.getBounds();if(lotB?.contains(v))return names();
-  const b=v.pad(.25),n=++lotReq,hit=PARCELS.filter(s=>b.intersects([[s.b[1],s.b[0]],[s.b[3],s.b[2]]]));
+  const b=v.pad(.25),n=++lotReq,hit=lotServers(b);
   $('lots').classList.add('busy');
-  const R=await Promise.all(hit.map(s=>query(s.url,{where:s.w,outFields:s.f,maxAllowableOffset:'0.00001',...env(b)}).then(f=>Object.assign(f.map(x=>({...s.g(x.attributes),st:s.st,rings:x.geometry?.rings})).filter(l=>l.rings),{raw:f.length}),()=>null)));
+  const R=await Promise.all(hit.map(s=>askLots(s,b)));
   if(n!==lotReq)return;$('lots').classList.remove('busy');
   const ok=R.filter(Boolean);if(!on.parcel)return;
   if(!ok.length||(ok.length<R.length&&!ok.flat().length)){flash("Couldn't reach the county property records");return}
@@ -1079,18 +1084,23 @@ function names(){
     n++;const W=Math.min(130,Math.round(w-8));
     L.marker([m[1],m[2]],{interactive:false,keyboard:false,icon:L.divIcon({className:'lot'+(baseId==='topo'?'':' sat'),html:'<span>'+esc(t.split('; ')[0])+'</span>',iconSize:[W,30]})}).addTo(nameLayer)}}
 function tapLot(e,l){
-  if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;
-  const p=[e.latlng.lat,e.latlng.lng],pub=AREAS.filter(o=>on[o.src.id]&&o.bounds.contains(p)&&inside(e.latlng,o.rings));
-  let z='';for(const[,q]of Object.entries(ZONES))z=q.no.some(g=>inside(e.latlng,[g]))||(on.nypark&&NYNO.some(g=>inside(e.latlng,g)))?'This spot is closed to hunting.':q.late.some(g=>inside(e.latlng,[g]))?'Late archery and flintlock deer season only here.':z;
-  panel=null;mark();picked?.remove();picked=L.polygon(toLL(l.rings),{color:'#ff5a00',weight:4,fill:false,interactive:false}).addTo(map);
+  if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;showLot(l,e.latlng)}
+const acres=n=>n<10?(+n).toFixed(n<1?2:1):num(n);
+function showLot(l,ll,addr){
+  const p=[ll.lat,ll.lng],pub=AREAS.filter(o=>on[o.src.id]&&o.bounds.contains(p)&&inside(ll,o.rings)),got=ringArea(l.rings);
+  let z='';for(const[,q]of Object.entries(ZONES))z=q.no.some(g=>inside(ll,[g]))||(on.nypark&&NYNO.some(g=>inside(ll,g)))?'This spot is closed to hunting.':q.late.some(g=>inside(ll,[g]))?'Late archery and flintlock deer season only here.':z;
+  panel=null;mark();picked?.remove();picked=L.featureGroup([L.polygon(toLL(l.rings),{color:'#ff5a00',weight:4,fill:false,interactive:false}),...(addr?[L.circleMarker(p,{radius:7,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false})]:[])]).addTo(map);
+  const at=addr||title(l.at||'').replace(/\s+/g,' ').trim(),info=[['Land use',l.use&&title(l.use)],['Legal description',l.legal],['Measured from the lines',acres(got)+' acres']].filter(x=>x[1]);
   const where=[l.co?title(l.co).replace(/ County$/i,'')+' County':'',l.st].filter(Boolean).join(', ');
-  open(`<div class="head"><h2>${esc(owner(l)||'Owner not listed')}</h2>${X}</div>
-   <div class="facts">${l.ac>0?`<div><b>${l.ac<10?(+l.ac).toFixed(1):num(l.ac)}</b><span class="dim">acres</span></div>`:''}<div><b class="sm">${esc(l.id||'None')}</b><span class="dim">parcel ID</span></div></div>
+  open(`<div class="head"><h2>${esc(owner(l)||'Owner not listed')}</h2>${X}</div>${at?`<p class="at">${esc(at)}</p>`:''}
+   <div class="facts"><div><b>${acres(l.ac>0?l.ac:got)}</b><span class="dim">${l.ac>0?'acres':'acres, measured'}</span></div><div><b class="sm">${esc(l.id||'None')}</b><span class="dim">parcel ID</span></div></div>
    ${z?`<p class="flag">${z}</p>`:''}
    ${pub.map((o,i)=>`<button class="row" data-i="${i}">${shape(o)}<span class="g"><b>${esc(o.name)}</b><span class="dim">Public hunting land at this spot</span></span></button>`).join('')||'<p class="flag">Not on this map as public hunting land. Get the owner\'s permission before you hunt or cross it.</p>'}
-   <p>${esc(where)} tax record. ${owner(l)?'':'This county does not publish owner names in the free data. '}Lines are for taxes, not a survey, and sales can take months to show.</p>
+   <dl class="info">${info.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+   <p>${esc(where)} tax record. ${owner(l)?'':'The free county data has no owner name for this lot. '}Lines are for taxes, not a survey, and sales can take months to show.</p>
    <div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Drop pin here</button>${/^https?:/i.test(l.u||'')?`<a class="btn" target="_blank" rel="noopener" href="${esc(l.u)}">County record</a>`:''}</div>`);
-  body.scrollTop=0;body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>showArea(pub[b.dataset.i],p));$('aPin').onclick=()=>editPin({p})}
+  body.scrollTop=0;body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>showArea(pub[b.dataset.i],p));
+  $('aPin').onclick=()=>{const m=mid(Object.assign(l,{b:l.b||L.latLngBounds(toLL(l.rings).flat())}));editPin(addr?{p:[m[1],m[2]],name:addr.split(',')[0]}:{p})}}
 function setLots(y){on.parcel=y;store.set('layers',on);if(!y){lotReq++;$('lots').classList.remove('busy')}paint();parcels();names();
   flash(!y?'Property lines off':map.getZoom()<LOT_ZOOM?'Property lines on. Zoom in close to see them.':'Property lines on. Tap a lot for its owner.')}
 $('lots').onclick=()=>{setLots(!on.parcel);if(panel==='layers')show('layers')};
@@ -1265,17 +1275,63 @@ const P={
    ${a('https://wvdnr.gov/lands-waters/wildlife-management-areas/rules-and-regulations/','Wildlife management area rules')}
    <h3>New York</h3>${a('https://dec.ny.gov/things-to-do/hunting/places','Public hunting land and permits')}
    ${a('https://parks.ny.gov/activities/hunting','Hunting in state parks')}
-   <h3>Property lines</h3><p>Lots come from county tax records. They are close, not exact, and they are not a survey. Owner names are missing in Summit and Meigs counties, Ohio, in parts of Lucas and Warren, and in several Pennsylvania counties, including Butler and Mercer. Some Pennsylvania counties have no lines at all, and neither do some New York counties, including Allegany and Cattaraugus.</p>`)}
+   <h3>Property lines</h3><p>Search a street address to jump to its lot. Address lookups go to Esri, the mapping company, and are not saved here.</p><p>Lots come from county tax records. They are close, not exact, and they are not a survey. Owner names are missing in Summit and Meigs counties, Ohio, in parts of Lucas and Warren, and in several Pennsylvania counties, including Butler and Mercer. Some Pennsylvania counties have no lines at all, and neither do some New York counties, including Allegany and Cattaraugus.</p>`)}
 };
 const fit=o=>{follow=false;$('gps').classList.remove('on');map.fitBounds(o.bounds,{paddingTopLeft:innerWidth<860?[20,80]:[440,90],paddingBottomRight:innerWidth<860?[70,innerHeight*.56]:[90,140],maxZoom:14})};
 function go(o){fit(o);showArea(o)}
 
 /* ---------- Search ---------- */
-$('find').oninput=()=>{const q=$('find').value.trim().toLowerCase(),h=$('hits');if(!q){h.hidden=true;return}
+/* Addresses come from Esri's public address finder, asked only when the text looks like one. */
+const GEO='https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/',BOX='-84.9,37.1,-71.8,45.1';
+async function geo(path,p){const u=GEO+path+'?'+new URLSearchParams({f:'json',countryCode:'USA',searchExtent:BOX,...p});let d;
+  try{const r=await fetch(u);d=await r.json()}catch{d=await jsonp(u)}
+  if(d.error)throw Error(d.error.message);return d}
+let findT,findN=0;
+const HOUSE=/^\d+[a-z]?\s+\S{2,}/i,PINI=ico('<path d="M12 21.500s-7-6.500-7-11.500a7 7 0 0 1 14 0c0 5-7 11.500-7 11.500z"/><circle cx="12" cy="10" r="2.500"/>');
+const pickDone=()=>{$('hits').hidden=true;$('find').value='';$('find').blur()};
+$('find').oninput=()=>{const raw=$('find').value.trim(),q=raw.toLowerCase(),h=$('hits'),n=++findN;clearTimeout(findT);if(!q){h.hidden=true;return}
   const w=q.replace(/\bsgl\b/,'state game lands').split(/\s+/);
   const m=AREAS.filter(o=>w.every(x=>/^\d+$/.test(x)?o.name.split(/\s+/).some(n=>n===x):o.name.toLowerCase().includes(x))).slice(0,20);
-  h.innerHTML=m.map((o,i)=>listRow(o,i,o.state)).join('')||'<p class="dim">No land by that name. Try a county lake, a forest, or a game lands number.</p>';
-  h.hidden=false;h.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{h.hidden=true;$('find').value='';$('find').blur();const o=m[b.dataset.i];if(!on[o.src.id]){on[o.src.id]=true;store.set('layers',on);paint()}go(o)})};
+  const row=(t,k,at)=>`<button class="row" ${at}><span class="pin">${PINI}</span><span class="g"><b>${esc(t)}</b><span class="dim">${k}</span></span></button>`;
+  const draw=sug=>{
+    h.innerHTML=(sug||[]).map((x,i)=>row(x.text.replace(/, USA$/,''),'Show this property',`data-g="${i}"`)).join('')+m.map((o,i)=>listRow(o,i,o.state)).join('')
+      +(/[a-z]/i.test(raw)&&!sug?.length&&(HOUSE.test(raw)||!m.length)?row(raw,'Look up this address','data-a'):'')||'<p class="dim">No land by that name. Try a county lake, a forest, or a game lands number.</p>';
+    h.hidden=false;
+    h.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{pickDone();const o=m[b.dataset.i];if(!on[o.src.id]){on[o.src.id]=true;store.set('layers',on);paint()}go(o)});
+    h.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>address(sug[b.dataset.g].text,sug[b.dataset.g].magicKey));
+    const a=h.querySelector('[data-a]');if(a)a.onclick=()=>address(raw)};
+  draw();
+  if(HOUSE.test(raw)&&raw.length>6)findT=setTimeout(async()=>{const c=map.getCenter();
+    try{const d=await geo('suggest',{text:raw,maxSuggestions:'5',category:'Address',location:c.lng.toFixed(2)+','+c.lat.toFixed(2)});if(n===findN&&$('find').value.trim()===raw)draw((d.suggestions||[]).filter(x=>!x.isCollection))}catch{}},300)};
+$('find').onkeydown=e=>{if(e.key!=='Enter')return;const b=$('hits').querySelector('button');if(b&&!$('hits').hidden){e.preventDefault();b.click()}};
+
+const words=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(Boolean),PLAIN=/^(RD|ROAD|ST|STREET|AVE|AVENUE|LN|LANE|DR|DRIVE|CT|COURT|BLVD|HWY|HIGHWAY|PIKE|WAY|PL|CIR|N|S|E|W|NORTH|SOUTH|EAST|WEST|STATE|ROUTE|RTE|RT|SR|COUNTY|CO|TWP|OLD)$/;
+async function address(text,key){
+  pickDone();if(!sheet.hidden)close();const n=++findN;follow=false;$('gps').classList.remove('on');say('Looking up that address');
+  let c;try{const d=await geo('findAddressCandidates',{SingleLine:text,...(key?{magicKey:key}:{}),outFields:'Match_addr,Addr_type,Region',maxLocations:'6'});
+    c=(d.candidates||[]).filter(x=>x.score>=80)}catch{if(n===findN)flash("Couldn't reach the address finder. Try again.");return}
+  if(n!==findN)return;
+  const ok=c.find(x=>Object.values(ST).includes(x.attributes.Region));
+  if(!ok){flash(c.length?'That address is outside Ohio, Pennsylvania, West Virginia and New York.':'No match for that address. Add the town and state.');return}
+  const ll=L.latLng(ok.location.y,ok.location.x),name=ok.attributes.Match_addr,type=ok.attributes.Addr_type,exact=/^(PointAddress|Subaddress|Parcel)$/.test(type);
+  if(!on.parcel){on.parcel=true;store.set('layers',on)}
+  if(!/Address|Parcel|StreetInt|StreetName/.test(type)){hush();map.setView(ll,13);paint();return}
+  map.setView(ll,17);paint();
+  const b=L.latLngBounds([ll.lat-.0009,ll.lng-.0012],[ll.lat+.0009,ll.lng+.0012]),R=await Promise.all(lotServers(b).map(s=>askLots(s,b)));
+  if(n!==findN)return;hush();
+  const near=R.filter(Boolean).flat(),street=words(name.split(',')[0]),no=street[0];
+  // the record's own street address beats the map point; otherwise the lot under a rooftop point
+  const own=near.filter(l=>{const a=words(l.at);return a[0]===no&&a.slice(1).some(x=>!PLAIN.test(x)&&street.slice(1).includes(x))});
+  const under=near.filter(l=>inside(ll,l.rings)).sort((x,y)=>ringArea(x.rings)-ringArea(y.rings));
+  const l=own.find(x=>under.includes(x))||own[0]||(exact&&under[0]);
+  if(l){const at=inside(ll,l.rings)?ll:(m=>L.latLng(m[1],m[2]))(mid(Object.assign(l,{b:L.latLngBounds(toLL(l.rings).flat())})));
+    showLot(l,at,name);
+    map.fitBounds(L.latLngBounds(toLL(l.rings).flat()),{paddingTopLeft:innerWidth<860?[20,80]:[440,90],paddingBottomRight:innerWidth<860?[70,innerHeight*.56]:[90,140],maxZoom:18});return}
+  showSpot(name.split(',')[0],near.length?'This address is placed by street number, so the exact lot is a guess. Tap the lot you want to see its owner and acres.'
+    :R.length&&!R.some(Boolean)?"The county property records didn't answer. Try again in a minute."
+    :'No property records are online for this spot. Some Pennsylvania and New York counties do not share them.',[ll.lat,ll.lng]);
+  picked=L.featureGroup([L.circleMarker(ll,{radius:7,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false})]).addTo(map);
+  if(innerWidth<860)map.panBy([0,innerHeight*.2],{animate:false})}
 
 /* ---------- Pins ---------- */
 const KIND={stand:['<path d="M8 21 10 3M16 21 14 3M9.500 8h5M9 12.500h6M8.500 17h7"/>','Stand or blind'],park:['<path d="M9 20V4h4.500a4.500 4.500 0 0 1 0 9H9"/>','Parking'],
