@@ -42,10 +42,10 @@ def start(): adb('shell', 'am', 'start', '-n', PKG + '/.MainActivity'); time.sle
 def install(apk, *a): x = adb('install', *a, apk); print(apk, x.strip()[-200:]); return 'Success' in x
 if os.path.exists('old.apk'):  # update an app signed with the first key, and keep its pins
     check('older app installs', install('old.apk')); start(); find('^Species$', 60); time.sleep(8)
-    tap('^Pins$'); tap('^Drop a pin$'); w = list(map(int, re.findall(r'\d+', adb('shell', 'wm', 'size'))))[-2:]
+    tap('^Saved$'); tap('^Drop a pin$'); w = list(map(int, re.findall(r'\d+', adb('shell', 'wm', 'size'))))[-2:]
     adb('shell', 'input', 'tap', str(w[0]//2), str(w[1]//2)); time.sleep(2); check('older app saves a pin', tap('^Save pin$')); time.sleep(3)
     adb('shell', 'am', 'force-stop', PKG); check('update installs over the older app', install('hunt-map.apk', '-r'))
-    start(); find('^Species$', 60); check('pin survives the update', tap('^Pins$') and bool(find('^1 pin$', 10))); shot('updated')
+    start(); find('^Species$', 60); check('pin survives the update', tap('^Saved$') and bool(find('^1 pin$', 10))); shot('updated')
     check('older app cannot replace the new one', not install('old.apk', '-r', '-d')); adb('uninstall', PKG)
 check('app installs', install('hunt-map.apk'))
 adb('emu', 'geo', 'fix', '-80.47', '40.60'); adb('logcat', '-c')
@@ -61,10 +61,10 @@ tap('Show my location'); check('asks for location', bool(find('While using|locat
 tap('While using')
 for _ in range(4): adb('emu', 'geo', 'fix', '-80.47', '40.60'); time.sleep(3)
 check('location works', bool(find('from here|away|You are here', 60))); shot('located')
-tap('^Pins$'); tap('^Drop a pin$'); w = list(map(int, re.findall(r'\d+', adb('shell', 'wm', 'size'))))[-2:]
+tap('^Saved$'); tap('^Drop a pin$'); w = list(map(int, re.findall(r'\d+', adb('shell', 'wm', 'size'))))[-2:]
 adb('shell', 'input', 'tap', str(w[0]//2), str(w[1]//2)); time.sleep(2); shot('new-pin')
 check('pin saves', tap('^Save pin$')); time.sleep(1)
-tap('^Pins$'); tap('Export GPX'); time.sleep(3); shot('export')
+tap('^Saved$'); tap('Export GPX'); time.sleep(3); shot('export')
 f = adb('shell', 'cat', '/sdcard/Download/hunt-pins.gpx'); check('pin backup lands in Downloads', '<wpt' in f)
 tap('Import GPX'); time.sleep(3); check('import opens the file picker', PKG not in front()); shot('import'); adb('shell', 'input', 'keyevent', '4'); time.sleep(2)
 tap('^Rules$'); tap('Seasons, licenses and area maps'); time.sleep(4); check('links open outside the app', PKG not in front()); shot('link')
@@ -81,7 +81,7 @@ sw(); time.sleep(1); check('hunting area saves', bool(ok)); print('    save stat
 adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable'); check('app notices lost signal', bool(find('No signal, using saved maps', 25)))
 adb('shell', 'am', 'force-stop', PKG); adb('shell', 'svc', 'wifi', 'disable'); adb('shell', 'svc', 'data', 'disable'); time.sleep(4)
 start(); time.sleep(10); check('opens with no signal', bool(find('^Species$', 40))); shot('offline'); tap('^Layers$'); tap('^Offline maps'); sw(); time.sleep(1); tap('State Game Lands 173'); time.sleep(4); check('saved map opens with no signal', bool(find('No signal, using saved maps'))); shot('offline-map'); [adb('shell', 'input', 'tap', str(w[0]//2), str(w[1]*4//10)) for _ in range(2)]; time.sleep(5); shot('offline-zoom')
-check('pin still there', tap('^Pins$') and bool(find('^1 pin$', 10)))
+check('pin still there', tap('^Saved$') and bool(find('^1 pin$', 10)))
 adb('shell', 'svc', 'wifi', 'enable'); adb('shell', 'svc', 'data', 'enable')
 crash = [l for l in adb('logcat', '-d', '-b', 'crash').splitlines() if PKG in l]; check('no crashes', not crash); print('\n'.join(crash[:20]))
 sys.exit(1 if fails else 0)

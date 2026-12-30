@@ -846,6 +846,13 @@ progress{display:block;width:100%;height:12px;margin:8px 0 10px;accent-color:#ff
 .ft{position:relative;height:12px;border-radius:6px;background:var(--line)}.ft i{position:absolute;top:0;bottom:0;border-radius:6px}.ft i.g{background:#1f7a42}.ft i.n{background:#7fb596}
 .ft u,.fr.k u{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;background:#ff5a00;border-radius:2px;box-shadow:0 0 0 1.500px var(--sheet)}.fr.k{color:var(--dim);grid-template-columns:58px 1fr}.fr.k u{position:static;display:inline-block;height:16px;margin:0 8px 0 0;vertical-align:-3px;box-shadow:none}
 .dim a{color:inherit;font-weight:700}
+
+.star{flex:none;width:44px;height:44px;margin:-6px -8px 0 0;display:grid;place-items:center;color:var(--dim)}.star svg{width:28px;height:28px}.star.on{color:#ff5a00}.star.on svg path{fill:currentColor}
+.board .star{color:#fff;align-self:flex-start;margin:-8px -8px 0 auto}.board .star.on{color:#ffd23f}.board .star+.x{margin-left:0}
+.fav{align-items:flex-start}.fav .why{display:block;margin:2px 0}.fshape{flex:none;width:40px;display:grid;place-items:center}
+p svg.i{width:20px;height:20px;vertical-align:-4px}
+.board{position:relative}.board .star{position:absolute;right:8px;bottom:8px;margin:0}
+.fav .g b{display:inline}.fav .g .lv{display:inline-block;margin:0 0 0 8px;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -870,7 +877,7 @@ progress{display:block;width:100%;height:12px;margin:8px 0 10px;accent-color:#ff
  <button data-p="land"><span><svg class="i" viewBox="0 0 24 24"><path d="M3 19 9 8l4 6 2.500-4L21 19z"/><path d="M17 5.500h.01"/></svg></span>Nearby</button>
  <button data-p="species"><span><svg class="i" viewBox="0 0 24 24"><path d="M2.500 19.500 9 13.500M3 15l5-1.500M21.500 6.500 18.800 5.300A2.600 2.600 0 0 0 14.200 6.600c0 2.400-1.700 3.200-3.400 4.200-1.500.9-2.300 1.900-2.300 3.200 0 2.300 1.900 3.500 4.500 3.500 3.700 0 6-2.800 6-6.300V8zM12.500 17.500V21M15 17.200V21"/></svg></span>Species</button>
  <button data-p="layers"><span><svg class="i" viewBox="0 0 24 24"><path d="m12 4 9 5-9 5-9-5zM3 14l9 5 9-5"/></svg></span>Layers</button>
- <button data-p="pins"><span><svg class="i" viewBox="0 0 24 24"><path d="M12 21.500s-7-6.500-7-11.500a7 7 0 0 1 14 0c0 5-7 11.500-7 11.500z"/><circle cx="12" cy="10" r="2.500"/></svg></span>Pins</button>
+ <button data-p="pins"><span><svg class="i" viewBox="0 0 24 24"><path d="m12 3.500 2.600 5.400 5.900.800-4.300 4.100 1.050 5.900L12 16.900 6.750 19.700l1.050-5.900L3.500 9.700l5.900-.800z"/></svg></span>Saved</button>
  <button data-p="info"><span><svg class="i" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6"/></svg></span>Rules</button>
 </nav>
 <div id="note" role="status" hidden></div>
@@ -1649,6 +1656,7 @@ async function water(ids){const now=Date.now(),need=[...new Set(ids)].filter(i=>
     try{const d=await grab(u);for(const x of d.features||[]){const v=x.properties.data?.[0]?.values?.[0];if(!v)continue;const n={day,yrs:v.sample_count};v.percentiles.forEach((p,i)=>{const k=+v.values[i];if(isFinite(k))n['p'+p]=k});if(n.p50!=null&&n.p25!=null&&n.p75!=null)NORM[x.properties.monitoring_location_id.slice(5)]=n}}catch{}});
   await Promise.allSettled(live);wDraw(need);await Promise.allSettled(usual);if(usual.length)wDraw(need)}
 function wDraw(ids){const y=body.scrollTop;if(panel==='species'&&(F.sp==='steel'||F.sp==='trout')){show('species');body.scrollTop=y}
+  else if(panel==='pins'){if(savedTab()==='fav')show('pins')}
   else{const w=$('wBox');if(w&&ids.includes(w.dataset.g)&&wView){wView();body.scrollTop=y}}}
 /* How the flow compares: with the range local guides like, or else with what is normal for the date */
 function level(o){const q=FLOW[o.ga]?.q,n=NORM[o.ga];if(q==null)return null;if(o.mx&&q>=o.mx)return['Too high','no'];
@@ -1851,6 +1859,77 @@ function steelPanel(){
    <div class="acts">${['OH','PA','NY'].map(s=>`<a class="btn" target="_blank" rel="noopener" href="${STBOOK[s]}">${STN[s]} rules</a>`).join('')}</div>`);
   spWire();body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const o=all[b.dataset.i][1];showSteel(o);seeSteel(o)});
   if($('sRetry'))$('sRetry').onclick=()=>{stState='idle';steel(true);show('species')}}
+
+/* ---------- Favorites ----------
+   Star a stream, lake, pheasant site or hunting area, then see on one screen which are worth a trip and on which day.
+   Saved in this browser only. Weather from Open-Meteo, water from USGS, rules and dates from the sections above. */
+let FAVS=store.get('favs',[]),fDay=0,FWX={},fwxAt=0,fwxSt='';
+const STARI='<path d="m12 3.500 2.600 5.400 5.900.800-4.300 4.100 1.050 5.900L12 16.900 6.750 19.700l1.050-5.900L3.500 9.700l5.900-.800z"/>';
+/* Pheasant seasons for adults, 2026-27: PA Game Commission and Ohio Administrative Code 1501:31-15-17 */
+const PHOPEN={PA:[['2026-10-24','2026-12-24'],['2026-12-26','2027-02-28']],OH:[['2026-11-06','2027-01-10']]};
+const FKIND={trout:{id:o=>o.lake?'L:'+o.n+'|'+o.co:'T:'+o.key,all:()=>[...TROUT,...LAKES],p:o=>o.p,at:o=>(o.lake?'Trout lake':'Trout stream')+(o.sec?', section '+o.sec:''),ico:o=>`<span class="fdot" style="--c:${o?.lake?'#16a5d8':'#16c5ff'}">${ico(FISHI)}</span>`,go:o=>{showTrout(o);seeTrout(o)}},
+ steel:{id:o=>o.key,all:()=>STEEL,p:o=>o.p,at:o=>'Steelhead, '+STN[o.st],ico:()=>`<span class="fdot" style="--c:#ff7ab8">${ico(STEELI)}</span>`,go:o=>{showSteel(o);seeSteel(o)}},
+ bird:{id:o=>o.st+'|'+o.n,all:()=>SITES,p:o=>o.p,at:o=>'Pheasants, '+(o.st==='PA'?'Pennsylvania':'Ohio'),ico:()=>`<span class="fdot" style="--c:#f5b800">${ico(BIRDI)}</span>`,go:o=>{if(!on.bird){on.bird=true;store.set('layers',on)}showBird(o);seeFields(o)}},
+ land:{id:o=>o.state+'|'+o.src.id+'|'+o.name,all:()=>AREAS,p:o=>{const c=o.bounds.getCenter();return[c.lat,c.lng]},at:o=>num(o.acres)+' acres, '+ST[o.state],ico:o=>o?`<span class="fshape">${shape(o)}</span>`:`<span class="fdot" style="--c:#7ea05a">${ico('<path d="M3 19 9 8l4 6 2.500-4L21 19z"/>')}</span>`,go:o=>go(o)}};
+/* Find the live record. If the state renumbers a stream, fall back to the same name close by. */
+const favObj=f=>{const K=FKIND[f.t],l=K.all();return l.find(o=>K.id(o)===f.k)||l.map(o=>[o,(o.name||o.n)===f.n?map.distance(K.p(o),f.p):1e9]).filter(x=>x[1]<5000).sort((a,b)=>a[1]-b[1])[0]?.[0]||null};
+const isFav=(t,o)=>FAVS.some(f=>f.t===t&&f.k===FKIND[t].id(o));
+function setFav(t,o){const K=FKIND[t],k=K.id(o),had=isFav(t,o);FAVS=had?FAVS.filter(f=>!(f.t===t&&f.k===k)):[...FAVS,{t,k,n:o.name||o.n,p:K.p(o).map(x=>+x.toFixed(5)),a:Date.now()}];
+  if(!store.set('favs',FAVS))flash("This browser wouldn't save the favorite.");else flash(had?'Removed from favorites':'Added to favorites')}
+/* The star sits beside the close button on every card that can be a favorite */
+function starOn(t,o){const x=body.querySelector('.x');if(!x)return;const b=document.createElement('button'),set=()=>{const f=isFav(t,o);b.className='star'+(f?' on':'');b.setAttribute('aria-pressed',f);b.setAttribute('aria-label',f?'Remove from favorites':'Add to favorites')};
+  b.innerHTML=ico(STARI);b.onclick=()=>{setFav(t,o);set()};set();x.before(b)}
+{const T=showTrout,S=showSteel,B=showBird,A=showArea;
+ showTrout=(o,ll)=>{T(o,ll);starOn('trout',o)};showSteel=(o,ll)=>{S(o,ll);starOn('steel',o)};showBird=(s,f,ll)=>{B(s,f,ll);starOn('bird',s)};showArea=(o,p)=>{A(o,p);starOn('land',o)}}
+
+const favDate=()=>shift(today(),fDay),wxKey=p=>(+p[0]).toFixed(1)+','+(+p[1]).toFixed(1);
+const SKY=c=>c==null?'':c<1?'Clear':c<3?'Partly cloudy':c<4?'Cloudy':c<50?'Fog':c<58?'Drizzle':c<70?'Rain':c<80?'Snow':c<83?'Showers':c<90?'Snow showers':'Storms';
+const redrawFavs=()=>{if(panel==='pins'&&savedTab()==='fav')show('pins')};
+async function favWeather(){const ks=[...new Set(FAVS.map(f=>wxKey(f.p)))],now=Date.now(),need=ks.some(k=>!FWX[k])||now-fwxAt>18e5;if(!ks.length||off()||fwxSt==='load'||!need||fwxSt==='fail'&&now-fwxAt<3e4)return;fwxSt='load';fwxAt=now;
+  try{const got={};for(const c of chunks(ks,40)){const r=await grab('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:c.map(k=>k.split(',')[0]).join(),longitude:c.map(k=>k.split(',')[1]).join(),daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,sunrise,sunset',temperature_unit:'fahrenheit',wind_speed_unit:'mph',timezone:'America/New_York',forecast_days:'6'}));[r].flat().forEach((x,i)=>got[c[i]]=x.daily)}
+    FWX=got;fwxSt='ok'}catch{fwxSt='fail'}redrawFavs()}
+const wxDay=(p,t)=>{const D=FWX[wxKey(p)],i=D?D.time.indexOf(t):-1;return i<0?null:{c:D.weather_code[i],hi:D.temperature_2m_max[i],lo:D.temperature_2m_min[i],pr:D.precipitation_probability_max[i]??0,w:D.wind_speed_10m_max[i],g:D.wind_gusts_10m_max[i],d:D.wind_direction_10m_dominant[i],up:D.sunrise[i],dn:D.sunset[i]}};
+const clk=t=>{const[h,m]=t.slice(11).split(':').map(Number);return(h%12||12)+':'+String(m).padStart(2,'0')};
+/* Is it worth going? 2 good, 1 fair, 0 skip, null not enough to say. The first reason at the lowest score is shown. */
+function favCall(f,o,t){const S=[],add=(n,w)=>S.push([n,w]),x=wxDay(f.p,t);let info='';
+  const wet=()=>{if(!o.ga){if(!o.lake)add(1,'No stream gauge to check');return}const l=level(o),F2=FLOW[o.ga],T=F2?.c!=null?fah(F2.c):null;
+    if(!F2){add(1,off()?'Water level needs signal':WAT[o.ga]?.s==='load'?'Checking the water level':'No water reading now');return}
+    if(l&&l[1]==='nm'&&F2.q>=400)add(1,'Flow is normal, but this is big water');else if(l)add({ok:2,nm:2,lo:1,hi:1,no:0}[l[1]],{Low:'Flow is low','Good flow':'Flow is good',High:'Flow is high','Too high':'Flow is too high','Below normal':'Flow is below normal',Normal:'Flow is normal','Above normal':'Flow is above normal','Well above normal':'Flow is well above normal'}[l[0]]);
+    if(T!=null)T>=68?add(0,'Water is too warm, '+T+'°F'):T<40&&add(1,'Water is cold, '+T+'°F')};
+  if(f.t==='steel'){const R=stRule(o,t),n=stNow(t);if(!R.o)add(0,R.h);else if(n<0)add(0,'Steelhead are out in the lake');else{add(2,STYEAR[n][2]);wet()}}
+  if(f.t==='trout'){const R=o.regs.map(r=>r==='Not listed'?{o:null}:ruleNow(kindOf(r),t));if(R.every(r=>r.o===0))add(0,'Closed until '+md(trSeason(t).open));else{if(R.every(r=>r.o==null))add(1,'Check the rules for this water');else{add(2,'Open');if(R.every(r=>!r.k))info='Catch and release'}
+     wet()}const n=o.ev.find(e=>(e.wk?shift(e.d,6):e.d)>=t);if(n)info=(info?info+'. ':'')+'Next stocking: '+evDay(n)}
+  if(f.t==='bird'){const W=PHOPEN[o.st],w=W.find(([a,b])=>t>=a&&t<=b),R=REL[o.st];
+    if(!w)add(0,t>W[W.length-1][1]?'Season is over':t<W[0][0]?'Season opens '+md(W[0][0]):'Season is closed that day');
+    else{const i=R.findLastIndex((r,i)=>r[1]<=t&&goes(o,i)),r=R[i];if(!r)add(1,'No birds released yet');else{const d=Math.round((new Date(t+'T12:00')-new Date(r[2]+'T12:00'))/864e5);d<=0?add(2,'Birds going out '+span(r)):d<=7?add(2,'Birds released '+span(r)):add(1,'Last birds went out '+span(r))}}
+    if(o.permit)info=o.open?'Some fields need a permit':'Permit only'}
+  if(x&&!S.some(s=>s[0]===0)){if(x.c>=95)add(0,'Storms are likely');else if(x.g>=45)add(0,'Gusts to '+Math.round(x.g)+' mph');else if(x.w>=22)add(1,'Windy, up to '+Math.round(x.w)+' mph');else if(x.pr>=70&&x.c>=51)add(1,SKY(x.c)+' is likely');else if(x.hi<15)add(1,'Bitter cold');else if(f.t==='land')add(2,'Weather looks fine')}
+  if(f.t==='land')info='Check what is in season'
+  if(!S.length)return{n:null,why:'',info};const n=Math.min(...S.map(s=>s[0])),R=S.filter(s=>s[0]===n);
+  const why=n===2?(R.find(s=>/^Flow|^Birds|^Weather/.test(s[1]))||R[0])[1]:R.slice(0,2).map(s=>s[1]).join('. ');return{n,why,info}}
+const FTAG=[['Skip','no'],['Fair','lo'],['Good','ok']];
+const wxLine=(f,t)=>{const x=wxDay(f.p,t);if(!x)return'';return`${SKY(x.c)}, ${Math.round(x.lo)} to ${Math.round(x.hi)}°F. ${x.c>=51||x.pr>=30?Math.round(x.pr)+'% chance of '+(x.c>=70&&x.c<80||x.c>=85&&x.c<90?'snow':'rain')+'. ':''}Wind ${dn(x.d)} to ${Math.round(x.w)} mph.${f.t==='bird'||f.t==='land'?` Sunrise ${clk(x.up)}, sunset ${clk(x.dn)}.`:''}`};
+
+function favPanel(tabs){const t=favDate(),home=store.get('home',null),from=me||home&&L.latLng(home);
+  /* Pull in whatever the starred places need */
+  if(FAVS.some(f=>f.t==='steel')&&stState==='idle')steel()?.then?.(redrawFavs,()=>{});
+  if(FAVS.some(f=>f.t==='trout'&&f.k[0]==='T')){if(!TROUT.length&&trBusy)trBusy.then(redrawFavs,()=>{});GAUGES?gMatch():gauges()?.then?.(redrawFavs,()=>{})}
+  const L2=FAVS.map(f=>{const o=favObj(f);return{f,o,c:o?favCall(f,o,t):{n:null,why:'',info:''},d:from?from.distanceTo(f.p)/MI:null}}).sort((a,b)=>(b.c.n??-1)-(a.c.n??-1)||(a.d??0)-(b.d??0)||a.f.a-b.f.a);
+  water(L2.map(x=>x.o?.ga).filter(Boolean));favWeather();
+  const days=[0,1,2,3,4].map(i=>[i,i?new Date(shift(today(),i)+'T12:00').toLocaleDateString('en-US',{weekday:'short'}):'Today']),good=L2.filter(x=>x.c.n===2).length;
+  open(`<div class="head"><h2>Favorites</h2>${X}</div>${tabs}
+   ${FAVS.length?`${seg('fd',days,fDay)}
+   <p class="dim">${good?`${good} of ${FAVS.length} ${good===1?'looks':'look'} good for ${fDay?new Date(t+'T12:00').toLocaleDateString('en-US',{weekday:'long'}):'today'}.`:`Nothing stands out for ${fDay?new Date(t+'T12:00').toLocaleDateString('en-US',{weekday:'long'}):'today'}.`}${fDay?' Water levels are from now, so check again before you go.':''}${off()?' No signal, so weather and water may be missing.':fwxSt==='fail'?" Couldn't reach the weather service.":''}</p>
+   ${L2.map(({f,o,c,d},i)=>`<button class="row fav" data-i="${i}">${FKIND[f.t].ico(o)}<span class="g"><b>${esc(f.n)}</b>${c.n==null?'':`<span class="lv ${FTAG[c.n][1]}">${FTAG[c.n][0]}</span>`}<span class="why">${o?[c.why,c.info].filter(Boolean).join('. '):off()?'Needs signal to load':'Loading'}</span><span class="dim">${o?FKIND[f.t].at(o)+'. ':''}${o&&flowLine(o)?flowLine(o)+' now. ':''}${wxLine(f,t)}</span></span>${d!=null?`<span class="mi">${far(d)}</span>`:''}</button>`).join('')}
+   <p class="dim">A quick guide from the season, stocking dates, water and forecast. Check the rules and the sky before you go. Favorites are saved on this phone or computer only.</p>`
+   :`<p>Star the places you go most, and see here which ones are worth a trip today.</p><p>Open any stream, lake, pheasant site or hunting area and tap the star ${ico(STARI)} at the top.</p><div class="acts"><button class="btn go" id="fSpec">Browse species</button><button class="btn" id="fLand">Browse hunting land</button></div>`}`);
+  body.querySelectorAll('[data-k=fd]').forEach(b=>b.onclick=()=>{fDay=+b.dataset.v;show('pins')});
+  body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const{f,o}=L2[b.dataset.i];if(o)FKIND[f.t].go(o);else map.setView(f.p,13)});
+  if($('fSpec'))$('fSpec').onclick=()=>show('species');if($('fLand'))$('fLand').onclick=()=>show('land')}
+/* The Saved tab holds favorites and pins. It opens on favorites once there are some, unless you last chose pins. */
+const savedTab=()=>F.sv||(FAVS.length?'fav':'pin'),pinPanel=P.pins;
+P.pins=()=>{const v=savedTab(),tabs=seg('sv',[['fav','Favorites'],['pin','Pins']],v);if(v==='fav')favPanel(tabs);else{pinPanel();body.querySelector('.head').insertAdjacentHTML('afterend',tabs)}
+  body.querySelectorAll('[data-k=sv]').forEach(b=>b.onclick=()=>{F.sv=b.dataset.v;store.set('filter',F);show('pins')})};
 
 /* ---------- Offline maps: saving and the panel ---------- */
 let PACKS=[],job=null;const packMem=new Map(),packLayer=L.layerGroup();

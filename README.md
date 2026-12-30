@@ -38,3 +38,9 @@ Lettering is National Park (SIL Open Font License 1.1). The map runs on Leaflet 
 - Run and spawning dates are typical ranges from the state agencies. Rules are a summary for 2026-27 and need a yearly check.
 - Good flow ranges for wading come from guides and fishing reports (Mad River Outfitters, DIY Fly Fishing, Fly Fisherman, Post-Journal), not from the states.
 - "Normal for the date" is the 25th to 75th percentile of daily flow from the USGS statistics API. Trout streams use a Pennsylvania gauge with the same stream name within 5 miles.
+
+## Favorites
+
+- Stars are saved in the browser (`hunt.favs`), not in this repo or on a server.
+- Good, Fair and Skip come from the season, stocking dates, USGS water levels and the Open-Meteo forecast. The rules are in `favCall` in `index.html`.
+- Pheasant season dates are for 2026-27 and need a yearly check (`PHOPEN`).
