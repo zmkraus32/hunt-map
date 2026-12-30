@@ -853,6 +853,13 @@ progress{display:block;width:100%;height:12px;margin:8px 0 10px;accent-color:#ff
 p svg.i{width:20px;height:20px;vertical-align:-4px}
 .board{position:relative}.board .star{position:absolute;right:8px;bottom:8px;margin:0}
 .fav .g b{display:inline}.fav .g .lv{display:inline-block;margin:0 0 0 8px;vertical-align:1px}
+.kinds.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+textarea.txt{height:auto;padding:10px 12px;font:inherit;font-size:17px;color:inherit;resize:vertical;display:block}
+.step{display:flex;align-items:center;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}.step span{flex:1;font-weight:700}
+.step button{width:48px;height:48px;border-radius:12px;background:var(--wood);display:grid;place-items:center}.step output{width:52px;text-align:center;font-size:20px;font-weight:800}
+#lC{margin-top:10px}.tips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.tips button{min-height:44px;padding:4px 14px;border-radius:12px;background:var(--wood);font-weight:600;font-size:15px;text-align:left}
+.tot{margin:4px 0}.nt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.why{display:block}.been{font-weight:600}
+.kinds.four{margin-top:10px}
 </style>
 </head>
 <body>
@@ -1316,18 +1323,11 @@ const P={
  pins(){
   open(`<div class="head"><h2>${pins.length?pins.length+(pins.length===1?' pin':' pins'):'Pins'}</h2>${X}</div>
    ${pins.map((x,i)=>`<button class="row" data-i="${i}"><span class="pin">${ico((KIND[x.kind]||KIND.other)[0])}</span><span class="g"><b>${esc(x.name)}</b><span class="dim">${esc(x.note||(KIND[x.kind]||KIND.other)[1])}</span></span>${me?`<span class="mi">${far(me.distanceTo(x.p)/MI)}</span>`:''}</button>`).join('')||'<p>Mark a stand, a gate or where the birds got up. Press and hold any spot on the map, or start here.</p>'}
-   <div class="acts"><button class="btn go" id="newPin">Drop a pin</button><button class="btn" id="gOut"${pins.length?'':' disabled'}>Export GPX</button><label class="btn" for="gIn">Import GPX</label><input id="gIn" type="file" accept=".gpx,application/gpx+xml" hidden></div>
+   <div class="acts"><button class="btn go" id="newPin">Drop a pin</button><button class="btn" id="gOut"${pins.length||TRIPS.length?'':' disabled'}>Export GPX</button><label class="btn" for="gIn">Import GPX</label><input id="gIn" type="file" accept=".gpx,application/gpx+xml" hidden></div>
    <p class="dim">Pins are saved on this phone or computer only. Export a backup now and then.</p>`);
   $('newPin').onclick=()=>setMode('pin');
   body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const x=pins[b.dataset.i];editPin(x);map.setView(x.p,Math.max(15,map.getZoom()));if(innerWidth<860)map.panBy([0,innerHeight*.22],{animate:false})});
-  $('gOut').onclick=()=>{const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="My hunt map" xmlns="http://www.topografix.com/GPX/1/1">\n${pins.map(x=>`<wpt lat="${x.p[0]}" lon="${x.p[1]}"><time>${new Date(x.t).toISOString()}</time><name>${esc(x.name)}</name><desc>${esc(x.note||'')}</desc><type>${esc(x.kind)}</type></wpt>`).join('\n')}\n</gpx>`;
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));a.download='hunt-pins.gpx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
-  $('gIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;
-    const d=new DOMParser().parseFromString(await f.text(),'application/xml');let n=0;
-    for(const w of d.getElementsByTagName('wpt')){const p=[+w.getAttribute('lat'),+w.getAttribute('lon')],t=k=>w.getElementsByTagName(k)[0]?.textContent||'';
-      if(!isFinite(p[0])||!isFinite(p[1])||pins.some(x=>x.name===t('name')&&Math.abs(x.p[0]-p[0])+Math.abs(x.p[1]-p[1])<1e-5))continue;
-      pins.push({p,name:t('name')||'Pin',note:t('desc'),kind:KIND[t('type')]?t('type'):'other',t:Date.parse(t('time'))||Date.now()});n++}
-    savePins();show('pins');flash(n+(n===1?' pin':' pins')+' imported')}},
+  $('gOut').onclick=backup;$('gIn').onchange=e=>restore(e.target.files[0])},
  info(){
   const a=(u,t)=>`<a class="row" target="_blank" rel="noopener" href="${u}"><span class="g"><b>${t}</b></span>${ico('<path d="M9 6l6 6-6 6"/>')}</a>`;
   open(`<div class="head"><h2>Before you go</h2>${X}</div><p class="flag">This map is a scouting aid, not a legal boundary. Posted signs and the agency's own map win every time.</p>
@@ -1928,8 +1928,126 @@ function favPanel(tabs){const t=favDate(),home=store.get('home',null),from=me||h
   if($('fSpec'))$('fSpec').onclick=()=>show('species');if($('fLand'))$('fLand').onclick=()=>show('land')}
 /* The Saved tab holds favorites and pins. It opens on favorites once there are some, unless you last chose pins. */
 const savedTab=()=>F.sv||(FAVS.length?'fav':'pin'),pinPanel=P.pins;
-P.pins=()=>{const v=savedTab(),tabs=seg('sv',[['fav','Favorites'],['pin','Pins']],v);if(v==='fav')favPanel(tabs);else{pinPanel();body.querySelector('.head').insertAdjacentHTML('afterend',tabs)}
+P.pins=()=>{const v=savedTab(),tabs=seg('sv',[['fav','Favorites'],['log','Log'],['pin','Pins']],v);if(v==='fav')favPanel(tabs);else if(v==='log')logPanel(tabs);else{pinPanel();body.querySelector('.head').insertAdjacentHTML('afterend',tabs)}
   body.querySelectorAll('[data-k=sv]').forEach(b=>b.onclick=()=>{F.sv=b.dataset.v;store.set('filter',F);show('pins')})};
+
+/* ---------- Trip log ----------
+   Where you went, what you saw and what you took. Weather and stream flow for the day fill in by themselves, later if there was no signal.
+   Saved in this browser only, with a backup file that also holds the pins. */
+const DEERI='<path d="M9 12.500c0 5 1.200 8.500 3 8.500s3-3.500 3-8.500zM9 12.500C5 11.500 4 8.500 4 4M15 12.500c4-1 5-4 5-8.500M4.300 8 2 6.500M19.700 8 22 6.500M7 11.300 8 6M17 11.300 16 6"/>',
+ TURKI='<path d="M4.500 15.500a8.500 8.500 0 1 1 15 0M12 3v4M6 5.500l2.500 3.200M18 5.500l-2.500 3.200M12 9.500c2.500 0 4 2.300 4 5s-1.600 4.500-4 4.500-4-1.800-4-4.500 1.500-5 4-5zM10.500 19v2.500M13.500 19v2.500"/>',
+ RABI='<path d="M9.500 11C7.500 8 7 4 8.500 3.300 10 2.700 11.300 6 11.500 10M14.500 11c2-3 2.500-7 1-7.700-1.500-.600-2.800 2.700-3 6.700M12 10c3.200 0 5.500 2.400 5.500 5.500S15.200 21 12 21s-5.500-2.400-5.500-5.500S8.800 10 12 10zM10 15h.010M14 15h.010"/>',
+ DUCKI='<path d="M8.500 5.500a2.800 2.800 0 0 1 5.500.700c0 1.800-1 2.500-1 4 0 1.300 1.500 1.800 3.500 1.800 2 0 3.500-.800 4.500-2 .5 5-2.500 8.500-8 8.500-5 0-8-2.500-8-5.500 0-2.500 3.500-3 3.500-5.500L4.500 7zM11 6h.010"/>';
+/* name, icon, color, what the two counters are called, and whether it is a fish */
+const LK={bird:['Pheasant',BIRDI,'#f5b800','Flushed','Bagged'],trout:['Trout',FISHI,'#16c5ff','Caught','Kept',1],steel:['Steelhead',STEELI,'#ff7ab8','Caught','Kept',1],deer:['Deer',DEERI,'#d9a066','Seen','Taken'],
+ turkey:['Turkey',TURKI,'#e08a5a','Seen','Taken'],small:['Small game',RABI,'#c3b091','Seen','Bagged'],duck:['Waterfowl',DUCKI,'#7cc7a2','Seen','Bagged'],other:['Other',PAWI,'#b9c4bc','Seen','Taken']};
+const lgIco=s=>`<span class="fdot" style="--c:${LK[s][2]}">${ico(LK[s][1])}</span>`,cnt=(v,m)=>Math.min(m,Math.max(0,+v||0)),isDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(new Date(d+'T12:00'));
+/* Everything read back from storage or a file goes through here */
+function trip(x){if(!x||typeof x!=='object'||!isDay(x.d))return null;const W=x.wx,f=x.fl,n=v=>v==null||!isFinite(v)?null:+v,p=Array.isArray(x.p)&&x.p.length===2&&x.p.every(v=>typeof v==='number'&&isFinite(v))?x.p:null;
+  return{id:String(x.id||Date.now()+Math.random()).slice(0,40),d:x.d,sp:Object.hasOwn(LK,x.sp)?x.sp:'other',n:String(x.n||'').slice(0,120),p,r:x.r&&Object.hasOwn(FKIND,x.r.t)?{t:x.r.t,k:String(x.r.k)}:null,g:/^\d{8,15}$/.test(x.g)?String(x.g):'',
+   h:cnt(x.h,24),seen:Math.round(cnt(x.seen,999)),got:Math.round(cnt(x.got,999)),note:String(x.note||'').slice(0,2000),a:+x.a||Date.now(),
+   wx:W&&n(W.hi)!=null?{c:n(W.c),hi:n(W.hi),lo:n(W.lo),w:n(W.w),d:n(W.d),f:W.f?1:0}:null,fl:f?{q:n(f.q),c:n(f.c)}:null}}
+let TRIPS=[store.get('trips',[])].flat().map(trip).filter(Boolean),lgAll=false,lgBusy=false;const lgTry={};
+const byDay=(a,b)=>b.d.localeCompare(a.d)||b.a-a.a;
+function saveTrips(){TRIPS.sort(byDay);const y=store.set('trips',TRIPS);if(!y)flash("This browser wouldn't save the trip. Back up now.");return y}
+const isLog=()=>panel==='pins'&&savedTab()==='log';
+const lgRes=t=>{const[,,,a,b,fish]=LK[t.sp],A=a.toLowerCase(),B=b.toLowerCase();return!t.seen&&!t.got?'None '+A:fish?`${t.seen} ${A}${t.got?`, ${t.got} ${B}`:''}`:`${t.seen} ${A}, ${t.got||'none'} ${B}`};
+const lgHrs=h=>h?`${h} ${h===1?'hour':'hours'}`:'';
+const lgDay=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',...(d.slice(0,4)===today().slice(0,4)?{}:{year:'numeric'})});
+const lgCond=t=>[t.wx?`${[SKY(t.wx.c),t.wx.lo!=null?`${Math.round(t.wx.lo)} to ${Math.round(t.wx.hi)}°F`:''].filter(Boolean).join(', ')}${t.wx.w!=null?`, wind ${t.wx.d!=null?dn(t.wx.d)+' ':''}to ${Math.round(t.wx.w)} mph`:''}.`:'',
+ t.fl&&(t.fl.q!=null||t.fl.c!=null)?`Water ${[t.fl.q!=null?cfs(t.fl.q)+' cfs':'',t.fl.c!=null?fah(t.fl.c)+'°F':''].filter(Boolean).join(', ')}.`:''].filter(Boolean).join(' ');
+/* A season runs July through June */
+const lgSea=d=>+d.slice(0,4)-(d.slice(5)<'07-01'?1:0),seaName=y=>`${y}-${String((y+1)%100).padStart(2,'0')}`;
+
+/* Weather and water for the day of each trip */
+const wxNeed=t=>t.p&&t.d<=today()&&(!t.wx||t.wx.f&&t.d<today()),flNeed=t=>t.g&&!t.fl;
+async function lgFill(){if(lgBusy||off())return;lgBusy=true;let hit=0;const soon=k=>{if(Date.now()-(lgTry[k]||0)<3e5)return true;lgTry[k]=Date.now()};
+  try{for(const t of[...TRIPS]){
+    if(wxNeed(t)&&!soon('w'+t.d+t.p)){const d0=t.d,p0=t.p+'';try{const old=t.d<shift(today(),-80),D=(await grab(`https://${old?'archive-api':'api'}.open-meteo.com/v1/${old?'archive':'forecast'}?`+new URLSearchParams({latitude:t.p[0].toFixed(3),longitude:t.p[1].toFixed(3),daily:'weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_direction_10m_dominant',temperature_unit:'fahrenheit',wind_speed_unit:'mph',timezone:'America/New_York',start_date:t.d,end_date:t.d}))).daily,i=D.time.indexOf(t.d);
+      if(i>=0&&D.temperature_2m_max[i]!=null&&t.d===d0&&t.p+''===p0){t.wx={c:D.weather_code[i],hi:D.temperature_2m_max[i],lo:D.temperature_2m_min[i],w:D.wind_speed_10m_max[i],d:D.wind_direction_10m_dominant[i],f:t.d===today()?1:0};hit=1}}catch{}}
+    if(flNeed(t)&&!soon('f'+t.d+t.g)){const d0=t.d,g0=t.g;let v=null;
+      if(t.d===today()){if(!FLOW[t.g])await water([t.g]);v=FLOW[t.g]?{q:FLOW[t.g].q??null,c:FLOW[t.g].c??null}:null}
+      else try{const G={};for(const x of(await grab(`https://api.waterdata.usgs.gov/ogcapi/v1/collections/daily/items?f=json&monitoring_location_id=USGS-${t.g}&parameter_code=00060,00010&statistic_id=00003&time=${t.d}&skipGeometry=true`)).features)if(okNum(x.properties.value))G[x.properties.parameter_code==='00060'?'q':'c']=+x.properties.value;
+        if(G.q!=null||G.c!=null)v={q:G.q??null,c:G.c??null};else if(t.d<shift(today(),-30))v={q:null,c:null}}catch{}
+      if(v&&t.d===d0&&t.g===g0){t.fl=v;hit=1}}}}
+  finally{lgBusy=false}
+  if(hit){saveTrips();if(isLog())show('pins');const c=$('lgC');if(c){const t=TRIPS.find(x=>x.id===c.dataset.id);if(t)c.textContent=lgCond(t)}}}
+
+/* Trips to one place, matched by its record or by the same name close by */
+const lgHere=(t,o)=>{const k=FKIND[t].id(o),n=o.name||o.n,p=FKIND[t].p(o);return TRIPS.filter(x=>x.r&&x.r.t===t&&x.r.k===k||x.n===n&&x.p&&map.distance(x.p,p)<5000)};
+function logOn(t,o){const A=body.querySelector('.acts');if(!A)return;const b=document.createElement('button'),L2=lgHere(t,o);b.className='btn';b.id='logT';b.textContent='Log a trip';
+  b.onclick=()=>logForm({sp:t==='land'?null:t,n:o.name||o.n,p:FKIND[t].p(o).map(x=>+x.toFixed(5)),r:{t,k:FKIND[t].id(o)},g:o.ga||''});A.append(b);
+  if(L2.length)A.insertAdjacentHTML('beforebegin',`<p class="been">You have ${L2.length===1?'1 trip':L2.length+' trips'} here. ${L2.length===1?'It was':'The last was'} ${lgDay(L2[0].d)}: ${LK[L2[0].sp][0].toLowerCase()}, ${lgRes(L2[0]).toLowerCase()}.</p>`)}
+{const T=showTrout,S=showSteel,B=showBird,A=showArea;
+ showTrout=(o,ll)=>{T(o,ll);logOn('trout',o)};showSteel=(o,ll)=>{S(o,ll);logOn('steel',o)};showBird=(s,f,ll)=>{B(s,f,ll);logOn('bird',s)};showArea=(o,p)=>{A(o,p);logOn('land',o)}}
+
+/* Add or change a trip. A half-written new trip is kept until it is saved or thrown out. */
+function logForm(x,old){const lg=old?{...old}:{...trip({d:today(),sp:TRIPS[0]?.sp||'bird',...x,...(x?.sp?{}:{sp:TRIPS[0]?.sp||F.sp||'bird'})}),...(x?.draft?{id:x.id}:{})};
+  const keep=()=>{if(!old)store.set('draft',lg)};panel=null;mark();picked?.remove();picked=null;hush();
+  const step=(k,t)=>`<div class="step"><span id="s_${k}">${t}</span><button data-s="${k}" data-by="-1" aria-label="Less">${ico('<path d="M6 12h12"/>')}</button><output id="o_${k}" aria-labelledby="s_${k}">${lg[k]}</output><button data-s="${k}" data-by="1" aria-label="More">${ico('<path d="M6 12h12M12 6v12"/>')}</button></div>`;
+  open(`<div class="head"><h2>${old?'Trip':'Log a trip'}</h2>${X}</div>
+   ${old&&(wxNeed(old)||flNeed(old)||lgCond(old))?`<p class="dim" id="lgC" data-id="${esc(old.id)}">${esc(lgCond(old)||(off()?'Conditions fill in when you have signal.':'Looking up the conditions.'))}</p>`:''}
+   <div class="kinds four" role="group" aria-label="What you were after">${Object.entries(LK).map(([k,v])=>`<button data-t="${k}" class="${k===lg.sp?'on':''}" aria-pressed="${k===lg.sp}">${ico(v[1])}${v[0]}</button>`).join('')}</div>
+   <label class="lb" for="lN">Place</label><input class="txt" id="lN" value="${esc(lg.n)}" placeholder="Stream, field or area" autocomplete="off" maxlength="120"><div id="lS"></div>
+   <label class="lb" for="lD">Day</label><input class="txt" id="lD" type="date" max="${today()}" value="${lg.d}">
+   <div id="lC"></div>
+   <label class="lb" for="lT">Notes</label><textarea class="txt" id="lT" rows="3" maxlength="2000" placeholder="Cover, flies, where the birds got up">${esc(lg.note)}</textarea>
+   <div class="acts"><button class="btn go" id="lO">Save trip</button>${old?`${lg.p?'<button class="btn" id="lM">Show on map</button>':''}<button class="btn" id="lX">Delete</button>`:'<button class="btn" id="lX">Discard</button>'}</div>
+   <p class="dim">Weather and stream flow for that day are added for you when the place is on the map.</p>`);body.scrollTop=0;
+  const steps=()=>{const v=LK[lg.sp];$('lC').innerHTML=step('seen',v[3])+step('got',v[4])+step('h','Hours out');
+    $('lC').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s,by=+b.dataset.by;lg[k]=cnt(lg[k]+by*(k==='h'?.5:1),k==='h'?24:999);if(k==='got'&&lg.got>lg.seen)lg.seen=lg.got;if(k==='seen'&&lg.seen<lg.got)lg.got=lg.seen;for(const i of['seen','got','h'])$('o_'+i).textContent=lg[i];keep()})};
+  const place=(n,p,r,g)=>{Object.assign(lg,{n,p:p&&p.map(v=>+v.toFixed(5)),r:r||null,g:g||''});$('lN').value=n;tips();keep()};
+  const setObj=(t,o)=>place(o.name||o.n,FKIND[t].p(o),{t,k:FKIND[t].id(o)},o.ga);
+  /* With nothing typed, offer favorites, recent places and where you are. Typing searches everything on the map. */
+  function tips(){const q=$('lN').value.trim().toLowerCase(),B=$('lS');if(lg.p&&lg.n===$('lN').value.trim()){B.innerHTML='';return}let R=[],html='';
+    if(q.length<2){const seen=new Set();for(const f of[...TRIPS.filter(t=>t.p),...FAVS]){if(seen.has(f.n)||R.length>4)continue;seen.add(f.n);R.push([f.n,()=>{const r=f.r||(f.t&&{t:f.t,k:f.k}),o=r&&favObj({...r,n:f.n,p:f.p});place(f.n,f.p,r,f.g||o?.ga)}])}
+      if(me)R.unshift(['Where I am',()=>{const a=AREAS.find(o=>o.bounds.contains(me)&&inside(me,o.rings));a?setObj('land',a):place(spot([me.lat,me.lng]),[me.lat,me.lng])}]);
+      html=R.length?`<div class="tips">${R.map((r,i)=>`<button data-q="${i}">${esc(r[0])}</button>`).join('')}</div>`:''}
+    else{const c=me||map.getCenter(),add=(n,s,p,f)=>{const i=n.toLowerCase().indexOf(q);if(i>=0)R.push([n,f,s,i?1:0,map.distance(c,p)])};
+      for(const t of['steel','trout','bird','land'])for(const o of FKIND[t].all())add(o.name||o.n,FKIND[t].at(o),FKIND[t].p(o),()=>setObj(t,o));for(const x of pins)add(x.name,'Your pin',x.p,()=>place(x.name,x.p));
+      const mine=t=>({steel:/^Steelhead/,trout:/^Trout/,bird:/^Pheasants/})[lg.sp]?.test(t)?0:1;
+      R=R.sort((a,b)=>a[3]-b[3]||mine(a[2])-mine(b[2])||a[4]-b[4]).slice(0,5);
+      html=R.map((r,i)=>`<button class="row" data-q="${i}"><span class="g"><b>${esc(r[0])}</b><span class="dim">${esc(r[2])}</span></span><span class="mi">${far(r[4]/MI)}</span></button>`).join('')||'<p class="dim">Not on the map, but you can still save it by name.</p>'}
+    B.innerHTML=html;B.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>R[b.dataset.q][1]())}
+  const more=()=>{if(lg.sp==='trout'&&trState!=='ok'&&!off())trout();if(lg.sp==='steel'&&stState==='idle')steel()};
+  body.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{lg.sp=b.dataset.t;body.querySelectorAll('[data-t]').forEach(c=>{c.classList.toggle('on',c===b);c.setAttribute('aria-pressed',c===b)});steps();more();tips();keep()});
+  $('lN').oninput=()=>{Object.assign(lg,{n:$('lN').value.trim(),p:null,r:null,g:''});tips();keep()};
+  $('lD').onchange=()=>{if(isDay($('lD').value))lg.d=$('lD').value;keep()};$('lT').oninput=()=>{lg.note=$('lT').value;keep()};
+  $('lO').onclick=()=>{const d=$('lD').value;if(!lg.n){flash('Add a place first');$('lN').focus();return}if(!isDay(d)||d>today()){flash('Pick today or an earlier day');return}lg.d=d;lg.note=lg.note.trim();lg.a=Date.now();
+    if(lg.r&&!lg.g)lg.g=favObj({...lg.r,n:lg.n,p:lg.p})?.ga||'';
+    if(old){if(old.d!==lg.d||old.p+''!==lg.p+'')lg.wx=null;if(old.d!==lg.d||old.g!==lg.g)lg.fl=null;if(!lg.wx&&old.wx&&old.d===lg.d&&old.p+''===lg.p+'')lg.wx=old.wx;if(!lg.fl&&old.fl&&old.d===lg.d&&old.g===lg.g)lg.fl=old.fl}
+    const t=trip(lg),i=TRIPS.findIndex(y=>y.id===t.id);i<0?TRIPS.push(t):TRIPS[i]=t;const y=saveTrips();if(y&&!old)store.set('draft',null);navigator.storage?.persist?.().catch(()=>{});
+    F.sv='log';store.set('filter',F);if(lgSea(t.d)!==lgSea(today()))lgAll=true;show('pins');body.scrollTop=0;if(y)flash('Trip saved');lgFill()};
+  $('lX').onclick=()=>{if(!old){store.set('draft',null);F.sv='log';show('pins');return}const t=TRIPS.find(y=>y.id===old.id);TRIPS=TRIPS.filter(y=>y!==t);saveTrips();show('pins');say('Trip deleted','Undo',()=>{if(t)TRIPS.push(t);saveTrips();hush();if(isLog())show('pins')});setTimeout(()=>{if(!mode)hush()},6000)};
+  if($('lM'))$('lM').onclick=()=>{const o=lg.r&&favObj({...lg.r,n:lg.n,p:lg.p});if(o)FKIND[lg.r.t].go(o);else{close();map.setView(lg.p,15)}};
+  steps();tips();more()}
+
+function logPanel(tabs){const now=lgSea(today()),older=TRIPS.some(t=>lgSea(t.d)!==now),l=TRIPS.filter(t=>lgAll||lgSea(t.d)===now),dr=trip(store.get('draft',null)),
+   sp=Object.keys(LK).map(k=>[k,l.filter(t=>t.sp===k)]).filter(x=>x[1].length),sum=(a,k)=>a.reduce((n,t)=>n+t[k],0),bk=store.get('backed',0),left=TRIPS.filter(t=>t.a>bk).length,h=sum(l,'h');
+  open(`<div class="head"><h2>Trip log</h2>${X}</div>${tabs}
+   <div class="acts"><button class="btn go" id="lgN">Log a trip</button></div>
+   ${dr?`<button class="row" id="lgD">${lgIco(dr.sp)}<span class="g"><b>Finish your trip</b><span class="dim">${esc(dr.n||'No place yet')}, ${lgDay(dr.d)}</span></span></button>`:''}
+   ${older?seg('ls',[['','This season'],['1','All trips']],lgAll?'1':''):''}
+   ${l.length>1?`<div class="facts"><div><b>${l.length}</b><span class="dim">trips</span></div>${h?`<div><b>${num(h*10)/10||h}</b><span class="dim">hours out</span></div>`:''}</div>
+   ${sp.map(([k,a])=>`<p class="tot"><b>${LK[k][0]}</b> ${a.length===1?'1 trip':a.length+' trips'}, ${sum(a,'seen')} ${LK[k][3].toLowerCase()}, ${sum(a,'got')} ${LK[k][4].toLowerCase()}</p>`).join('')}`:''}
+   ${l.map((t,i)=>`${lgAll&&(!i||lgSea(l[i-1].d)!==lgSea(t.d))?`<h3>${seaName(lgSea(t.d))} season</h3>`:''}<button class="row" data-i="${i}">${lgIco(t.sp)}<span class="g"><b>${esc(t.n)}</b><span class="why">${lgRes(t)}${t.h?', '+lgHrs(t.h):''}</span><span class="dim">${lgDay(t.d)}. ${esc(lgCond(t))}</span>${t.note?`<span class="dim nt">${esc(t.note)}</span>`:''}</span></button>`).join('')||`<p>${TRIPS.length?'No trips this season yet.':'Keep track of where you went, what you saw and what you took. The weather and stream flow for that day fill in by themselves.'}</p>`}
+   <div class="acts"><button class="btn" id="lgB"${TRIPS.length||pins.length?'':' disabled'}>Back up</button><label class="btn" for="gIn">Restore</label><input id="gIn" type="file" accept=".gpx,application/gpx+xml" hidden></div>
+   <p class="dim">${left?`${left===1?'1 trip is':left+' trips are'} not backed up yet. `:''}The log is saved on this phone or computer only. The backup file holds your trips and pins.</p>`);
+  $('lgN').onclick=()=>logForm();if(dr)$('lgD').onclick=()=>logForm({...dr,draft:1});$('lgB').onclick=()=>{backup();if(isLog())show('pins')};$('gIn').onchange=e=>restore(e.target.files[0]);
+  body.querySelectorAll('[data-k=ls]').forEach(b=>b.onclick=()=>{lgAll=!!b.dataset.v;show('pins')});
+  body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>logForm(null,l[b.dataset.i]));lgFill()}
+
+/* One GPX file for pins and trips. A trip rides along as a waypoint with its details in the comment. */
+function backup(){const ok=s=>esc(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,''),pt=(p,t,n,de,ty,c)=>`<wpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(t).toISOString()}</time><name>${ok(n)}</name>${c?`<cmt>${ok(c)}</cmt>`:''}<desc>${ok(de)}</desc><type>${ok(ty)}</type></wpt>`;
+  const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="My hunt map" xmlns="http://www.topografix.com/GPX/1/1">\n${[...pins.map(x=>pt(x.p,x.t||Date.now(),x.name,x.note||'',x.kind)),...TRIPS.map(t=>pt(t.p||[0,0],t.d+'T12:00',t.n,LK[t.sp][0]+', '+lgRes(t),'trip',JSON.stringify(t)))].join('\n')}\n</gpx>`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));a.download='hunt-pins.gpx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);store.set('backed',Date.now())}
+async function restore(f){if(!f)return;const d=new DOMParser().parseFromString(await f.text(),'application/xml');let n=0,m=0;
+  if(d.querySelector('parsererror')){flash("Couldn't read that file");return}
+  for(const w of d.getElementsByTagName('wpt')){const p=[+w.getAttribute('lat'),+w.getAttribute('lon')],t=k=>w.getElementsByTagName(k)[0]?.textContent||'';
+    if(t('type')==='trip'){let x=null;try{x=trip(JSON.parse(t('cmt')))}catch{}if(x&&!TRIPS.some(y=>y.id===x.id)){TRIPS.push(x);m++}continue}
+    if(!isFinite(p[0])||!isFinite(p[1])||pins.some(x=>x.name===t('name')&&Math.abs(x.p[0]-p[0])+Math.abs(x.p[1]-p[1])<1e-5))continue;
+    pins.push({p,name:t('name')||'Pin',note:t('desc'),kind:Object.hasOwn(KIND,t('type'))?t('type'):'other',t:Date.parse(t('time'))||Date.now()});n++}
+  if(n)savePins();if(m)saveTrips();show('pins');const s=(k,w)=>k+' '+w+(k===1?'':'s');flash(m||n?[m?s(m,'trip'):'',n?s(n,'pin'):''].filter(Boolean).join(' and ')+' added':'Nothing new in that file')}
 
 /* ---------- Offline maps: saving and the panel ---------- */
 let PACKS=[],job=null;const packMem=new Map(),packLayer=L.layerGroup();

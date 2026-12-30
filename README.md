@@ -44,3 +44,9 @@ Lettering is National Park (SIL Open Font License 1.1). The map runs on Leaflet 
 - Stars are saved in the browser (`hunt.favs`), not in this repo or on a server.
 - Good, Fair and Skip come from the season, stocking dates, USGS water levels and the Open-Meteo forecast. The rules are in `favCall` in `index.html`.
 - Pheasant season dates are for 2026-27 and need a yearly check (`PHOPEN`).
+
+## Trip log
+
+- Trips are saved in the browser (`hunt.trips`), not in this repo or on a server.
+- Weather for the day comes from Open-Meteo and stream flow from USGS daily values. Both fill in later if there was no signal.
+- Back up writes one GPX file with pins and trips. Restore adds what is missing and never deletes.
