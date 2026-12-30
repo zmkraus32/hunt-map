@@ -1893,7 +1893,7 @@ const clk=t=>{const[h,m]=t.slice(11).split(':').map(Number);return(h%12||12)+':'
 /* Is it worth going? 2 good, 1 fair, 0 skip, null not enough to say. The first reason at the lowest score is shown. */
 function favCall(f,o,t){const S=[],add=(n,w)=>S.push([n,w]),x=wxDay(f.p,t);let info='';
   const wet=()=>{if(!o.ga){if(!o.lake)add(1,'No stream gauge to check');return}const l=level(o),F2=FLOW[o.ga],T=F2?.c!=null?fah(F2.c):null;
-    if(!F2){add(1,off()?'Water level needs signal':WAT[o.ga]?.s==='load'?'Checking the water level':'No water reading now');return}
+    if(!F2){add(1,off()?'Water level needs signal':(WAT[o.ga]?.s??'load')==='load'?'Checking the water level':'No water reading now');return}
     if(l&&l[1]==='nm'&&F2.q>=400)add(1,'Flow is normal, but this is big water');else if(l)add({ok:2,nm:2,lo:1,hi:1,no:0}[l[1]],{Low:'Flow is low','Good flow':'Flow is good',High:'Flow is high','Too high':'Flow is too high','Below normal':'Flow is below normal',Normal:'Flow is normal','Above normal':'Flow is above normal','Well above normal':'Flow is well above normal'}[l[0]]);
     if(T!=null)T>=68?add(0,'Water is too warm, '+T+'°F'):T<40&&add(1,'Water is cold, '+T+'°F')};
   if(f.t==='steel'){const R=stRule(o,t),n=stNow(t);if(!R.o)add(0,R.h);else if(n<0)add(0,'Steelhead are out in the lake');else{add(2,STYEAR[n][2]);wet()}}
