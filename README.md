@@ -25,6 +25,14 @@ Lettering is National Park (SIL Open Font License 1.1). The map runs on Leaflet 
 - Stream sections, fish counts and rules: Pennsylvania Fish and Boat Commission map service (TroutStockedSections), read live and simplified for the wide view.
 - 2026 stocking dates, meeting places and lakes: the Commission's adult trout stocking schedule (fbweb.pa.gov/TroutStocking), stored in the page as of September 29, 2026, taken from the copy collected by github.com/LoydGC/Troutimization-Project. The page reorganizes it; the Commission has not reviewed it. Schedules change without notice.
 - The stored dates need an update each fall.
+- Ohio: the DNR's 2026 rainbow trout release list, stored in the page. Map spots came from place names, and a few are approximate. West Virginia: DNR fishing map service, read live, with the stocking codes from the 2026 rules. New York: DEC stream reaches, read live, and the 2026 lake stocking plan from data.ny.gov, matched to USGS lake locations.
+- Update the Ohio list each March. The New York plan updates itself, usually in mid-March.
+
+## Fishing mode
+The Hunt / Fish switch swaps hunting layers for water.
+- Access points: PA Fish and Boat Commission, Ohio DNR stream access guide, West Virginia DNR, New York DEC.
+- Public banks (yellow): New York public fishing rights and Pennsylvania Fish and Boat Commission land and easements. Ohio and West Virginia do not map fishing easements, so stretches there come from the public land layers.
+- Stream lines and lake shapes: NHDPlus. Other lake and stream names: USGS.
 
 ## Android app
 `android/` wraps this page in an app. GitHub Actions builds it, tests it on an emulator and posts it under Releases. Pages edits reach the app without a new install. Releases are signed with the private key in the `SIGNING_KEY` secret. Changing that key would stop updates from installing over the current app. `android/signing.lineage` is public: it lets phones with the first test builds accept that key.

@@ -821,8 +821,8 @@ body.open .leaflet-bottom.leaflet-left{bottom:0}
 .at{margin:-4px 0 4px;color:var(--dim)}
 .info{margin:0 0 12px}.info div{display:flex;gap:16px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}.info dt{color:var(--dim);flex:none}.info dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 
-#net{position:absolute;z-index:1090;top:calc(72px + env(safe-area-inset-top));left:10px;border:0;border-radius:18px;min-height:36px;padding:6px 16px;background:#10261c;color:#fff;font:inherit;font-size:15px;font-weight:700;box-shadow:0 2px 8px var(--shade)}#net[hidden]{display:none}
-@media(min-width:860px){#net{left:520px;top:26px}}
+#net{position:absolute;z-index:1090;top:calc(124px + env(safe-area-inset-top));left:10px;border:0;border-radius:18px;min-height:36px;padding:6px 16px;background:#10261c;color:#fff;font:inherit;font-size:15px;font-weight:700;box-shadow:0 2px 8px var(--shade)}#net[hidden]{display:none}
+@media(min-width:860px){#net{left:690px;top:26px}}
 progress{display:block;width:100%;height:12px;margin:8px 0 10px;accent-color:#ff5a00}
 .pack{border-bottom:1px solid var(--line);padding-bottom:12px}.pack .row{border:0}.pack .acts{margin:0}
 .btn:disabled{opacity:.5}.btn .i{width:20px;height:20px}
@@ -860,11 +860,19 @@ textarea.txt{height:auto;padding:10px 12px;font:inherit;font-size:17px;color:inh
 #lC{margin-top:10px}.tips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.tips button{min-height:44px;padding:4px 14px;border-radius:12px;background:var(--wood);font-weight:600;font-size:15px;text-align:left}
 .tot{margin:4px 0}.nt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.why{display:block}.been{font-weight:600}
 .kinds.four{margin-top:10px}
-.spec{grid-template-columns:repeat(4,1fr);gap:6px}.spec button{font-size:14px;min-height:64px}
+.spec{grid-template-columns:repeat(var(--n,4),1fr);gap:6px}.spec button{font-size:14px;min-height:64px}
 .kinds.four{grid-template-columns:repeat(3,minmax(0,1fr))}.kinds.four button{min-height:58px}
 .dv{display:grid;place-items:center;border-radius:13px;background:#2fd08a;color:#04281a;border:2px solid #fff;font-weight:800;font-size:13px;box-shadow:0 1px 4px #0007}.dv.pm{background:#d0127a;color:#fff}.far .dv{font-size:0;clip-path:circle(6px)}
 .lv.pmt{background:#d0127a;color:#fff}.rel a{color:inherit;font-weight:700}
 .row .g .dim{display:block}
+.gap{height:12px}.st4{margin-top:-4px}.st4 div{padding:6px 0}.st4 dd{color:var(--dim)}
+#mode{position:absolute;z-index:940;top:calc(72px + env(safe-area-inset-top));left:10px;display:flex;padding:3px;border-radius:14px;background:var(--sheet);box-shadow:0 2px 10px var(--shade)}
+#mode button{min-width:72px;height:42px;padding:0 14px;border-radius:11px;font-weight:700;color:var(--dim)}#mode button.on{background:var(--spruce);color:var(--on)}
+@media(min-width:860px){#mode{left:520px;top:18px}}
+body.fmode{--spruce:#0b4a7a;--wood:#dcebf7}[data-night] body.fmode{--spruce:#a9d2f5;--wood:#1c3444}
+.acp,.acn{display:grid;place-items:center;border-radius:50%;background:#0b63ce;color:#fff;border:2px solid #fff;box-shadow:0 1px 5px #0008}.acp .i{width:18px;height:18px}.acn{font-weight:800;font-size:14px;border-radius:12px}
+.kin{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.kin span{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:10px;background:var(--wood);font-weight:700}.kin .i{width:20px;height:20px}
+.pl{margin:0 0 12px;padding-left:20px}.pl li{padding:2px 0}
 </style>
 </head>
 <body>
@@ -876,6 +884,7 @@ textarea.txt{height:auto;padding:10px 12px;font:inherit;font-size:17px;color:inh
  <input id="find" type="search" placeholder="Land, town or address" enterkeyhint="search" aria-label="Search land by name or number, a town, or a street address" autocomplete="off">
  <button id="wx" aria-label="Wind and weather at map center">Wind</button>
 </div>
+<div id="mode" role="group" aria-label="Mode"><button data-m="hunt" aria-pressed="true">Hunt</button><button data-m="fish" aria-pressed="false">Fish</button></div>
 <div id="hits" hidden></div>
 <div id="side">
  <button id="gps" aria-label="Show my location"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2.500V6M12 18v3.500M2.500 12H6M18 12h3.500"/></svg></button>
@@ -1060,11 +1069,11 @@ let theme=store.get('theme','auto');const dark=matchMedia('(prefers-color-scheme
 const night=()=>theme==='night'||(theme==='auto'&&dark.matches);
 function setTheme(t){theme=t;store.set('theme',t);document.documentElement.toggleAttribute('data-night',night());document.querySelector('meta[name=theme-color]').content=night()?'#14231c':'#ffffff'}
 setTheme(theme);dark.addEventListener('change',()=>setTheme(theme));
-const on=Object.assign(Object.fromEntries(SRC.map(s=>[s.id,true])),{park:true,bird:true,field:true,trout:false,steel:false,dove:false,parcel:false},store.get('layers',{}));
-let AREAS=[],picked=null;
+const on=Object.assign(Object.fromEntries(SRC.map(s=>[s.id,true])),{park:true,bird:true,field:true,trout:false,steel:false,dove:false,water:false,parcel:false},store.get('layers',{}));
+let AREAS=[],picked=null,FM=!!store.get('fish',false);
 const pinLayer=L.layerGroup().addTo(map),parkLayer=L.layerGroup(),zoneLayer=L.layerGroup(),nyzLayer=L.layerGroup(),lotLayer=L.layerGroup(),nameLayer=L.layerGroup(),birdLayer=L.layerGroup();
 const toLL=rings=>rings.map(r=>r.map(p=>[p[1],p[0]]));
-const style=s=>({color:s.color,weight:map.getZoom()>=11?3:1.4,fillColor:s.color,fillOpacity:baseId==='topo'?.34:.28,dashArray:s.approx?'7 6':null});
+const style=s=>FM?{color:'#4f7f3f',weight:map.getZoom()>=11?2:1,fillColor:'#6fa35a',fillOpacity:.16,dashArray:null}:({color:s.color,weight:map.getZoom()>=11?3:1.4,fillColor:s.color,fillOpacity:baseId==='topo'?.34:.28,dashArray:s.approx?'7 6':null});
 
 function ringArea(rings){ // signed sum: Esri outer rings run clockwise and holes the other way
   let t=0;const R=6371008.8,q=Math.PI/180;
@@ -1118,12 +1127,12 @@ function paint(){
     vis&&!det?s.over.addTo(map):s.over.remove();
     if(s.det)det?s.det.addTo(map):s.det.remove();
     const st=style(s);s.over.eachLayer(l=>l.setStyle(st));s.det?.eachLayer(l=>l.setStyle(st))}
-  on.pastate&&z>=10?zoneLayer.addTo(map):zoneLayer.remove();
+  !FM&&on.pastate&&z>=10?zoneLayer.addTo(map):zoneLayer.remove();
   const lots=on.parcel&&z>=LOT_ZOOM;lots?lotLayer.addTo(map):lotLayer.remove();lots?nameLayer.addTo(map):nameLayer.remove();
-  on.nypark&&z>=10?nyzLayer.addTo(map):nyzLayer.remove();for(const y of[zoneLayer,nyzLayer])if(map.hasLayer(y))y.eachLayer(l=>l.bringToFront());if(lots)lotLayer.eachLayer(l=>{l.setStyle(lotStyle());l.bringToFront()});
+  !FM&&on.nypark&&z>=10?nyzLayer.addTo(map):nyzLayer.remove();for(const y of[zoneLayer,nyzLayer])if(map.hasLayer(y))y.eachLayer(l=>l.bringToFront());if(lots)lotLayer.eachLayer(l=>{l.setStyle(lotStyle());l.bringToFront()});
   if(on.field&&z>=FIELD_ZOOM){fieldLayer.addTo(map);fieldLayer.eachLayer(l=>l.bringToFront());for(const y of[zoneLayer,nyzLayer])if(map.hasLayer(y))y.eachLayer(l=>l.bringToFront())}else fieldLayer.remove();
   $('lots').classList.toggle('on',!!on.parcel);$('lots').setAttribute('aria-pressed',!!on.parcel);
-  paintTrout(z);paintSteel(z);paintDove(z);
+  paintTrout(z);paintSteel(z);paintDove(z);paintAccess();
   picked?.bringToFront?.();halo?.bringToFront();dot?.bringToFront();
   on.park&&z>=13?parkLayer.addTo(map):parkLayer.remove();
   paintBirds()}
@@ -1317,15 +1326,16 @@ const P={
    ${SRC.map(s=>row(s.id,s.color,esc(s.label),s.state_==='failed'?"Couldn't load: "+esc(s.err):s.by?s.by.size+(s.by.size===1?' area':' areas'):'Loading')).join('')}
    <h3>Pheasants</h3>${row('bird','#7a1f12','Stocking sites','Pennsylvania and Ohio')+row('field','#f5b800','Pheasant fields','Shows once you zoom in. Pink ones need an Ohio permit')}
    <h3>Doves</h3>${row('dove','#2fd08a','Dove fields','Ohio and Pennsylvania. Pink ones need an Ohio permit')}
-   <h3>Trout</h3>${row('trout','#16c5ff','Stocked streams and lakes','Pennsylvania. Purple streams have special rules')}
+   <h3>Fishing</h3>${row('water','#0b63ce','Fishing access','Access points, plus public banks in yellow once you zoom in')}
+   ${row('trout','#16c5ff','Stocked streams and lakes','All four states. Purple streams have special rules')}
    ${row('steel','#ff7ab8','Steelhead streams','Ohio, Pennsylvania and New York')}
    <h3>Ohio extras</h3>${row('park','#1558b0','Parking lots','Shows once you zoom in')}
    <p class="dim">${when.length?'Boundaries downloaded '+new Date(Math.min(...when)).toLocaleDateString()+'. They refresh weekly.':''}</p><div class="acts"><button class="btn" id="refresh">Refresh now</button></div>`);
   $('toOff').onclick=()=>show('offline');
-  body.querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>{if(c.dataset.l==='parcel')return setLots(c.checked);on[c.dataset.l]=c.checked;store.set('layers',on);paint();detail();parking();fields();troutDetail();near()});
+  body.querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>{if(c.dataset.l==='parcel')return setLots(c.checked);on[c.dataset.l]=c.checked;store.set('layers',on);paint();if(on.water&&acState==='idle')access();detail();parking();fields();troutDetail();near()});
   body.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{setBase(b.dataset.b);paint();show('layers')});
   body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.v);show('layers')});
-  $('refresh').onclick=()=>{SRC.forEach(s=>{s.detB=null;load(s,true)});flash('Refreshing boundaries')}},
+  $('refresh').onclick=()=>{SRC.forEach(s=>{s.detB=null;load(s,true)});if(FM){access(true);txGo(true)}flash('Refreshing maps')}},
  pins(){
   open(`<div class="head"><h2>${pins.length?pins.length+(pins.length===1?' pin':' pins'):'Pins'}</h2>${X}</div>
    ${pins.map((x,i)=>`<button class="row" data-i="${i}"><span class="pin">${ico((KIND[x.kind]||KIND.other)[0])}</span><span class="g"><b>${esc(x.name)}</b><span class="dim">${esc(x.note||(KIND[x.kind]||KIND.other)[1])}</span></span>${me?`<span class="mi">${far(me.distanceTo(x.p)/MI)}</span>`:''}</button>`).join('')||'<p>Mark a stand, a gate or where the birds got up. Press and hold any spot on the map, or start here.</p>'}
@@ -1367,12 +1377,12 @@ $('find').oninput=()=>{const raw=$('find').value.trim(),q=raw.toLowerCase(),h=$(
   const w=q.replace(/\bsgl\b/,'state game lands').split(/\s+/);
   const m=AREAS.filter(o=>w.every(x=>/^\d+$/.test(x)?o.name.split(/\s+/).some(n=>n===x):o.name.toLowerCase().includes(x))).slice(0,20);
   const row=(t,k,at)=>`<button class="row" ${at}><span class="pin">${PINI}</span><span class="g"><b>${esc(t)}</b><span class="dim">${k}</span></span></button>`;
-  const fw=q.length>3?[...TROUT,...LAKES].filter(o=>w.every(x=>o.n.toLowerCase().includes(x))).map(o=>[map.distance(map.getCenter(),o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]):[];
+  const fw=q.length>3?[...TROUT,...LAKES,...TRX].filter(o=>w.every(x=>o.n.toLowerCase().includes(x))).map(o=>[map.distance(map.getCenter(),o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]):[];
   const fs=q.length>3?STEEL.filter(o=>w.every(x=>(o.n+(x==='steelhead'?' steelhead':'')).toLowerCase().includes(x))).map(o=>[map.distance(map.getCenter(),o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]):[];
   const fd=/\bdov/.test(q)?(dvNames(),DOVES).filter(o=>w.every(x=>(o.n+' doves dove fields').toLowerCase().includes(x))).map(o=>[map.distance(map.getCenter(),o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,6).map(x=>x[1]):[];
   const house=HOUSE.test(raw),place=!house&&(/^\d{5}$/.test(raw)||/^[a-z][a-z .'-]{2,}/i.test(raw));
   const draw=sug=>{
-    const A=(sug||[]).map((x,i)=>row(abbr(x.text),house?'Show this property':'Hunting land near here',`data-g="${i}"`)).join(''),B=m.map((o,i)=>listRow(o,i,o.state)).join('')+fw.map((o,i)=>row(o.n+(o.sec>0?', section '+o.sec:''),'Trout '+(o.lake?'lake':'stream')+(o.co?', '+esc(o.co):''),`data-w="${i}"`)).join('')+fs.map((o,i)=>row(o.n,'Steelhead stream, '+STN[o.st],`data-z="${i}"`)).join('')+fd.map((o,i)=>row(o.n,'Dove fields, '+DVST[o.st],`data-v="${i}"`)).join('');
+    const A=(sug||[]).map((x,i)=>row(abbr(x.text),house?'Show this property':'Hunting land near here',`data-g="${i}"`)).join(''),B=m.map((o,i)=>listRow(o,i,o.state)).join('')+fw.map((o,i)=>row(o.n+(o.sec>0?', section '+o.sec:''),'Trout '+(o.lake?'lake':'stream')+(o.co?', '+esc(o.co):'')+(o.st?', '+TXN[o.st]:''),`data-w="${i}"`)).join('')+fs.map((o,i)=>row(o.n,'Steelhead stream, '+STN[o.st],`data-z="${i}"`)).join('')+fd.map((o,i)=>row(o.n,'Dove fields, '+DVST[o.st],`data-v="${i}"`)).join('');
     // land whose name starts with the typed text goes first, unless a town has exactly that name
     const landFirst=!house&&m.some(o=>o.name.toLowerCase().startsWith(q))&&!sug?.some(x=>x.text.toLowerCase().split(',')[0]===q);
     h.innerHTML=(landFirst?B+A:A+B)
@@ -1566,17 +1576,17 @@ let trBusy=null;const trout=force=>trBusy??=(async()=>{
       if(g?.length){f=g;TROUT=trGroup(f);trYear=y;idb.set('trout',{t:Date.now(),y,f})}}
     trState=TROUT.length?'ok':'failed'}catch{trState='failed'}
   trBusy=null;trB=null;drawTrout();troutDetail();if(panel==='species'&&F.sp==='trout')show('species')})();
-const special=o=>o.regs.some(r=>'dh ff al cr'.includes(kindOf(r))),trCol=o=>special(o)?'#c79bff':'#16c5ff';
+const special=o=>o.st?txSpec(o):o.regs.some(r=>'dh ff al cr'.includes(kindOf(r))),trCol=o=>special(o)?'#c79bff':'#16c5ff';
 const tapTrout=o=>e=>{if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;showTrout(o,e.latlng)};
 function addLine(g,o,paths){const ll=toLL(paths);L.polyline(ll,{color:'#05222e',weight:7,opacity:.75,interactive:false}).addTo(g);L.polyline(ll,{color:trCol(o),weight:4,interactive:false}).addTo(g);L.polyline(ll,{color:'#000',opacity:0,weight:26}).on('click',tapTrout(o)).addTo(g)}
 const wideStyle=()=>({weight:map.getZoom()>=10?4:2.5});
-function paintTrout(z){const sharp=on.trout&&z>=TROUT_ZOOM&&trSeen?.contains(map.getBounds());sharp?troutNear.addTo(map):troutNear.remove();
+function paintTrout(z){paintTx(z);const sharp=on.trout&&z>=TROUT_ZOOM&&trSeen?.contains(map.getBounds());sharp?troutNear.addTo(map):troutNear.remove();
   if(on.trout&&!sharp){const w=wideStyle();troutLayer.addTo(map);troutLayer.eachLayer(l=>{l.setStyle(w);l.bringToFront()})}else troutLayer.remove();
   if(sharp)troutNear.eachLayer(l=>l.bringToFront());
   if(on.trout){lakeLayer.addTo(map);const r=z>=10?9:5;lakeLayer.eachLayer(l=>{l.setRadius(r);l.bringToFront()})}else lakeLayer.remove()}
 function drawTrout(){trSeen=null;troutLayer.clearLayers();lakeLayer.clearLayers();
   for(const o of TROUT)L.polyline(toLL(o.paths),{color:trCol(o),...wideStyle()}).on('click',tapTrout(o)).addTo(troutLayer);
-  for(const o of LAKES)L.circleMarker(o.p,{radius:map.getZoom()>=10?9:5,color:'#fff',weight:2,fillColor:'#16a5d8',fillOpacity:1}).on('click',tapTrout(o)).addTo(lakeLayer);paint()}
+  for(const o of[...LAKES,...TRX.filter(x=>x.lake)])L.circleMarker(o.p,{radius:map.getZoom()>=10?9:5,color:'#fff',weight:2,fillColor:'#16a5d8',fillOpacity:1}).on('click',tapTrout(o)).addTo(lakeLayer);paint()}
 /* Sharp stream lines once you zoom in */
 async function troutDetail(){
   if(!on.trout||map.getZoom()<TROUT_ZOOM||!TROUT.length)return;const v=map.getBounds();if(trB?.contains(v))return;const b=v.pad(.5),n=++trReq,by=new Map(TROUT.map(o=>[o.key,o])),hit=TROUT.filter(o=>o.bounds.intersects(b));
@@ -1587,11 +1597,12 @@ async function troutDetail(){
 const trNear=(p,o)=>{if(o.lake)return map.distance(p,o.p)/MI;const kx=Math.cos(p.lat*Math.PI/180)*69.17,ky=69.05;let m=1e9;
   for(const r of o.paths)for(let i=0;i<r.length;i++){const ax=(r[i][0]-p.lng)*kx,ay=(r[i][1]-p.lat)*ky,q=r[i+1]||r[i],dx=(q[0]-p.lng)*kx-ax,dy=(q[1]-p.lat)*ky-ay,l=dx*dx+dy*dy,u=l?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l)):0;m=Math.min(m,Math.hypot(ax+u*dx,ay+u*dy))}return m};
 const lastNext=o=>{const t=today(),e=o.ev,n=e.find(x=>(x.wk?shift(x.d,6):x.d)>=t),l=e.filter(x=>(x.wk?shift(x.d,6):x.d)<t).pop();return{n,l}};
-const trWhen=o=>{const{n,l}=lastNext(o);return n?'Next stocking: '+evDay(n):l?'Last stocked '+evDay(l).replace('Week','week')+(today().slice(0,4)>l.d.slice(0,4)?', '+l.d.slice(0,4):''):'No dates listed'};
-const trRules=o=>o.regs.map(r=>({r,k:kindOf(r),now:r==='Not listed'?{o:null,k:null,t:'The state map does not list the rules here. Check the rule book.'}:ruleNow(kindOf(r))}));
-const troutIn=o=>o.state!=='PA'||o.acres>60000?[]:[...TROUT.filter(x=>x.bounds.intersects(o.bounds)&&x.paths.some(r=>r.some(q=>inside(L.latLng(q[1],q[0]),o.rings)))),...LAKES.filter(x=>o.bounds.contains(x.p)&&inside(L.latLng(x.p),o.rings))];
+const trWhen=o=>{if(o.st)return txWhen(o);const{n,l}=lastNext(o);return n?'Next stocking: '+evDay(n):l?'Last stocked '+evDay(l).replace('Week','week')+(today().slice(0,4)>l.d.slice(0,4)?', '+l.d.slice(0,4):''):'No dates listed'};
+const trRules=o=>o.st?[{r:'',k:'tx',now:txRule(o)}]:o.regs.map(r=>({r,k:kindOf(r),now:r==='Not listed'?{o:null,k:null,t:'The state map does not list the rules here. Check the rule book.'}:ruleNow(kindOf(r))}));
+const troutIn=o=>o.state!=='PA'?txIn(o):o.acres>60000?[]:[...TROUT.filter(x=>x.bounds.intersects(o.bounds)&&x.paths.some(r=>r.some(q=>inside(L.latLng(q[1],q[0]),o.rings)))),...LAKES.filter(x=>o.bounds.contains(x.p)&&inside(L.latLng(x.p),o.rings))];
 
 function showTrout(o,ll){
+  if(o.st)return showTx(o,ll);
   if(!o.lake){wView=()=>showTrout(o,ll);GAUGES?gMatch():gauges();water([o.ga])}
   panel=null;mark();picked?.remove();picked=ll?L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false}).addTo(map):o.lake?L.circleMarker(o.p,{radius:18,color:'#ff5a00',weight:4,fill:false,interactive:false}).addTo(map):Object.assign(L.polyline(toLL(o.paths),{color:'#ff5a00',weight:15,opacity:.9,interactive:false}),{bringToFront(){}}).addTo(map);if(!ll&&!o.lake)paint();
   const p=ll?[ll.lat,ll.lng]:o.p,t=today(),{n,l}=lastNext(o),R=trRules(o),Sx=FISH.map(([k,w])=>[w,o.sp?.[k]||0]).filter(x=>x[1]),mx=Math.max(...Sx.map(x=>x[1]),1),names=e=>FISH.filter(([k])=>e.sp.includes(k)).map(x=>x[1]).join(', ')||'Not listed';
@@ -1614,25 +1625,28 @@ function seeTrout(o){if(!on.trout){on.trout=true;store.set('layers',on);paint()}
   map.fitBounds(o.lake?L.latLng(o.p).toBounds(1200):o.bounds,{...pd,maxZoom:15});troutDetail()}
 
 function troutPanel(){
-  GAUGES?gMatch():gauges();
-  const p=fromPoint(),S=trSeason(),t=today();F.tk??='all';F.tw??='all';
+  GAUGES?gMatch():gauges();if(txState==='idle')txGo();
+  const p=fromPoint(),S=trSeason(),t=today(),pa=()=>F.ts==='PA';F.tk??='all';F.tw??='all';F.ts??='all';
   const head={ext:`Extended season is open through ${md(shift(S.shut,-1))}`,shut:`Stocked waters are closed until ${md(S.open)}`,reg:`Trout season is open through ${md(S.labor)}`}[S.s];
   const txt={ext:`Keep up to 3 trout a day from stocked trout waters, ${S.min} in. or longer${S.min<9&&t>='2026-07-27'?' (9 in. starting Jan. 1)':''}. Let trout from other waters go. Stocked waters close ${md(S.shut)} and reopen ${md(S.open)} at 8 a.m.`,shut:`The season opens at 8 a.m. Year-round and special rule waters stay open now, and some are catch and release.`,reg:`Keep up to 5 trout a day, ${S.min} in. or longer. Special rule waters differ.`}[S.s];
-  const all=[...TROUT,...LAKES].filter(o=>(F.tk==='all'||(F.tk==='lake')===!!o.lake)&&(F.tw==='all'||F.tw==='gauge'&&o.ga||trRules(o).some(r=>F.tw==='keep'?r.now.k:F.tw==='open'&&r.now.o))).map(o=>[trNear(p,o),o]).sort((a,b)=>a[0]-b[0]);
+  const all=[...(F.ts==='all'||pa()?[...TROUT,...LAKES]:[]),...(pa()?[]:F.ts==='all'?TRX:TRX.filter(o=>o.st===F.ts))].filter(o=>(F.tk==='all'||(F.tk==='lake')===!!o.lake)&&(F.tw==='all'||F.tw==='gauge'&&o.ga||trRules(o).some(r=>F.tw==='keep'?r.now.k:F.tw==='open'&&r.now.o))).map(o=>[trNear(p,o),o]).sort((a,b)=>a[0]-b[0]);
   water(all.slice(0,60).map(x=>x[1].ga));
   const up=all.map(x=>lastNext(x[1]).n).filter(Boolean).sort((a,b)=>a.d<b.d?-1:1)[0];
-  open(`<div class="head"><h2>${F.from==='town'?'Trout near '+esc(town.n):'Pennsylvania trout'}</h2>${X}</div>${spPick()}
-   <div class="stock${S.s==='shut'?' shut':' keep'}"><b>${head}</b><span>${txt} You need a fishing license and a trout permit.</span></div>
-   <div class="stock"><b>${up?'Next stocking on the list: '+evDay(up):t<(TR.y+1)+'-02-01'?TR.y+' stocking is done':'Look up '+t.slice(0,4)+' stocking dates'}</b><span>${up?'Dates can change without notice.':t<(TR.y+1)+'-02-01'?`The ${TR.y+1} schedule usually comes out around Feb. 1. Last year's dates are a good guide.`:'The dates shown here are from '+TR.y+'. Use the state schedule for new ones.'} <a target="_blank" rel="noopener" href="${TROUTLINK}">State schedule</a></span></div>
+  open(`<div class="head"><h2>${F.from==='town'?'Trout near '+esc(town.n):'Trout'}</h2>${X}</div>${spPick()}
+   ${seg('ts',[['all','All'],['PA','Pa.'],['OH','Ohio'],['WV','W.Va.'],['NY','N.Y.']],F.ts)}<div class="gap"></div>
+   ${F.ts==='all'?`<dl class="rel st4">${[['Pennsylvania',S.s==='shut'?`Closed until ${md(S.open)}`:S.s==='ext'?`Keep 3 a day through ${md(shift(S.shut,-1))}`:'Keep 5 a day'],['Ohio','Keep 5 a day, all year'],['West Virginia','Keep 6 a day, all year'],['New York',t.slice(5)>='04-01'&&t.slice(5)<='10-15'?'Keep 5 a day':'Streams: catch and release']].map(([a,b])=>`<div><dt><b>${a}</b></dt><dd>${b}</dd></div>`).join('')}</dl><p class="dim">Special waters differ. Pick a state for its rules and stocking dates.</p>`:''}
+   ${pa()?`<div class="stock${S.s==='shut'?' shut':' keep'}"><b>${head}</b><span>${txt} You need a fishing license and a trout permit.</span></div>
+   <div class="stock"><b>${up?'Next stocking on the list: '+evDay(up):t<(TR.y+1)+'-02-01'?TR.y+' stocking is done':'Look up '+t.slice(0,4)+' stocking dates'}</b><span>${up?'Dates can change without notice.':t<(TR.y+1)+'-02-01'?`The ${TR.y+1} schedule usually comes out around Feb. 1. Last year's dates are a good guide.`:'The dates shown here are from '+TR.y+'. Use the state schedule for new ones.'} <a target="_blank" rel="noopener" href="${TROUTLINK}">State schedule</a></span></div>`:F.ts==='all'?'':txCard(F.ts)}
    ${fromSeg()}${seg('tk',[['all','All'],['stream','Streams'],['lake','Lakes']],F.tk)}${seg('tw',[['all','Any rules'],['open','Open now'],['keep','Can keep'],['gauge','Has gauge']],F.tw)}
-   <p class="dim">${trState==='failed'?"Couldn't load the state's stream map, so only lakes are listed. ":trState==='loading'?'Loading streams. ':''}${all.length?num(all.length)+(all.length===1?' water':' waters')+', closest first.':'Nothing matches.'}</p>
-   ${trState==='failed'?'<div class="acts"><button class="btn" id="tRetry">Try again</button></div>':''}
-   ${all.slice(0,60).map(([d,o],i)=>{const r=trRules(o)[0];return`<button class="row" data-i="${i}"><span class="fdot" style="--c:${o.lake?'#16a5d8':trCol(o)}">${ico(o.lake?'<path d="M3 9c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0M3 15c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/>':FISHI)}</span><span class="g"><b>${esc(o.n)}</b><span class="dim">${o.lake?'Lake. ':`${all.some(z=>z[1]!==o&&z[1].n===o.n&&z[1].co===o.co)&&o.sec?'Section '+o.sec+', ':''}${num(o.tot)} trout. `}${trWhen(o)}${r.now.o===0?'. Closed now':r.now.k===0?'. Catch and release now':''}${flowLine(o)?'. '+flowLine(o):''}</span>${chip(o)}</span><span class="mi">${far(d)}</span></button>`}).join('')}
+   <p class="dim">${(F.ts==='all'||pa())&&trState==='failed'?"Couldn't load Pennsylvania's stream map. ":''}${!pa()&&txState==='failed'?"Couldn't load every state's map. ":''}${trState==='loading'||!pa()&&txState==='loading'?'Loading waters. ':''}${all.length?num(all.length)+(all.length===1?' water':' waters')+', closest first.':'Nothing matches.'}</p>
+   ${trState==='failed'||txState==='failed'?'<div class="acts"><button class="btn" id="tRetry">Try again</button></div>':''}
+   ${all.slice(0,60).map(([d,o],i)=>{const r=trRules(o)[0];return`<button class="row" data-i="${i}"><span class="fdot" style="--c:${o.lake?'#16a5d8':trCol(o)}">${ico(o.lake?'<path d="M3 9c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0M3 15c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/>':FISHI)}</span><span class="g"><b>${esc(o.n)}</b><span class="dim">${o.lake?'Lake. ':`${all.some(z=>z[1]!==o&&z[1].n===o.n&&z[1].co===o.co)&&o.sec?'Section '+o.sec+', ':''}${o.tot?num(o.tot)+' trout. ':''}`}${o.st?TXN[o.st]+'. ':F.ts==='all'?'Pennsylvania. ':''}${trWhen(o)}${o.st&&txSub(o)?'. '+txSub(o):r.now.o===0?'. Closed now':r.now.k===0?'. Catch and release now':''}${flowLine(o)?'. '+flowLine(o):''}</span>${chip(o)}</span><span class="mi">${far(d)}</span></button>`}).join('')}
    <div class="key"><span><i style="--c:#16c5ff"></i>Stocked stream</span><span><i style="--c:#c79bff"></i>Special rules</span></div>
-   <p class="dim">Streams and fish counts: PA Fish and Boat Commission, ${trYear||TR.y}. Water levels: USGS, compared with what is normal for the date. Rules are a summary, so check the book before you keep a fish.</p>
-   <div class="acts"><a class="btn" target="_blank" rel="noopener" href="${TROUTBOOK}">Rule book</a></div>`);
+   ${F.ts==='OH'?'<p class="dim">Starr Lake in Lucas County is on the state list too, but the state gives no map spot for it.</p>':''}${(F.ts==='NY')&&txMiss?`<p class="dim">${txMiss} stocked New York ${txMiss===1?'pond is':'ponds are'} missing here because ${txMiss===1?'its name doesn’t match':'their names don’t match'} the map. See the state list.</p>`:''}
+   <p class="dim">Streams and fish counts: ${F.ts==='PA'?`PA Fish and Boat Commission, ${trYear||TR.y}`:F.ts==='OH'?'Ohio DNR':F.ts==='WV'?'West Virginia DNR':F.ts==='NY'?'New York DEC':'the four state agencies'}. Water levels: USGS, compared with what is normal for the date. Rules are a summary, so check the book before you keep a fish.</p>
+   <div class="acts"><a class="btn" target="_blank" rel="noopener" href="${TXBOOK[F.ts]||TROUTBOOK}">${F.ts==='all'?'Pennsylvania rule book':'Rule book'}</a></div>`);
   spWire();body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const o=all[b.dataset.i][1];showTrout(o);seeTrout(o)});
-  if($('tRetry'))$('tRetry').onclick=()=>{trState='loading';show('species');trout(true)}}
+  if($('tRetry'))$('tRetry').onclick=()=>{if(trState==='failed'){trState='loading';trout(true)}if(txState==='failed')txGo(true);show('species')}}
 
 /* ---------- Species tab: one animal at a time ---------- */
 const STEELI='<path d="M3 15.500C4 8.500 9.500 3.500 17.500 3.500c1.300 0 2.500.200 3.500.500-.300 5.500-4 10.500-10.500 11.700L9 19l-2.200-3.300zM17 7h.010M13.500 5c.200 2 1.300 3.600 3.300 4.500M13 20.500c1.300-1 2.700-1 4 0s2.700 1 4 0"/>';
@@ -1640,8 +1654,8 @@ const PAWI='<ellipse cx="6" cy="11" rx="1.800" ry="2.300"/><ellipse cx="9.700" c
 F.sp??='bird';const BIRDI='<path d="M2.500 19.500 9 13.500M3 15l5-1.500M21.500 6.500 18.800 5.300A2.600 2.600 0 0 0 14.200 6.600c0 2.400-1.700 3.200-3.400 4.200-1.500.9-2.300 1.900-2.300 3.200 0 2.300 1.900 3.500 4.500 3.500 3.700 0 6-2.800 6-6.300V8zM12.500 17.500V21M15 17.200V21"/>';
 const DOVEI='<path d="M21.500 7.500 19 6.300a2.700 2.700 0 0 0-5 .900c-.300 2-2 2.800-4 3.800-2.500 1.300-4.500 3.500-7.500 8 3.500-.300 5.500-1 7-2 1 .700 2.300 1 3.500 1 3.800 0 6.300-3 6.300-7zM10 11c1.500 2.500 3.500 3.500 6 3M12 18v3M14.500 17.700V21M16.800 6.800h.010"/>';
 const SPEC={bird:['Pheasants',BIRDI,()=>birdPanel()],dove:['Doves',DOVEI,()=>dovePanel()],trout:['Trout',FISHI,()=>troutPanel()],steel:['Steelhead',STEELI,()=>steelPanel()]};
-const spPick=()=>`<div class="spec" role="group" aria-label="Species">${Object.entries(SPEC).map(([k,v])=>`<button data-sp="${k}" class="${F.sp===k?'on':''}" aria-pressed="${F.sp===k}">${ico(v[1])}${v[0]}</button>`).join('')}</div>`;
-function spSet(k){F.sp=k;store.set('filter',F);on.bird=on.field=k==='bird';on.trout=k==='trout';on.steel=k==='steel';on.dove=k==='dove';store.set('layers',on);spIcon();paint();fields();if(k==='trout'){if(trState!=='ok')trout();troutDetail()}if(k==='steel'){steel();flows()}if(k==='dove'&&dvState!=='ok')dove()}
+const spPick=()=>`<div class="spec" style="--n:${spOK().length}" role="group" aria-label="Species">${Object.entries(SPEC).filter(x=>spOK().includes(x[0])).map(([k,v])=>`<button data-sp="${k}" class="${F.sp===k?'on':''}" aria-pressed="${F.sp===k}">${ico(v[1])}${v[0]}</button>`).join('')}</div>`;
+function spSet(k){F.sp=k;store.set('filter',F);on.bird=on.field=k==='bird';on.trout=k==='trout';on.steel=k==='steel';on.dove=k==='dove';store.set('layers',on);spIcon();paint();fields();if(k==='trout'){if(trState!=='ok')trout();if(txState==='idle')txGo();troutDetail()}if(k==='steel'){steel();flows()}if(k==='dove'&&dvState!=='ok')dove()}
 function spWire(){body.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const k=b.dataset.sp;spSet(F.sp===k?'':k);show('species')});body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{F[b.dataset.k]=b.dataset.v;store.set('filter',F);show('species')})}
 const spIcon=()=>{document.querySelector('nav [data-p=species] svg').innerHTML=(SPEC[F.sp]||[0,PAWI])[1]};
 function fromPoint(){const home=store.get('home',null);if(F.from==='town'&&!town||F.from==='me'&&!me||F.from==='home'&&!home)F.from='map';return F.from==='town'?town.ll:F.from==='me'?me:F.from==='home'?L.latLng(home):map.getCenter()}
@@ -1688,13 +1702,13 @@ function waterBox(o,steel){if(!o.ga)return`<p class="dim">No stream gauge here.$
   return open+`<h3>Water now ${chip(o)}</h3>${steel?'':`<p>${flowLine(o)}. <span id="sTrend"></span></p>`}${f.q!=null?flowBar(o,f.q):''}<p>${[f.q!=null?guideTalk(o,f.q):'',f.q!=null?normTalk(o,f.q):'',T!=null?(steel?steelTemp:troutTemp)(T):'',o.cl?`It usually clears in ${o.cl} after a big rain.`:'',o.mx?`Wading is very dangerous here above ${num(o.mx)} cfs.`:''].filter(Boolean).join(' ')}${steel?' <span id="sTrend"></span>':''}</p>${link}</div>`}
 /* Rising or falling, compared with a day ago */
 async function runTrend(o){const el=$('sTrend');if(!el||FLOW[o.ga]?.q==null||off())return;try{const v=(await grab(`https://waterservices.usgs.gov/nwis/iv/?format=json&sites=${o.ga}&parameterCd=00060&period=P1D`)).value.timeSeries[0].values[0].value.filter(x=>okNum(x.value));if(v.length<8)return;const a=+v[0].value,b=+v[v.length-1].value,d=(b-a)/Math.max(a,1);if(el.isConnected)el.textContent=d>.1?'Up from '+cfs(a)+' cfs a day ago.':d<-.1?'Down from '+cfs(a)+' cfs a day ago.':'About the same as a day ago.'}catch{}}
-/* Match Pennsylvania gauges to stocked streams: same stream name, within 5 miles of the stretch */
+/* Match gauges to stocked streams: same stream name, within 5 miles of the stretch */
 const wName=s=>s.toLowerCase().replace(/,.*$/,'').replace(/\s+(at|near|nr|below|bl|blw|above|ab|abv|in|along|upstream|downstream|on|@)\b.*$/,'').replace(/\bcr\b\.?|\bck\b/g,'creek').replace(/\bbr\b\.?/g,'branch').replace(/\bnb\b/g,'north branch').replace(/\bsb\b/g,'south branch').replace(/\beb\b/g,'east branch').replace(/\bwb\b/g,'west branch').replace(/\br\b\.?/g,'river').replace(/\s+/g,' ').trim();
-function gMatch(){if(!GAUGES||TROUT.g===GAUGES)return;const by=new Map();for(const g of GAUGES){const k=wName(g[1]);by.set(k,[...(by.get(k)||[]),g])}
-  for(const o of TROUT){let best=null;for(const g of by.get(wName(o.n))||[]){const d=trNear(L.latLng(g[2],g[3]),o);if(d<=5&&(!best||d<best[0]))best=[d,g]}
-    o.ga=best?best[1][0]:'';o.gn=best?best[1][1].replace(/,?\s*PA$/i,'')+(best[0]>=.3?', '+far(best[0])+' away':''):''}TROUT.g=GAUGES}
-const gauges=()=>gBusy??=(async()=>{const c=await idb.get('gauges').catch(()=>null);let l=c?.l;
-  if((!l||Date.now()-c.t>30*864e5)&&!off())try{const t=await grab('https://waterservices.usgs.gov/nwis/site/?format=rdb&stateCd=pa&siteType=ST&hasDataTypeCd=iv&parameterCd=00060&siteStatus=active',1),n=t.split('\n').map(x=>x.split('\t')).filter(x=>x[0]==='USGS'&&+x[4]).map(x=>[x[1],x[2],+x[4],+x[5]]);if(n.length){l=n;idb.set('gauges',{t:Date.now(),l})}}catch{}
+function gMatch(){if(!GAUGES||TROUT.g===GAUGES&&TRX.g===GAUGES)return;const by=new Map();for(const g of GAUGES){const k=wName(g[1]);by.set(k,[...(by.get(k)||[]),g])}
+  for(const o of[...TROUT,...TRX]){if(o.lake)continue;let best=null;for(const g of by.get(wName(o.n))||[]){const d=trNear(L.latLng(g[2],g[3]),o);if(d<=5&&(!best||d<best[0]))best=[d,g]}
+    o.ga=best?best[1][0]:'';o.gn=best?best[1][1].replace(/,?\s*(PA|NY|OH|WV|W\.? ?VA|OHIO)\.?$/i,'')+(best[0]>=.3?', '+far(best[0])+' away':''):''}TROUT.g=TRX.g=GAUGES}
+const gauges=()=>gBusy??=(async()=>{const c=await idb.get('gauges4').catch(()=>null);let l=c?.l;
+  if((!l||Date.now()-c.t>30*864e5)&&!off())try{const T=await Promise.allSettled(['pa','ny','oh','wv'].map(s=>grab(`https://waterservices.usgs.gov/nwis/site/?format=rdb&stateCd=${s}&siteType=ST&hasDataTypeCd=iv&parameterCd=00060&siteStatus=active`,1))),t=T.map(x=>x.value||'').join('\n'),n=t.split('\n').map(x=>x.split('\t')).filter(x=>x[0]==='USGS'&&+x[4]).map(x=>[x[1],x[2],+x[4],+x[5]]);if(n.length){l=n;idb.set('gauges4',{t:T.every(x=>x.value)?Date.now():0,l})}}catch{}
   gBusy=null;if(l){GAUGES=l;gMatch();if(panel==='species'&&F.sp==='trout'){const y=body.scrollTop;show('species');body.scrollTop=y}else if(wView&&$('tWater')){const y=body.scrollTop;wView();body.scrollTop=y}}})();
 
 /* ---------- Steelhead ----------
@@ -1962,6 +1976,117 @@ function dovePanel(){
   spWire();body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const s=all[b.dataset.i][1];showDove(s);seeDove(s)});
   if($('dRetry'))$('dRetry').onclick=()=>{dove(true);show('species')}}
 
+/* ---------- Trout in Ohio, West Virginia and New York ----------
+   Ohio: ODNR's 2026 release list (its dates are published each March). West Virginia: WVDNR stocked streams and public lakes, live.
+   New York: DEC trout stream reaches and the spring stocking list, live. New York lakes get their map spot from the USGS names list. */
+const TXN={OH:'Ohio',PA:'Pennsylvania',WV:'West Virginia',NY:'New York'},OHT=[["Barnesville Reservoir 4","Belmont",39.9732,-81.1572,["0311"],"a"],["St. Clairsville Reservoir","Belmont",40.0659,-80.9201,["0311"],""],["Rio Grande Reservoir","Gallia",38.8829,-82.3903,["0312"],""],["Englewood North Park Pond","Montgomery",39.8793,-84.2747,["0312"],"a"],["Foundation Park","Knox",40.3822,-82.4951,["0313"],""],["Heritage Park, Palm Pond","Franklin",39.8494,-82.8853,["0313"],""],["Quarry Park","Marion",40.6092,-83.1524,["0313"],""],["Caldwell Lake","Ross",39.2288,-82.9517,["0313"],""],["Adams Lake","Adams",38.8134,-83.5166,["0313"],""],["Blue Limestone Park","Delaware",40.3017,-83.0826,["0318"],""],["Mt. Gilead Lake","Morrow",40.5485,-82.8089,["0318"],""],["Lamping Homestead Lake","Monroe",39.6304,-81.1901,["0318"],""],["Reserves Pond","Butler",39.3819,-84.4473,["0318"],""],["Harry Wolfe Park","Union",40.1526,-83.2328,["0319"],""],["Buckeye Park Lake","Washington",39.4195,-81.426,["0319"],""],["Jesse Owens Wildlife Area Pond MB165","Morgan",39.73,-81.73,["0319"],"a"],["Delaware State Park Pond","Delaware",40.3789,-83.0706,["0320"],"ya"],["Pattison Park Pond","Clermont",39.12,-84.1501,["0320"],""],["Restoration Park Pond","Clark",39.8694,-83.9951,["0320"],""],["Franklin Park Pond","Franklin",39.9653,-82.953,["0323","0413"],""],["Goodale Park Pond","Franklin",39.9752,-83.0068,["0323","0413"],""],["Krumm Park Pond","Franklin",39.9887,-82.9215,["0323","0413"],""],["Linden Park Pond","Franklin",40.0178,-82.9759,["0323","0413"],""],["Schiller Park Pond","Franklin",39.9418,-82.9914,["0323","0413"],""],["Westgate Park Pond","Franklin",39.9453,-83.0855,["0323","0413"],""],["Whetstone Park Pond","Franklin",40.044,-83.026,["0323","0413"],""],["Blue Rock Lake","Muskingum",39.8159,-81.8478,["0325"],""],["Jackson Park Lake","Guernsey",39.9607,-81.5448,["0325"],""],["Tecumseh Lake","Perry",39.6001,-82.2115,["0325"],""],["Boettler Park Pond","Summit",40.9175,-81.4656,["0326"],""],["Monument Park Pond","Stark",40.811,-81.393,["0326"],"a"],["Stadium Park Pond","Stark",40.8186,-81.3935,["0326"],""],["Rush Run Wildlife Area Pond","Preble",39.5956,-84.6085,["0326"],""],["Cenci Park Lake","Fairfield",39.7056,-82.6043,["0327"],""],["Jefferson Lake","Jefferson",40.4633,-80.7982,["0327"],""],["Petros Lake","Stark",40.7576,-81.4528,["0327"],""],["Perry County Gun Club Lake","Perry",39.7635,-82.2406,["0327"],""],["Cowan Lake Youth Pond","Clinton",39.3892,-83.8981,["0328"],"yea"],["Forest Hill Pond","Cuyahoga",41.5228,-81.5762,["0330"],""],["Shadow Lake","Cuyahoga",41.3826,-81.481,["0330"],""],["Westlake Recreation Center Pond","Cuyahoga",41.4454,-81.9389,["0330"],""],["Rowland Nature Preserve Lake","Lorain",41.3693,-82.1468,["0331"],"a"],["Veteran's Park Pond","Lake",41.7153,-81.3458,["0331"],""],["Beartown Lake, lower","Geauga",41.3545,-81.296,["0401"],""],["Blue Heron Preserve Pond","Geauga",41.4672,-81.1899,["0401"],""],["East Palestine Park Pond","Columbiana",40.8306,-80.547,["0402"],""],["Wingfoot Wildlife Area Pond","Portage",41.017,-81.3619,["0402"],"a"],["Penrod Lake","Athens",39.345,-82.265,["0402"],"a"],["Antrim Lake","Franklin",40.0785,-83.0377,["0403"],"e"],["Rose Lake","Hocking",39.4249,-82.5379,["0403"],"e"],["Tawawa Lake","Shelby",40.2875,-84.1411,["0403"],""],["Mallard Lake, Oak Openings Metropark","Lucas",41.5566,-83.8539,["0404"],"ea"],["Pearson Metropark Lake","Lucas",41.6442,-83.4375,["0404"],"e"],["Yoctangee Park Lake","Ross",39.3391,-82.9845,["0404"],"e"],["Pike Lake","Pike",39.1606,-83.2199,["0406"],"e"],["Lamberjack Lake","Seneca",41.1581,-83.4366,["0408"],""],["Schoonover Lake","Allen",40.7467,-84.0966,["0408"],""],["Sycamore State Park Pond, large","Montgomery",39.8035,-84.3607,["0408"],"a"],["Sycamore State Park Pond, small","Montgomery",39.8023,-84.358,["0408"],"a"],["Davis Lake","Auglaize",40.575,-84.41,["0409"],"a"],["Taylorsville Poplar Creek Pond","Montgomery",39.8757,-84.1701,["0409"],"a"],["Turtle Pond, Countryside Park","Montgomery",39.6298,-84.1847,["0409"],""],["Swanton Waterworks Reservoir","Lucas",41.5694,-83.877,["0410"],""],["Williams Park Pond","Sandusky",41.3873,-83.3155,["0410"],""],["Stoner Pond","Lucas",41.608,-83.48,["0411"],"ea"],["Kountry Resort Campground Pond","Meigs",39.0395,-81.9581,["0411"],"e"],["Caesar Creek Youth Pond","Warren",39.5145,-84.03,["0411"],"yea"],["Crystal Lake","Preble",39.7422,-84.639,["0411"],"e"],["Rocky Fork South Beach Pond","Highland",39.1851,-83.5297,["0411"],"yea"],["Al Lease Park Pond","Portage",41.1595,-81.3846,["0417"],""],["Kiwanis Recreation Park Pond","Lake",41.7304,-81.2377,["0417"],""],["Home of the Brave Park Pond","Hamilton",39.2782,-84.289,["0423"],""],["Meadow Ridge MetroPark, Mirror Pond","Butler",39.5168,-84.4596,["0423"],""],["Maumee Bay State Park Nature Center Pond","Lucas",41.6837,-83.3673,["0424"],"e"],["Ashley Upground Reservoir","Delaware",40.4085,-82.944,["0425"],"ea"],["Deer Run, Symmes Township Pond","Hamilton",39.2747,-84.2807,["0425"],"ea"],["Infirmary Mound Park, Mirror Lake","Licking",40.0256,-82.5211,["0425"],"e"],["East Harbor State Park Pond","Ottawa",41.5446,-82.8203,["0425"],"ea"],["Malabar Farm State Park Inn Pond","Richland",40.6495,-82.3981,["0425"],""],["Olander Lake","Lucas",41.6903,-83.7089,["0425"],"e"],["Sleepy Hollow Park Pond","Lucas",41.6509,-83.6399,["0425"],"e"],["Ohio Canal Lock 4, St. Helena Heritage Park","Stark",40.8881,-81.5981,["0425"],"e"],["Turkey Creek Lake","Scioto",38.7365,-83.1932,["0425"],"e"],["Harmony Lake, Liberty Park","Highland",39.2329,-83.6057,["0425"],"e"],["Eyman Park","Fayette",39.54,-83.4457,["0502"],"e"],["Sunbury Upground Reservoir 2","Delaware",40.2485,-82.8528,["0502"],"e"],["Cross Roads Industrial Ponds","Crawford",40.8308,-82.9632,["0502"],"e"],["Giertz Lake","Hancock",41.0317,-83.5591,["0502"],"e"],["Starr Lake","Lucas",0.0,0.0,["0502"],"e"],["Tuscora Park Pond","Tuscarawas",40.5014,-81.4443,["0502"],"e"],["Walker Road Pond","Lorain",41.4889,-81.9707,["0502"],"e"],["Mounts Park Pond, small","Warren",39.3598,-84.1776,["0509"],"e"],["Ohio & Erie Canal","Cuyahoga",41.4317,-81.6566,["0516"],"ea"]],OHTY=2026;
+const TXWV=n=>`https://services.wvgis.wvu.edu/arcgis/rest/services/Applications/dnrRec_fishing/MapServer/${n}/query`,TXNY='https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Inland_Trout_Stream_Fishing/FeatureServer/0/query',TXSODA='https://data.ny.gov/resource/d9y2-n436.json',GNIS=n=>`https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/${n}/query`;
+const TXLINK={OH:['State stocking list','https://ohiodnr.gov/troutstockings'],WV:['Recently stocked','https://wvdnr.gov/fish-stocking'],NY:['State stocking list','https://dec.ny.gov/things-to-do/freshwater-fishing/stocking/spring-trout-stocking']};
+const TXBOOK={OH:'https://ohiodnr.gov/buy-and-apply/hunting-fishing-boating/fishing-resources',PA:TROUTBOOK,WV:'https://wvdnr.gov/fishing-regulations',NY:'https://dec.ny.gov/things-to-do/freshwater-fishing/regulations'};
+/* Ohio's three fall brown trout streams: name on the stream map, label, county, box */
+const OHBT=[['Mad River','Mad River','Champaign, Clark, Logan',[-83.95,39.85,-83.55,40.35]],['Clear Fork Mohican River','Clear Fork of the Mohican River','Richland, Ashland',[-82.7,40.5,-82.25,40.75]],['Clear Creek','Clear Creek','Fairfield, Hocking',[-82.8,39.5,-82.5,39.68]]];
+/* West Virginia stocking codes, 2026 regulations: words, then the part of the year it covers */
+const WVC={Q:['once, in the first week of March','03-01','03-07'],BW:['twice a month, February through April','02-01','04-30'],W:['once in January, twice in February, then every week March through May','01-01','05-31'],M:['once a month, February through May','02-01','05-31'],MJ:['once a month, January through April','01-01','04-30'],XBW:['twice a month, once the area opens in spring','04-01','04-30'],V:['on no set schedule','',''],CR:['on no set schedule','',''],MD:['by Maryland','','']};
+let TRX=[],TXLAKES=[],txState='idle',txY=2026,txB=null,txMiss=0;const txLines=L.layerGroup();
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s,tidy=s=>String(s||'').replace(/\s+/g,' ').trim();
+const spCode=s=>[[/brook/i,'k'],[/brown/i,'b'],[/rainbow/i,'r']].filter(x=>x[0].test(s||'')).map(x=>x[1]).join('');
+/* "3rd week in April" becomes the Monday of that week. Plain months and seasons stay as words. */
+const MON=['january','february','march','april','may','june','july','august','september','october','november','december'];
+function nyEv(s,y,sp){const m=/(\d)(?:st|nd|rd|th) week (?:in|of) (\w+)/i.exec(s||''),i=m?MON.indexOf(m[2].toLowerCase()):-1;return i<0?[]:[{d:ymd(dayOf(y,i,1,+m[1])),wk:true,sp}]}
+/* Which part of the West Virginia stocking season a day falls in */
+function wvNow(code,t){const[c,f]=String(code||'').split(/-(?=F|Q)/),y=+t.slice(0,4),W=[],v=WVC[c];
+  for(const k of[y,y+1]){if(v?.[1])W.push([k+'-'+v[1],k+'-'+v[2]]);if(f==='F'){const a=dayOf(k,9,1,3);W.push([ymd(a),shift(ymd(a),11)])}}
+  W.sort();return{on:W.find(([a,b])=>t>=a&&t<=b),next:W.find(([a])=>a>t),say:v?v[0]:'',fall:f==='F'}}
+function txRule(o,t=today()){const k=t.slice(5),keep=(t,x)=>({o:1,k:1,t,...x}),go=(t,x)=>({o:1,k:0,t,...x}),ask=t=>({o:null,k:null,t});
+  if(o.st==='OH'){if(!o.lake)return keep('Open all year. Keep up to 2 trout a day, 12 in. or longer.');
+    if(o.youth)return ask('State park youth pond. It is youth only for a week after stocking, open to everyone through April 30, then youth only again.');return keep('Open all year. Keep up to 5 trout a day.')}
+  if(o.st==='WV'){const r=o.reg||'',k6='Keep up to 6 trout a day, any size.';
+    if(/maryland/i.test(r))return ask('Maryland fishing rules apply here. Check them before you keep a fish.');
+    if(/class q/i.test(r))return k>='03-01'&&k<='05-31'?ask('March through May, only children 14 and under and people with a Class Q permit can fish here. They can keep 4 trout a day.'):keep('Open. '+k6+' March through May it is for children 14 and under and Class Q permit holders only.');
+    if(/delayed/i.test(r))return k>='05-16'&&k<='10-31'?keep('Open. '+k6+' Catch and release starts November 1.'):go('Open, daylight hours only. Let every trout go through May 15. Artificial lures and flies only.');
+    if(/catch/i.test(r))return go('Open all year, daylight hours only. Let every trout go. Artificial lures and flies only.');
+    if(/fly/i.test(r))return{o:1,k:null,t:'Open all year, fly fishing only. Check the rule book before you keep a trout.'};return keep('Open all year. '+k6)}
+  if(o.lake){if(o.sp1==='k')return k>='04-01'&&k<='10-15'?keep('Brook trout are open through October 15. Keep up to 5 a day.'):{o:0,k:0,t:'Brook trout are closed until April 1.'};
+    return keep('Brown and rainbow trout are open all year. Keep up to 5 a day, no more than 2 over 12 in. Some lakes have their own rules.')}
+  const s=/All Year/i.test(o.hr)||k>='04-01'&&k<='10-15'?o.hr:o.cr||o.hr,d=[.../(\w+) (\d+) - (\w+) (\d+)/.exec(s||'')||[]],q=(a,b)=>{const i=MON.indexOf(String(a).toLowerCase());return i<0?'':String(i+1).padStart(2,'0')+'-'+String(b).padStart(2,'0')},a=q(d[1],d[2]),b=q(d[3],d[4]),inn=!a||!b?/All Year/i.test(s||''):a<=b?k>=a&&k<=b:k>=a||k<=b,lim=/Daily Limit - (\d+)\s*(.*)/i.exec(s||'');
+  if(!s)return ask('The state map does not list the rules here. Check the rule book.');const thru=b?` Through ${md('2026-'+b)}.`:'';
+  if(!inn)return ask('The listed rule is: '+s.replace(/[″”]/g,' in.')+'.');const fly=/Artificial Lures/i.test(s)?' Artificial lures only.':'';
+  if(/Catch and Release/i.test(s))return go((/All Year/i.test(s)?'Open all year.':'Open.')+' Let every trout go.'+fly+thru);
+  return lim?keep(`Open. Keep up to ${lim[1]} a day${lim[2]?', '+lim[2].replace(/^with /,'').replace(/[″"]/g,' in.').replace(/,.*$/,'').replace(/\.$/,''):''}.`+fly+thru):ask(s)}
+/* One line on stocking, for lists */
+function txWhen(o,t=today()){
+  if(o.st==='WV'){if(!o.code)return'Not stocked';if(!WVC[o.code.split(/-(?=F|Q)/)[0]])return'Stocking schedule not listed';const w=wvNow(o.code,t);return w.on?'Stocking season now, through '+md(w.on[1]):w.next?'Stocking starts '+md(w.next[0]):'Stocked '+w.say}
+  if(!o.lake&&o.st==='OH')return'Brown trout stocked in the fall';if(o.st==='NY'&&!o.tot)return'Wild trout, not stocked';
+  const{n,l}=lastNext(o);if(n)return'Next stocking: '+evDay(n);if(l)return'Last planned stocking: '+evDay(l).replace('Week','week')+(t.slice(0,4)>l.d.slice(0,4)?', '+l.d.slice(0,4):'');return o.sched?'Planned for '+o.sched+' '+txY:'No dates listed'}
+const txSpec=o=>o.st==='WV'?/catch|delayed|fly|class q|maryland/i.test(o.reg||''):o.st==='NY'?!o.lake&&(!o.tot||/All Year/i.test(o.hr)||/^Wild/.test(o.cat)):false;
+const mid2=r=>{const q=r.reduce((a,b)=>b.length>a.length?b:a,r[0]||[]);const p=q[Math.floor(q.length/2)];return p?[p[1],p[0]]:null};
+function txBuild(d){const out=[],line=(x,g)=>{const p=mid2(g);if(!p)return;out.push({ev:[],regs:[],paths:g,p,bounds:L.latLngBounds(toLL(g).flat()),...x})};
+  OHT.forEach(([n,co,la,lo,ds,f])=>{if(la)out.push({key:'OH'+n,st:'OH',lake:true,n,co,p:[la,lo],regs:[],ev:ds.map(x=>({d:`${OHTY}-${x.slice(0,2)}-${x.slice(2)}`,sp:'r'})),youth:f.includes('y'),event:f.includes('e'),approx:f.includes('a')})});
+  for(const[nm,n,co,w]of OHBT){const g=(d.oh||[]).filter(x=>x[0]===nm&&x[1].some(r=>{const q=r[Math.floor(r.length/2)];return q[0]>=w[0]&&q[0]<=w[2]&&q[1]>=w[1]&&q[1]<=w[3]})).flatMap(x=>x[1]);if(g.length)line({key:'OHS'+nm,st:'OH',n,co},g)}
+  const by=new Map();for(const[n,reg,co,code,ext,mi,g]of d.wv||[]){const k='WV'+[n,reg,co,code].join('|'),o=by.get(k);if(o){o.g.push(...g);o.mi+=mi;if(ext&&!o.ext.includes(ext))o.ext.push(ext)}else by.set(k,{g:[...g],mi,ext:ext?[ext]:[],x:{key:k,st:'WV',n,co,reg,code:code==='NS'?'':code||'?'}})}
+  for(const o of by.values())line({...o.x,mi:o.mi,ext:o.ext},o.g);
+  TXLAKES=(d.wl||[]).map(([n,co,la,lo,ac,dp,fi,ow,code,tr])=>({st:'WV',n,co,p:[la,lo],ac,dp,fi,ow,code,tr}));
+  for(const o of TXLAKES)if(o.tr&&o.code&&o.code!=='NS')out.push({key:'WVL'+o.n+'|'+o.co,st:'WV',lake:true,n:o.n,co:o.co,p:o.p,regs:[],ev:[],code:o.code,ac:o.ac,ow:o.ow});
+  txY=d.y||2026;const ny=new Map();for(const[id,n,cat,hr,cr,sp,sc,tot,de,mi,g]of d.ny||[]){const k='NY'+id,o=ny.get(k);if(o)o.g.push(...g);else ny.set(k,{g:[...g],x:{key:k,st:'NY',n,cat,hr,cr,sp1:spCode(sp),sched:/week|month|spring|fall|\b(march|april|may|june)\b/i.test(sc||'')?sc.replace(/^(\d)/,'the $1'):'',ev:nyEv(sc,txY,spCode(sp)),tot,de,mi}})}
+  for(const o of ny.values())line(o.x,o.g);
+  for(const[n,co,tw,la,lo,R]of d.np||[]){const ev=new Map();for(const[dt,num,sp,sz]of R){const e=nyEv(dt,txY,spCode(sp))[0];if(e){const o=ev.get(e.d);if(o)o.sp+=e.sp;else ev.set(e.d,e)}}
+    const c=[...new Set(R.map(r=>spCode(r[2])))].sort().join('');out.push({key:'NYL'+n+'|'+co,st:'NY',lake:true,n,co,tw,p:[la,lo],regs:[],ev:[...ev.values()].sort((a,b)=>a.d<b.d?-1:1),sched:ev.size?'':[...new Set(R.map(r=>r[0]))].join(', '),sp1:c,rows:R,tot:R.reduce((a,r)=>a+r[1],0)})}
+  txMiss=d.miss||0;TRX=out;gMatch();drawTx();drawTrout()}
+const txLake=/\b(lakes?|ponds?|reservoir|res|flow)\b/i,txFlow=/\b(creek|brook|river|stream|kill|outlet|inlet|branch|run)\b/i;
+async function nyPonds(){const rows=await grab(TXSODA+'?'+new URLSearchParams({$limit:'5000',$select:'year,county,town,waterbody,date,number,species_name,size_inches',$where:"waterbody like '%Lake%' OR waterbody like '%Pond%' OR waterbody like '%Reservoir%' OR waterbody like '%Flow%'"})),by=new Map();
+  for(const r of rows){const n=tidy(r.waterbody);if(!txLake.test(n)||txFlow.test(n.replace(txLake,''))&&/\b(creek|brook|stream|outlet|inlet)$/i.test(n))continue;const k=n+'|'+r.county;(by.get(k)||by.set(k,{n,co:r.county,tw:r.town,R:[]}).get(k)).R.push([r.date,+r.number||0,r.species_name,r.size_inches])}
+  const want=[...by.values()],plain=n=>n.replace(/\s*\(.*?\)/g,'').replace(/\bRes\b\.?/,'Reservoir').trim(),names=[...new Set(want.map(w=>plain(w.n)))],spot={};
+  const bad=(await Promise.allSettled(chunks(names,45).map(async l=>{for(const f of await query(GNIS(7),{where:`state_alpha='NY' AND gaz_name IN (${l.map(n=>"'"+n.replace(/'/g,"''")+"'").join()})`,outFields:'gaz_name,county_name',geometryPrecision:'5'}))if(f.geometry){const k=f.attributes.gaz_name.toLowerCase();(spot[k]??=[]).push([f.attributes.county_name,f.geometry.y,f.geometry.x])}}))).some(x=>x.status==='rejected');if(bad)throw Error('names');
+  const out=[];let miss=0;for(const w of want){const s=spot[plain(w.n).toLowerCase()]||[],h=s.filter(x=>x[0]===w.co),g=h[0]||(s.length===1?s[0]:null);if(g)out.push([w.n,w.co,w.tw,+g[1].toFixed(5),+g[2].toFixed(5),w.R]);else miss++}
+  return{np:out,miss,y:Math.max(...rows.map(r=>+r.year||0))||2026}}
+const txGo=force=>txB??=(async()=>{let d=null;txState='loading';
+  const redraw=()=>{const y=body.scrollTop;if(panel==='species'&&F.sp==='trout'){show('species');body.scrollTop=y}else if(panel==='pins')redrawFavs();if(typeof fishTx==='function')fishTx()};
+  try{const c=await idb.get('tx').catch(()=>null);d=c?.d||{};if(!TRX.length||c){txBuild(d);redraw()}
+    if(force||!c||!c.full||Date.now()-c.t>FRESH_DAYS*864e5){const o={maxAllowableOffset:'0.0002',geometryPrecision:'5'},ln=f=>f.filter(x=>x.geometry?.paths?.length),N={...d};let bad=0;
+      const jobs=[
+        query(TXWV(4),{where:'Active=1',outFields:'Name,RegType,County_1,County_2,County_3,StockCode,StockExtent,Mileage',...o}).then(f=>{f=ln(f);if(f.length)N.wv=f.map(({attributes:a,geometry:g})=>[tidy(a.Name),a.RegType||'',[a.County_1,a.County_2,a.County_3].filter(Boolean).join(', '),a.StockCode||'',tidy(a.StockExtent),a.Mileage||0,g.paths])}),
+        query(TXWV(7),{where:'1=1',outFields:'LakeName,County_1,County_2,GIS_Acres,MaxLakeDepth,Owner,StockCode,Trout,ChanCatfish,Crappie,StripBass,LrgmthBass,Musky,SmmthBass,WhtBass,Walleye',maxAllowableOffset:'0.002',geometryPrecision:'5'}).then(f=>{const w=f.filter(x=>x.geometry?.rings?.length&&x.attributes.LakeName).map(({attributes:a,geometry:g})=>{const c=L.latLngBounds(toLL(g.rings).flat()).getCenter();return[tidy(a.LakeName),[a.County_1,a.County_2].filter(Boolean).join(', '),+c.lat.toFixed(5),+c.lng.toFixed(5),Math.round(a.GIS_Acres||0),a.MaxLakeDepth||0,[['LrgmthBass','largemouth bass'],['SmmthBass','smallmouth bass'],['StripBass','striped bass'],['WhtBass','white bass'],['Walleye','walleye'],['Musky','muskie'],['Crappie','crappie'],['ChanCatfish','channel catfish'],['Trout','trout']].filter(x=>a[x[0]]===1).map(x=>x[1]).join(', '),a.Owner||'',a.StockCode||'',a.Trout===1?1:0]});if(w.length)N.wl=w}),
+        query(TXNY,{where:"MGMTCAT<>'Other'",outFields:'REACHID,WATER,MGMTCAT,HARVESTREG,CRREG,STOCKEDSPECIES,SCHEDULE,TOTALTROUT,DESCRIPTION,LENGTH_MILES',...o},true).then(f=>{f=ln(f);if(f.length)N.ny=f.map(({attributes:a,geometry:g})=>[a.REACHID,tidy(a.WATER),a.MGMTCAT||'',a.HARVESTREG||'',a.CRREG||'',a.STOCKEDSPECIES||'',a.SCHEDULE||'',a.TOTALTROUT||0,tidy(a.DESCRIPTION),a.LENGTH_MILES||0,g.paths.map(p=>p.map(q=>q.slice(0,2)))])}),
+        nyPonds().then(x=>Object.assign(N,x)),
+        ...OHBT.map(([nm,,,w])=>query(STNHD,{where:`GNIS_NAME='${nm}'`,outFields:'GNIS_NAME',geometry:w.join(),geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects',...o}).then(f=>{f=ln(f);if(f.length)N.oh=[...(N.oh||[]).filter(x=>x[0]!==nm),...f.map(x=>[nm,x.geometry.paths])]}))];
+      for(const r of await Promise.allSettled(jobs))if(r.status==='rejected')bad++;
+      txBuild(N);if(N.wv||N.ny||N.np)idb.set('tx',{t:bad?0:Date.now(),d:N,full:!bad});txState=N.wv&&N.ny?'ok':'failed'}else txState='ok'}
+  catch{txState='failed';if(!TRX.length)txBuild({})}
+  txB=null;redraw()})();
+function drawTx(){txLines.clearLayers();const z=map.getZoom();for(const o of TRX){if(o.lake)continue;const ll=toLL(o.paths);L.polyline(ll,{color:trCol(o),weight:z>=10?4:2.5,interactive:false}).addTo(txLines);L.polyline(ll,{color:'#000',opacity:0,weight:z>=10?24:10,hit:1}).on('click',tapTrout(o)).addTo(txLines)}}
+function paintTx(z){if(!on.trout){txLines.remove();return}txLines.addTo(map);const a={weight:z>=10?4:2.5},b={weight:z>=10?24:10};txLines.eachLayer(l=>{l.setStyle(l.options.hit?b:a);l.bringToFront()})}
+const txIn=o=>o.acres>60000?[]:TRX.filter(x=>x.st===o.state&&(x.lake?o.bounds.contains(x.p)&&inside(L.latLng(x.p),o.rings):x.bounds.intersects(o.bounds)&&x.paths.some(r=>r.some(q=>inside(L.latLng(q[1],q[0]),o.rings)))));
+const txCo=o=>o.co?o.co+(/,/.test(o.co)?' counties':' County'):'';
+
+function showTx(o,ll){
+  if(!o.lake){wView=()=>showTrout(o,ll);GAUGES?gMatch():gauges();water([o.ga])}
+  panel=null;mark();picked?.remove();picked=ll?L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false}).addTo(map):o.lake?L.circleMarker(o.p,{radius:18,color:'#ff5a00',weight:4,fill:false,interactive:false}).addTo(map):Object.assign(L.polyline(toLL(o.paths),{color:'#ff5a00',weight:15,opacity:.9,interactive:false}),{bringToFront(){}}).addTo(map);if(!ll)txLines.eachLayer(l=>l.bringToFront());
+  const p=ll?[ll.lat,ll.lng]:o.p,t=today(),R=txRule(o),{n,l}=lastNext(o),nm=s=>FISH.filter(([k])=>String(s).includes(k)).map(x=>x[1]).join(', ')||'Not listed',old=e=>(e.wk?shift(e.d,6):e.d)<t;
+  const W=o.st==='WV'&&o.code?wvNow(o.code,t):null,facts=[];
+  if(o.tot)facts.push([num(o.tot),'trout planned in '+txY]);if(o.mi)facts.push([(+o.mi).toFixed(1),'miles']);if(o.ac)facts.push([num(o.ac),'acres']);if(o.st==='OH'&&o.lake)facts.push([n?evDay(n):md(l.d),n?'next release':'last release, '+l.d.slice(0,4)]);
+  const sub=(o.st==='NY'&&!o.tot?'Wild trout stream':o.st==='WV'&&!o.code?'Trout stream, special rules':'Stocked trout '+(o.lake?'lake':'stream'));
+  const stock=o.st==='OH'?o.lake?`<h3>${OHTY} releases</h3><dl class="rel">${o.ev.map(e=>`<div class="${e===n?'next':old(e)?'past':''}"><dt><b>${evDay(e)}</b><span class="dim">Rainbow, 10 to 13 in.</span></dt><dd>${o.event?'<span class="dim">Special event that day</span>':''}</dd></div>`).join('')}</dl>${o.event?'<p>Fishing for the general public may be limited during the event.</p>':''}<p class="dim">${t<'2027-05-31'&&t>OHTY+'-05-31'?'The 2027 list usually comes out around early March. Last year’s dates are a good guide. ':''}Trout don’t last long in warm ponds, so go soon after a release.</p>`
+      :'<h3>Stocking</h3><p>The state stocks brown trout here each fall, usually in October. The line shows the stream, and the stocked part may be shorter.</p>'
+    :o.st==='WV'?W?`<h3>Stocking</h3><p>${WVC[o.code.split(/-(?=F|Q)/)[0]]?`Stocked ${W.say}.${W.fall?' Stocked again once a week for two weeks in October, from the third Monday.':''}`:'The state map does not list a stocking schedule here.'}</p>${W.on||W.next?`<dl class="rel"><div class="next"><dt><b>${W.on?'Stocking season now':'Starts '+md(W.next[0])}</b></dt><dd>${W.on?'Through '+md(W.on[1]):''}</dd></div></dl>`:''}<p class="dim">The state doesn’t say which day it will stock. It posts waters after they are stocked, and the hotline is 304-558-3399. Schedule from the 2026 rules.</p>`:'<h3>Stocking</h3><p>This stretch is not stocked.</p>'
+    :o.tot?`<h3>${txY} stocking plan</h3>${o.rows?`<dl class="rel">${o.rows.map(r=>`<div><dt><b>${esc(cap(String(r[0]||'Date not listed')))}</b><span class="dim">${esc(r[2])}, ${esc(String(r[3]||'').replace(/ inches$/,' in.'))}</span></dt><dd><b>${num(r[1])}</b></dd></div>`).join('')}</dl>`:`<dl class="rel"><div class="${n?'next':''}"><dt><b>${esc(cap(o.sched||'Date not listed'))}</b><span class="dim">${nm(o.sp1)}</span></dt><dd><b>${num(o.tot)}</b></dd></div></dl>`}${o.cat==='Stocked-Extended'?'<p>Extended water: the state stocks it every other week for about two months.</p>':''}<p class="dim">${t>txY+'-07-01'?`The ${txY+1} plan usually comes out in mid-March. `:''}Dates and counts are plans and can change.</p>`:'<h3>Stocking</h3><p>Trout breed here on their own, so the state doesn’t stock it.</p>';
+  open(`<div class="head"><h2>${esc(o.n)}</h2>${X}</div><p class="at">${sub}, ${[o.tw?'Town of '+esc(o.tw):'',esc(txCo(o)),TXN[o.st]].filter(Boolean).join(', ')}</p>
+   ${facts.length?`<div class="facts">${facts.slice(0,2).map(f=>`<div><b${String(f[0]).length>8?' class="fit"':''}>${f[0]}</b><span class="dim">${f[1]}</span></div>`).join('')}</div>`:''}
+   <div class="stock${R.o===0?' shut':R.k?' keep':''}"><b>${R.o===0?'Closed right now':R.o==null?'Special rules':R.k?'You can keep trout':R.k===0?'Catch and release':'Fly fishing only'}</b><span>${esc(R.t)}</span></div>
+   ${o.approx?'<p class="flag">The map spot is close, but not exact. Check the directions on the state list.</p>':''}
+   <div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="tZoom">Show ${o.lake?'the lake':'this stretch'}</button><button class="btn" id="tPin">Drop pin here</button></div>
+   ${o.lake?'':`<div id="tWater">${o.ga?waterBox(o):''}</div>`}
+   ${o.de||o.ext?.length?`<h3>${o.tot||o.code?'Stocked stretch':'Where'}</h3>${o.de?`<p>${esc(o.de.replace(/\.?$/,'.'))}</p>`:''}${(o.ext||[]).map(x=>`<p>${esc(x)}</p>`).join('')}`:''}
+   ${stock}
+   <div class="acts"><a class="btn" target="_blank" rel="noopener" href="${TXLINK[o.st][1]}">${TXLINK[o.st][0]}</a><a class="btn" target="_blank" rel="noopener" href="${TXBOOK[o.st]}">Rule book</a></div>
+   <p class="dim">${o.st==='NY'&&!o.lake?'New York marks public banks with yellow signs. Switch to Fish to see them on the map.':'Stocked streams can still cross private land. Turn on property lines and watch for posted signs.'}</p>`);
+  body.scrollTop=0;$('tPin').onclick=()=>editPin({p,name:o.n,kind:'fish'});$('tZoom').onclick=()=>seeTrout(o);if(o.ga)runTrend(o)}
+/* State cards for the Trout tab */
+function txCard(st){const t=today(),k=t.slice(5),hv=k>='04-01'&&k<='10-15';
+  if(st==='OH')return`<div class="stock keep"><b>Ohio is open all year</b><span>Keep up to 5 trout a day from stocked lakes. On the Mad River and Clear Fork, keep 2 a day, 12 in. or longer. You need a fishing license.</span></div><div class="stock"><b>Releases run March through May</b><span>About 80,000 rainbow trout go into 93 lakes and ponds. ${t>OHTY+'-05-16'?`The dates here are from ${OHTY}. `:''}<a target="_blank" rel="noopener" href="${TXLINK.OH[1]}">State stocking list</a></span></div>`;
+  if(st==='WV')return`<div class="stock keep"><b>West Virginia is open all year</b><span>Keep up to 6 trout a day, any size. You need a fishing license and a trout stamp.</span></div><div class="stock${k<'06-01'?' now':''}"><b>${k<'06-01'?'Stocking season is on':k<'10-15'?'Stocking starts again in October':'Spring stocking starts in January'}</b><span>January through May, plus two weeks in October. The state posts waters after it stocks them. <a target="_blank" rel="noopener" href="${TXLINK.WV[1]}">Recently stocked</a></span></div>`;
+  return`<div class="stock${hv?' keep':''}"><b>${hv?'New York trout season is open':'New York streams are catch and release'}</b><span>${hv?'Through October 15. On most streams keep up to 5 a day, no more than 2 over 12 in.':'Through March 31, with artificial lures only. Harvest starts April 1.'} In lakes and ponds, brown and rainbow trout are open all year. You need a fishing license.</span></div><div class="stock"><b>Stocking runs March to early June</b><span>${t>txY+'-07-01'?`The dates here are from ${txY}. The new plan usually comes out in mid-March. `:`These are the ${txY} plans. `}<a target="_blank" rel="noopener" href="${TXLINK.NY[1]}">State stocking list</a></span></div>`}
+const txSub=o=>{const r=o.reg||'';return/class q/i.test(r)?'Children and Class Q':/catch/i.test(r)?'Catch and release':/delayed/i.test(r)?'Delayed harvest':/fly/i.test(r)?'Fly fishing only':/maryland/i.test(r)?'Maryland rules':/All Year/i.test(o.hr||'')&&/Release/i.test(o.hr)?'Catch and release':''};
+
 /* ---------- Favorites ----------
    Star a stream, lake, pheasant site or hunting area, then see on one screen which are worth a trip and on which day.
    Saved in this browser only. Weather from Open-Meteo, water from USGS, rules and dates from the sections above. */
@@ -1969,15 +2094,17 @@ let FAVS=store.get('favs',[]),fDay=0,FWX={},fwxAt=0,fwxSt='';
 const STARI='<path d="m12 3.500 2.600 5.400 5.900.800-4.300 4.100 1.050 5.900L12 16.900 6.750 19.700l1.050-5.900L3.500 9.700l5.900-.800z"/>';
 /* Pheasant seasons for adults, 2026-27: PA Game Commission and Ohio Administrative Code 1501:31-15-17 */
 const PHOPEN={PA:[['2026-10-24','2026-12-24'],['2026-12-26','2027-02-28']],OH:[['2026-11-06','2027-01-10']]};
-const FKIND={trout:{id:o=>o.lake?'L:'+o.n+'|'+o.co:'T:'+o.key,all:()=>[...TROUT,...LAKES],p:o=>o.p,at:o=>(o.lake?'Trout lake':'Trout stream')+(o.sec?', section '+o.sec:''),ico:o=>`<span class="fdot" style="--c:${o?.lake?'#16a5d8':'#16c5ff'}">${ico(FISHI)}</span>`,go:o=>{showTrout(o);seeTrout(o)}},
+const FKIND={trout:{id:o=>o.st?'X:'+o.key:o.lake?'L:'+o.n+'|'+o.co:'T:'+o.key,all:()=>[...TROUT,...LAKES,...TRX],p:o=>o.p,at:o=>(o.lake?'Trout lake':'Trout stream')+(o.st?', '+TXN[o.st]:o.sec?', section '+o.sec:''),ico:o=>`<span class="fdot" style="--c:${o?.lake?'#16a5d8':'#16c5ff'}">${ico(FISHI)}</span>`,go:o=>{showTrout(o);seeTrout(o)}},
  steel:{id:o=>o.key,all:()=>STEEL,p:o=>o.p,at:o=>'Steelhead, '+STN[o.st],ico:()=>`<span class="fdot" style="--c:#ff7ab8">${ico(STEELI)}</span>`,go:o=>{showSteel(o);seeSteel(o)}},
  bird:{id:o=>o.st+'|'+o.n,all:()=>SITES,p:o=>o.p,at:o=>'Pheasants, '+(o.st==='PA'?'Pennsylvania':'Ohio'),ico:()=>`<span class="fdot" style="--c:#f5b800">${ico(BIRDI)}</span>`,go:o=>{if(!on.bird){on.bird=true;store.set('layers',on)}showBird(o);seeFields(o)}},
  dove:{id:o=>o.key,all:()=>(dvNames(),DOVES),p:o=>o.p,at:o=>'Doves, '+DVST[o.st],ico:()=>`<span class="fdot" style="--c:${DVC}">${ico(DOVEI)}</span>`,go:o=>{showDove(o);seeDove(o)}},
+ water:{id:o=>o.key,all:()=>WTR,p:o=>o.p,at:o=>(o.lake?'Lake':'Stream')+', '+wtWhere(o),ico:o=>o?wtIco(o):`<span class="fdot" style="--c:#7cc0ff">${ico(WAVEI)}</span>`,go:o=>{showWater(o);seeWater(o)},
+  mk:f=>f.w&&{key:f.k,n:f.n,p:f.p,nk:wk2(f.n),st:f.w[0],co:f.w[1],lake:!!f.w[2],b:L.latLngBounds([f.w[3],f.w[4]],[f.w[5],f.w[6]]),acc:[],pub:[]}},
  land:{id:o=>o.state+'|'+o.src.id+'|'+o.name,all:()=>AREAS,p:o=>{const c=o.bounds.getCenter();return[c.lat,c.lng]},at:o=>num(o.acres)+' acres, '+ST[o.state],ico:o=>o?`<span class="fshape">${shape(o)}</span>`:`<span class="fdot" style="--c:#7ea05a">${ico('<path d="M3 19 9 8l4 6 2.500-4L21 19z"/>')}</span>`,go:o=>go(o)}};
 /* Find the live record. If the state renumbers a stream, fall back to the same name close by. */
-const favObj=f=>{const K=FKIND[f.t],l=K.all();return l.find(o=>K.id(o)===f.k)||l.map(o=>[o,(o.name||o.n)===f.n?map.distance(K.p(o),f.p):1e9]).filter(x=>x[1]<5000).sort((a,b)=>a[1]-b[1])[0]?.[0]||null};
+const favObj=f=>{const K=FKIND[f.t],l=K.all();return l.find(o=>K.id(o)===f.k)||l.map(o=>[o,(o.name||o.n)===f.n?map.distance(K.p(o),f.p):1e9]).filter(x=>x[1]<5000).sort((a,b)=>a[1]-b[1])[0]?.[0]||K.mk?.(f)||null};
 const isFav=(t,o)=>FAVS.some(f=>f.t===t&&f.k===FKIND[t].id(o));
-function setFav(t,o){const K=FKIND[t],k=K.id(o),had=isFav(t,o);FAVS=had?FAVS.filter(f=>!(f.t===t&&f.k===k)):[...FAVS,{t,k,n:o.name||o.n,p:K.p(o).map(x=>+x.toFixed(5)),a:Date.now()}];
+function setFav(t,o){const K=FKIND[t],k=K.id(o),had=isFav(t,o);FAVS=had?FAVS.filter(f=>!(f.t===t&&f.k===k)):[...FAVS,{t,k,n:o.name||o.n,p:K.p(o).map(x=>+x.toFixed(5)),a:Date.now(),...(t==='water'?{w:[o.st,o.co,o.lake?1:0,...[o.b.getSouth(),o.b.getWest(),o.b.getNorth(),o.b.getEast()].map(x=>+x.toFixed(4))]}:{})}];
   if(!store.set('favs',FAVS))flash("This browser wouldn't save the favorite.");else flash(had?'Removed from favorites':'Added to favorites')}
 /* The star sits beside the close button on every card that can be a favorite */
 function starOn(t,o){const x=body.querySelector('.x');if(!x)return;const b=document.createElement('button'),set=()=>{const f=isFav(t,o);b.className='star'+(f?' on':'');b.setAttribute('aria-pressed',f);b.setAttribute('aria-label',f?'Remove from favorites':'Add to favorites')};
@@ -2000,14 +2127,15 @@ function favCall(f,o,t){const S=[],add=(n,w)=>S.push([n,w]),x=wxDay(f.p,t);let i
     if(l&&l[1]==='nm'&&F2.q>=400)add(1,'Flow is normal, but this is big water');else if(l)add({ok:2,nm:2,lo:1,hi:1,no:0}[l[1]],{Low:'Flow is low','Good flow':'Flow is good',High:'Flow is high','Too high':'Flow is too high','Below normal':'Flow is below normal',Normal:'Flow is normal','Above normal':'Flow is above normal','Well above normal':'Flow is well above normal'}[l[0]]);
     if(T!=null)T>=68?add(0,'Water is too warm, '+T+'°F'):T<40&&add(1,'Water is cold, '+T+'°F')};
   if(f.t==='steel'){const R=stRule(o,t),n=stNow(t);if(!R.o)add(0,R.h);else if(n<0)add(0,'Steelhead are out in the lake');else{add(2,STYEAR[n][2]);wet()}}
-  if(f.t==='trout'){const R=o.regs.map(r=>r==='Not listed'?{o:null}:ruleNow(kindOf(r),t));if(R.every(r=>r.o===0))add(0,'Closed until '+md(trSeason(t).open));else{if(R.every(r=>r.o==null))add(1,'Check the rules for this water');else{add(2,'Open');if(R.every(r=>!r.k))info='Catch and release'}
+  if(f.t==='trout'){const R=o.st?[txRule(o,t)]:o.regs.map(r=>r==='Not listed'?{o:null}:ruleNow(kindOf(r),t));if(R.every(r=>r.o===0))add(0,o.st?'Season is closed':'Closed until '+md(trSeason(t).open));else{if(R.every(r=>r.o==null))add(1,'Check the rules for this water');else{add(2,'Open');if(R.every(r=>!r.k))info='Catch and release'}
      wet()}const n=o.ev.find(e=>(e.wk?shift(e.d,6):e.d)>=t);if(n)info=(info?info+'. ':'')+'Next stocking: '+evDay(n)}
+  if(f.t==='water'&&o.ga)wet();
   if(f.t==='bird'){const W=PHOPEN[o.st],w=W.find(([a,b])=>t>=a&&t<=b),R=REL[o.st];
     if(!w)add(0,t>W[W.length-1][1]?'Season is over':t<W[0][0]?'Season opens '+md(W[0][0]):'Season is closed that day');
     else{const i=R.findLastIndex((r,i)=>r[1]<=t&&goes(o,i)),r=R[i];if(!r)add(1,'No birds released yet');else{const d=Math.round((new Date(t+'T12:00')-new Date(r[2]+'T12:00'))/864e5);d<=0?add(2,'Birds going out '+span(r)):d<=7?add(2,'Birds released '+span(r)):add(1,'Last birds went out '+span(r))}}
     if(o.permit)info=o.open?'Some fields need a permit':'Permit only'}
   if(f.t==='dove'){const d=dvDay(o.st,t);if(!d.o)add(0,d.h);else{if(t.slice(5)>='09-01'&&t.slice(5)<='09-02'&&dvPerm(o))add(1,'Permit holders only today');else add(2,t===d.w[1]?d.n?'Last day until '+md(d.n[0]):'Last day of the season':'Season is open');if(t.slice(5)<='09-02'&&t.slice(5)>='09-01'&&dvSome(o)&&!dvPerm(o))info='Some fields are permit only'}}
-  if(x&&!S.some(s=>s[0]===0)){if(x.c>=95)add(0,'Storms are likely');else if(x.g>=45)add(0,'Gusts to '+Math.round(x.g)+' mph');else if(x.w>=22)add(1,'Windy, up to '+Math.round(x.w)+' mph');else if(x.pr>=70&&x.c>=51)add(1,SKY(x.c)+' is likely');else if(x.hi<15)add(1,'Bitter cold');else if(f.t==='land')add(2,'Weather looks fine')}
+  if(x&&!S.some(s=>s[0]===0)){if(x.c>=95)add(0,'Storms are likely');else if(x.g>=45)add(0,'Gusts to '+Math.round(x.g)+' mph');else if(x.w>=22)add(1,'Windy, up to '+Math.round(x.w)+' mph');else if(x.pr>=70&&x.c>=51)add(1,SKY(x.c)+' is likely');else if(x.hi<15)add(1,'Bitter cold');else if(f.t==='land'||f.t==='water'&&!S.length)add(2,'Weather looks fine')}
   if(f.t==='land')info='Check what is in season'
   if(!S.length)return{n:null,why:'',info};const n=Math.min(...S.map(s=>s[0])),R=S.filter(s=>s[0]===n);
   const why=n===2?(R.find(s=>/^Flow|^Birds|^Weather/.test(s[1]))||R[0])[1]:R.slice(0,2).map(s=>s[1]).join('. ');return{n,why,info}}
@@ -2018,8 +2146,10 @@ function favPanel(tabs){const t=favDate(),home=store.get('home',null),from=me||h
   /* Pull in whatever the starred places need */
   if(FAVS.some(f=>f.t==='steel')&&stState==='idle')steel()?.then?.(redrawFavs,()=>{});
   if(FAVS.some(f=>f.t==='dove')&&dvState==='idle')dove();
-  if(FAVS.some(f=>f.t==='trout'&&f.k[0]==='T')){if(!TROUT.length&&trBusy)trBusy.then(redrawFavs,()=>{});GAUGES?gMatch():gauges()?.then?.(redrawFavs,()=>{})}
-  const L2=FAVS.map(f=>{const o=favObj(f);return{f,o,c:o?favCall(f,o,t):{n:null,why:'',info:''},d:from?from.distanceTo(f.p)/MI:null}}).sort((a,b)=>(b.c.n??-1)-(a.c.n??-1)||(a.d??0)-(b.d??0)||a.f.a-b.f.a);
+  if(FAVS.some(f=>f.t==='trout'&&f.k[0]==='X')&&txState==='idle')txGo();
+  if(FAVS.some(f=>f.t==='trout'&&f.k[0]!=='L')){if(!TROUT.length&&trBusy)trBusy.then(redrawFavs,()=>{});GAUGES?gMatch():gauges()?.then?.(redrawFavs,()=>{})}
+  const L2=FAVS.map(f=>{const o=favObj(f);if(f.t==='water'&&o){GAUGES||gauges()?.then?.(redrawFavs,()=>{});wtGauge(o)}return{f,o,c:o?favCall(f,o,t):{n:null,why:'',info:''},d:from?from.distanceTo(f.p)/MI:null}}).sort((a,b)=>(b.c.n??-1)-(a.c.n??-1)||(a.d??0)-(b.d??0)||a.f.a-b.f.a);
+  if(FAVS.some(f=>f.t==='water')&&acState==='idle')access();
   water(L2.map(x=>x.o?.ga).filter(Boolean));favWeather();
   const days=[0,1,2,3,4].map(i=>[i,i?new Date(shift(today(),i)+'T12:00').toLocaleDateString('en-US',{weekday:'short'}):'Today']),good=L2.filter(x=>x.c.n===2).length;
   open(`<div class="head"><h2>Favorites</h2>${X}</div>${tabs}
@@ -2044,7 +2174,7 @@ const DEERI='<path d="M9 12.500c0 5 1.200 8.500 3 8.500s3-3.500 3-8.500zM9 12.50
  RABI='<path d="M9.500 11C7.500 8 7 4 8.500 3.300 10 2.700 11.300 6 11.500 10M14.500 11c2-3 2.500-7 1-7.700-1.500-.600-2.800 2.700-3 6.700M12 10c3.200 0 5.500 2.400 5.500 5.500S15.200 21 12 21s-5.500-2.400-5.500-5.500S8.800 10 12 10zM10 15h.010M14 15h.010"/>',
  DUCKI='<path d="M8.500 5.500a2.800 2.800 0 0 1 5.500.700c0 1.800-1 2.500-1 4 0 1.300 1.500 1.800 3.500 1.800 2 0 3.500-.800 4.500-2 .5 5-2.500 8.500-8 8.500-5 0-8-2.500-8-5.500 0-2.500 3.500-3 3.500-5.500L4.500 7zM11 6h.010"/>';
 /* name, icon, color, what the two counters are called, and whether it is a fish */
-const LK={bird:['Pheasant',BIRDI,'#f5b800','Flushed','Bagged'],dove:['Dove',DOVEI,'#2fd08a','Shots','Bagged'],trout:['Trout',FISHI,'#16c5ff','Caught','Kept',1],steel:['Steelhead',STEELI,'#ff7ab8','Caught','Kept',1],deer:['Deer',DEERI,'#d9a066','Seen','Taken'],
+const LK={bird:['Pheasant',BIRDI,'#f5b800','Flushed','Bagged'],dove:['Dove',DOVEI,'#2fd08a','Shots','Bagged'],trout:['Trout',FISHI,'#16c5ff','Caught','Kept',1],steel:['Steelhead',STEELI,'#ff7ab8','Caught','Kept',1],fish:['Other fish',FISHI,'#7cc0ff','Caught','Kept',1],deer:['Deer',DEERI,'#d9a066','Seen','Taken'],
  turkey:['Turkey',TURKI,'#e08a5a','Seen','Taken'],small:['Small game',RABI,'#c3b091','Seen','Bagged'],duck:['Waterfowl',DUCKI,'#7cc7a2','Seen','Bagged'],other:['Other',PAWI,'#b9c4bc','Seen','Taken']};
 const lgIco=s=>`<span class="fdot" style="--c:${LK[s][2]}">${ico(LK[s][1])}</span>`,cnt=(v,m)=>Math.min(m,Math.max(0,+v||0)),isDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(new Date(d+'T12:00'));
 /* Everything read back from storage or a file goes through here */
@@ -2081,7 +2211,7 @@ async function lgFill(){if(lgBusy||off())return;lgBusy=true;let hit=0;const soon
 /* Trips to one place, matched by its record or by the same name close by */
 const lgHere=(t,o)=>{const k=FKIND[t].id(o),n=o.name||o.n,p=FKIND[t].p(o);return TRIPS.filter(x=>x.r&&x.r.t===t&&x.r.k===k||x.n===n&&x.p&&map.distance(x.p,p)<5000)};
 function logOn(t,o){const A=body.querySelector('.acts');if(!A)return;const b=document.createElement('button'),L2=lgHere(t,o);b.className='btn';b.id='logT';b.textContent='Log a trip';
-  b.onclick=()=>logForm({sp:t==='land'?null:t,n:o.name||o.n,p:FKIND[t].p(o).map(x=>+x.toFixed(5)),r:{t,k:FKIND[t].id(o)},g:o.ga||''});A.append(b);
+  b.onclick=()=>logForm({sp:t==='land'?null:t==='water'?'fish':t,n:o.name||o.n,p:FKIND[t].p(o).map(x=>+x.toFixed(5)),r:{t,k:FKIND[t].id(o)},g:o.ga||''});A.append(b);
   if(L2.length)A.insertAdjacentHTML('beforebegin',`<p class="been">You have ${L2.length===1?'1 trip':L2.length+' trips'} here. ${L2.length===1?'It was':'The last was'} ${lgDay(L2[0].d)}: ${LK[L2[0].sp][0].toLowerCase()}, ${lgRes(L2[0]).toLowerCase()}.</p>`)}
 {const T=showTrout,S=showSteel,B=showBird,A=showArea,D=showDove;showDove=(s,f,ll)=>{D(s,f,ll);logOn('dove',s)};
  showTrout=(o,ll)=>{T(o,ll);logOn('trout',o)};showSteel=(o,ll)=>{S(o,ll);logOn('steel',o)};showBird=(s,f,ll)=>{B(s,f,ll);logOn('bird',s)};showArea=(o,p)=>{A(o,p);logOn('land',o)}}
@@ -2109,12 +2239,12 @@ function logForm(x,old){const lg=old?{...old}:{...trip({d:today(),sp:TRIPS[0]?.s
       if(me)R.unshift(['Where I am',()=>{const a=AREAS.find(o=>o.bounds.contains(me)&&inside(me,o.rings));a?setObj('land',a):place(spot([me.lat,me.lng]),[me.lat,me.lng])}]);
       html=R.length?`<div class="tips">${R.map((r,i)=>`<button data-q="${i}">${esc(r[0])}</button>`).join('')}</div>`:''}
     else{const c=me||map.getCenter(),add=(n,s,p,f)=>{const i=n.toLowerCase().indexOf(q);if(i>=0)R.push([n,f,s,i?1:0,map.distance(c,p)])};
-      for(const t of['steel','trout','bird','dove','land'])for(const o of FKIND[t].all())add(o.name||o.n,FKIND[t].at(o),FKIND[t].p(o),()=>setObj(t,o));for(const x of pins)add(x.name,'Your pin',x.p,()=>place(x.name,x.p));
-      const mine=t=>({steel:/^Steelhead/,trout:/^Trout/,bird:/^Pheasants/,dove:/^Doves/})[lg.sp]?.test(t)?0:1;
+      for(const t of['steel','trout','water','bird','dove','land'])for(const o of FKIND[t].all())add(o.name||o.n,FKIND[t].at(o),FKIND[t].p(o),()=>setObj(t,o));for(const x of pins)add(x.name,'Your pin',x.p,()=>place(x.name,x.p));
+      const mine=t=>({steel:/^Steelhead/,trout:/^Trout/,bird:/^Pheasants/,dove:/^Doves/,fish:/^(Lake|Stream),/})[lg.sp]?.test(t)?0:1;
       R=R.sort((a,b)=>a[3]-b[3]||mine(a[2])-mine(b[2])||a[4]-b[4]).slice(0,5);
       html=R.map((r,i)=>`<button class="row" data-q="${i}"><span class="g"><b>${esc(r[0])}</b><span class="dim">${esc(r[2])}</span></span><span class="mi">${far(r[4]/MI)}</span></button>`).join('')||'<p class="dim">Not on the map, but you can still save it by name.</p>'}
     B.innerHTML=html;B.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>R[b.dataset.q][1]())}
-  const more=()=>{if(lg.sp==='trout'&&trState!=='ok'&&!off())trout();if(lg.sp==='steel'&&stState==='idle')steel();if(lg.sp==='dove'&&dvState==='idle')dove()};
+  const more=()=>{if(lg.sp==='trout'&&trState!=='ok'&&!off())trout();if(lg.sp==='steel'&&stState==='idle')steel();if(lg.sp==='dove'&&dvState==='idle')dove();if(lg.sp==='fish'&&acState==='idle')access()};
   body.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{lg.sp=b.dataset.t;body.querySelectorAll('[data-t]').forEach(c=>{c.classList.toggle('on',c===b);c.setAttribute('aria-pressed',c===b)});steps();more();tips();keep()});
   $('lN').oninput=()=>{Object.assign(lg,{n:$('lN').value.trim(),p:null,r:null,g:''});tips();keep()};
   $('lD').onchange=()=>{if(isDay($('lD').value))lg.d=$('lD').value;keep()};$('lT').oninput=()=>{lg.note=$('lT').value;keep()};
@@ -2262,7 +2392,7 @@ P.offline=()=>{drawPacks();const tot=PACKS.reduce((a,m)=>a+(m.bytes||0),0),L2=[.
 const pill=document.createElement('button');pill.id='net';pill.hidden=true;$('top').after(pill);pill.onclick=()=>show('offline');
 function netPill(){const p=job?Math.round(job.n/job.total*100):0;pill.textContent=job?(panel==='offline'?'':'Saving map, '+p+'%'):off()?(forced?'Saved maps only':'No signal, using saved maps'):weak()?'Weak signal':'';pill.hidden=!pill.textContent}
 function netChanged(){misses=0;setBase(baseId);lotB=fieldB=parkB=trB=null;for(const s of SRC)s.detB=null;netPill();drawPacks();
-  if(!off()){for(const s of SRC)if(s.state_==='failed')load(s,true);if(paState!=='ok')birds();if(trState!=='ok')trout();if(on.steel)steel();if(dvState!=='ok')dove()}detail();troutDetail();parking();parcels();fields();wind()}
+  if(!off()){for(const s of SRC)if(s.state_==='failed')load(s,true);if(paState!=='ok')birds();if(trState!=='ok')trout();if(on.steel)steel();if(dvState!=='ok')dove();if(txState!=='ok')txGo()}detail();troutDetail();parking();parcels();fields();wind()}
 window.huntSignal=on=>{if(appOff===!on)return;appOff=!on;if(!forced)netChanged()};
 addEventListener('online',()=>{if(!forced)netChanged()});addEventListener('offline',()=>{if(!forced)netChanged()});
 mdb.all('packs').then(p=>{PACKS=p;drawPacks();if(off())netChanged()}).catch(()=>{});netPill();
@@ -2338,9 +2468,194 @@ $('wx').onclick=async()=>{$('hits').hidden=true;await wind();panel=null;mark();p
    <p class="dim">Bars are wind in mph. Percent is chance of rain or snow. Pressure ${(n.surface_pressure*.02953).toFixed(2)} inHg at ground level. For the map center, from Open-Meteo.com.</p>`);
   body.scrollTop=0};
 
+/* ---------- Fishing mode ----------
+   The Fish switch swaps hunting layers for water: access points, banks the public can fish, and a search for lakes, streams and rivers.
+   Access points: PA Fish and Boat Commission, Ohio DNR, West Virginia DNR and New York DEC, live.
+   Public banks: New York public fishing rights and Pennsylvania Fish and Boat Commission land and easements, live.
+   Stream lines and lake shapes: NHDPlus. Names of every other lake and stream: USGS. */
+const ACU={pa:'https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/Access/MapServer/0/query',oh:'https://services5.arcgis.com/ajRlmtxbNBjZggOT/arcgis/rest/services/Facility_Guide_And_Stream_Access/FeatureServer/0/query',wv:TXWV(2),ny:'https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Boat_Launch_Sites/FeatureServer/4/query',nyp:STNYP,
+ spa:'https://fbweb.pa.gov/arcgis/rest/services/PFBC_Map_Services/PFBC_Properties/MapServer/1/query',sny:'https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Trout_Stream_Fishing_Access/FeatureServer/1/query'},STNHL=STNHD.replace('/2/query','/1/query');
+const ACC_C='#0b63ce',PUB_C='#ffd21f',WAT_C='#2f8bff',BANK_ZOOM=10;
+const BOATI='<path d="M3 15h18l-2.500 4.500h-13zM12 15V4l6 8H12M9 12H7"/>',SHOREI='<path d="M4 20 15 4c2.500 1.500 4 4 4 7.500V15M19 15a1.800 1.800 0 1 1-1.800 1.800M4 20h5"/>',LOTI='<path d="M8 20V4h5.500a4.500 4.500 0 0 1 0 9H8"/>',WAVEI='<path d="M3 9c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0M3 15c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0"/>',DEERJ=(typeof DEERI==='undefined'?PAWI:DEERI);
+/* What an access point offers: ramp, hand launch, shore fishing, pier, parking */
+const AK={r:['Boat ramp',BOATI],h:['Hand launch',BOATI],s:['Shore fishing',SHOREI],d:['Pier or dock',SHOREI],p:['Parking',LOTI]};
+let ACC=[],PUB=[],WTR=[],acState='idle',acB=null,WBY=new Map();
+const acLayer=L.layerGroup(),pubLayer=L.layerGroup(),wLine=L.layerGroup(),WLN={};
+const wk2=s=>tidy(s).toLowerCase().replace(/\(.*?\)/g,' ').replace(/,.*$/,'').replace(/\bcr(k)?\b\.?|\bck\b/g,'creek').replace(/\br\b\.?|\briv\b\.?/g,'river').replace(/\bres\b\.?/g,'reservoir').replace(/\bbr\b\.?/g,'branch').replace(/\bst\.? /g,'saint ').replace(/\bmt\.? /g,'mount ').replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
+const isLake=n=>{const m=String(n).replace(/\(.*?\)/g,'').toLowerCase().match(/\b(lakes?|ponds?|reservoir|res|dam|bay|impoundment|quarry|flow|harbor|creek|river|run|brook|outlet|inlet|branch|fork|canal|kill|stream|tailwaters?)\b/g);return!!m&&!/^(creek|river|run|brook|outlet|inlet|branch|fork|canal|kill|stream|tail)/.test(m[m.length-1])};
+const yes=v=>/^(y|yes|-1|1)$/i.test(tidy(v));
+/* Records are kept short so they fit in storage: state, place, water, county, lat, lon, kinds, details */
+const ACMAP={
+ pa:a=>{if(/closed|prohibited/i.test(a.ACC_NAME||''))return null;const pr=/^private$/i.test(tidy(a.OWNERSHIP)),k=(yes(a.RAMP)?'r':/canoe|kayak|hand/i.test(a.ACC_NAME||'')?'h':'')+(yes(a.SHORE_FISH)?'s':'')+(yes(a.PIER)||yes(a.DOCK)?'d':'')+(a.PARKING&&a.PARKING!=='N'?'p':'');
+  return['PA',a.ACC_NAME,a.WATERBODY,a.COUNTY,k,[pr?'Private marina or club':tidy(a.OWNER)&&!/unknown/i.test(a.OWNER)?'Run by '+tidy(a.OWNER).replace(/^PFBC$/,'the Fish and Boat Commission'):'',yes(a.FEE)?'There is a fee':'',tidy(a.HP_FullDesc)?cap(tidy(a.HP_FullDesc).toLowerCase()):'',tidy(a.Parking_FullDesc)?'Parking: '+tidy(a.Parking_FullDesc).toLowerCase():''],/^https:\/\/www\.(pa|dcnr\.pa)\.gov/.test(a.Ftr_Page||'')?a.Ftr_Page:'']},
+ oh:a=>{const t=a.Facility_Type||'';if(a.Status!=='Active'||a.Public_==='No'||!/^(Boat Launch|Dock and Launch|Paddling Access|Stream Access)$/.test(t))return null;
+  return['OH',a.SiteName,a.Waterbody,a.County,(/Launch/.test(t)?a.HandLaunchOnly==='Yes'?'h':'r':t==='Paddling Access'?'h':'s')+(/Dock/.test(t)?'d':''),[a.AdminType&&a.AdminType!=='Other'?'Run by: '+a.AdminType.toLowerCase().replace('municipal/city','city or village'):'',a.UserFee==='Yes'?'There is a fee':'',a.Horsepower?'Motors: '+(/^unlim/i.test(a.Horsepower)?'no limit':a.Horsepower.toLowerCase()):'',a.SeasonOpen&&!/all year/i.test(a.SeasonOpen)?'Open '+a.SeasonOpen:'',tidy(a.Comments).slice(0,200)],'']},
+ wv:a=>{const t=a.AccessType||'';if(a.Active!==1)return null;return['WV',a.SiteName,a.Waterbody,a.County,(/ramp/i.test(t)?'r':/carry|slide/i.test(t)?'h':'')+(/fishing|no boats/i.test(t)?'s':'')+(a.Pier===1||a.Dock===1?'d':'')+(a.NumParking>0?'p':''),[a.Ownership?'Owner: '+tidy(a.Ownership):'',t==='Winter Ramp'?'Winter ramp':t==='Boat Access Only'?'Reached by boat only':/slide/i.test(t)?'Slide launch':'',a.NumParking>0?`Parking for about ${a.NumParking}`:'',a.Toilet===1?'Toilet':'',a.ADA_Acc===1?'Accessible':'',tidy(a.Comments)],'']},
+ ny:a=>['NY','',a.WATERBODY,a.COUNTY,(/^hand/i.test(a.ACCESS_TYP||'')?'h':'r')+(+a.PARK>0?'p':''),[tidy(a.ACCESS_TYP),a.AGENCY?'Run by '+tidy(a.AGENCY).replace(/^Municipal$/,'the town or city').replace(/OPRHP/,'State Parks'):'',+a.PARK>0?`Parking for ${a.PARK}`:''],/^https?:\/\/(www\.)?dec\.ny\.gov/.test(a.WEBLINK||'')?a.WEBLINK:''],
+ nyp:a=>['NY','Angler parking',a.WATER,'','sp',[/Fishing Rights/i.test(a.AGENCY||'')?'Leads to public fishing rights':a.AGENCY?'Run by '+tidy(a.AGENCY):'',tidy(a.COMMENTS)],'']};
+const ACF={pa:'ACC_NAME,WATERBODY,COUNTY,OWNERSHIP,OWNER,HP_FullDesc,FEE,PIER,SHORE_FISH,PARKING,RAMP,DOCK,Parking_FullDesc,Ftr_Page',oh:'SiteName,Facility_Type,Status,County,Waterbody,Public_,UserFee,AdminType,HandLaunchOnly,Horsepower,Comments,SeasonOpen',wv:'SiteName,Waterbody,County,AccessType,Active,NumParking,Ownership,Dock,Pier,Toilet,ADA_Acc,Comments',ny:'COUNTY,WATERBODY,ACCESS_TYP,PARK,AGENCY,WEBLINK',nyp:'WATER,AGENCY,COMMENTS'};
+function acBuild(d){
+  ACC=Object.keys(ACMAP).flatMap(k=>d[k]||[]).map(([st,n,w,co,la,lo,k,x,u],i)=>({i,st,n,w,co,p:[la,lo],k,x,u}));
+  PUB=[...(d.spa||[]).map(r=>['PA',...r]),...(d.sny||[]).map(r=>['NY',...r])].map(([st,w,o,g])=>{const b=L.latLngBounds(toLL(g).flat()),c=b.getCenter();return{st,w,o,g,b,p:[c.lat,c.lng]}});
+  wtBuild();drawAccess()}
+/* Join access points and public banks that share a water name and sit near each other */
+function wtBuild(){const by=new Map(),put=(st,w,t,o)=>{w=tidy(w);if(!w||/^(unknown|n\/?a|none|unnamed)/i.test(w))return;const k=st+'|'+wk2(w);(by.get(k)||by.set(k,[]).get(k)).push({w,t,o,p:o.p})};
+  for(const a of ACC)put(a.st,a.w,'acc',a);for(const s of PUB)put(s.st,s.w,'pub',s);for(const o of TXLAKES)put('WV',o.n,'lk',o);
+  WTR=[];WBY=new Map();
+  for(const[k,l]of by){const lake=isLake(l[0].w),max=lake?8:18,left=new Set(l);
+    while(left.size){const q=[left.values().next().value],grp=[];left.delete(q[0]);while(q.length){const a=q.pop();grp.push(a);for(const b of left){const dy=(a.p[0]-b.p[0])*69,dx=(a.p[1]-b.p[1])*52;if(dx*dx+dy*dy<max*max){left.delete(b);q.push(b)}}}
+      const acc=grp.filter(x=>x.t==='acc').map(x=>x.o),pub=grp.filter(x=>x.t==='pub').map(x=>x.o),lk=grp.find(x=>x.t==='lk')?.o,cs=[...new Set(grp.flatMap(x=>(x.o.co||'').split(/,\s*/)).filter(Boolean))].sort(),b=L.latLngBounds(grp.map(x=>x.p));for(const s of pub)b.extend(s.b);
+      const nm=grp.map(x=>x.w).sort((a,b)=>b.length-a.length||(a<b?-1:1)).find(x=>/[a-z]/.test(x))||grp[0].w,c=b.getCenter(),m=grp.reduce((z,x)=>{const d=Math.abs(x.p[0]-c.lat)+Math.abs(x.p[1]-c.lng);return d<z[0]?[d,x.p]:z},[1e9]);
+      const w={key:k+'|'+(cs[0]||''),st:k.slice(0,2),n:cap(nm),nk:k.slice(3),co:cs.join(', '),lake,acc,pub,lk,b,p:m[1]};for(const a of acc)a.wt=w;for(const s of pub)s.wt=w;WTR.push(w);(WBY.get(w.nk)||WBY.set(w.nk,[]).get(w.nk)).push(w)}}}
+const access=force=>acB??=(async()=>{let d=null;const redraw=()=>{const y=body.scrollTop;if(panel==='land'&&FM){show('land');body.scrollTop=y}else if(panel==='pins')redrawFavs();if(FM)near()};acState='loading';
+  try{const c=await idb.get('access').catch(()=>null);d=c?.d;if(d&&!ACC.length){acBuild(d);redraw()}
+    if(force||!d||!c.full||Date.now()-c.t>FRESH_DAYS*864e5){const N={...d};let bad=0;
+      const pts=k=>query(ACU[k],{where:'1=1',outFields:ACF[k],geometryPrecision:'5'},true).then(f=>{const r=f.filter(x=>x.geometry&&isFinite(x.geometry.x)&&x.geometry.y>36&&x.geometry.y<46).map(x=>{const m=ACMAP[k](x.attributes);return m&&[m[0],cap(tidy(m[1]).replace(/\s*-\s*/g,' - ')),tidy(m[2]),tidy(m[3]),+x.geometry.y.toFixed(5),+x.geometry.x.toFixed(5),m[4],m[5].filter(Boolean),m[6]]}).filter(Boolean);if(r.length)N[k]=r;else throw Error('none')});
+      const bank=(k,fl,mk,wh)=>query(ACU[k],{where:wh,outFields:fl,geometryPrecision:'5',maxAllowableOffset:'0.00005'},true).then(f=>{const r=f.filter(x=>x.geometry?.rings?.length).map(x=>[...mk(x.attributes),x.geometry.rings]);if(r.length)N[k]=r;else throw Error('none')});
+      const R=await Promise.allSettled([...Object.keys(ACMAP).map(pts),bank('spa','PropertyName,PrimaryWaterName,LandRights',a=>[tidy(a.PrimaryWaterName),/easement|agreement/i.test(a.LandRights||'')?/fish/i.test(a.LandRights)?'Public fishing easement':'Public access easement':'Fish and Boat Commission land'],"LandRights IS NULL OR LandRights NOT LIKE 'Flowage%'"),bank('sny','WATER,AGENCY',a=>[tidy(a.WATER),/Fishing Rights/i.test(a.AGENCY||'')?'Public fishing rights':tidy(a.AGENCY)?'Public land, '+tidy(a.AGENCY):'Public land'],'1=1')]);
+      bad=R.filter(r=>r.status==='rejected').length;if(R.length>bad){acBuild(N);idb.set('access',{t:bad?0:Date.now(),d:N,full:!bad})}
+      acState=bad?'failed':'ok'}else acState='ok'}
+  catch{acState='failed'}
+  acB=null;redraw()})();
+const fishTx=()=>{if(ACC.length){wtBuild();if(FM)near()}};
+const akOf=a=>AK[a.k[0]]||['Access point',SHOREI],akAll=a=>[...a.k].map(c=>AK[c][0]).join(', ')||'Access point',acName=a=>a.n||akOf(a)[0]+(a.w?' on '+a.w:'');
+/* Close markers join into one bubble with a count */
+function drawAccess(){acLayer.clearLayers();pubLayer.clearLayers();if(!on.water)return;const z=map.getZoom(),v=map.getBounds().pad(.12),by=new Map(),cell=z>=14?30:58;
+  for(const a of ACC)if(v.contains(a.p)){const q=map.project(a.p,z),k=Math.floor(q.x/cell)+','+Math.floor(q.y/cell);(by.get(k)||by.set(k,[]).get(k)).push(a)}
+  for(const g of by.values()){if(g.length===1||z>=17)for(const a of g)L.marker(a.p,{icon:L.divIcon({className:'acp',html:ico(akOf(a)[1]),iconSize:[32,32]}),title:acName(a),zIndexOffset:150}).on('click',()=>{if(!mode){$('hits').hidden=true;showAccess(a)}}).addTo(acLayer);
+    else{const c=[0,1].map(i=>g.reduce((s,a)=>s+a.p[i],0)/g.length);L.marker(c,{icon:L.divIcon({className:'acn',html:g.length,iconSize:[34,34]}),title:g.length+' access points',zIndexOffset:140}).on('click',()=>{if(mode)return;follow=false;map.fitBounds(L.latLngBounds(g.map(a=>a.p)).pad(.3),{maxZoom:Math.max(z+2,15)})}).addTo(acLayer)}}
+  if(z>=BANK_ZOOM){let n=0;for(const s of PUB){if(n>700)break;if(!v.intersects(s.b))continue;n++;const ll=toLL(s.g),tap=e=>{if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;s.wt?showWater(s.wt,s,e.latlng):showBank(s,e.latlng)};
+    L.polygon(ll,{color:'#3a2f00',weight:z>=13?6:5,opacity:.55,fill:false,interactive:false}).addTo(pubLayer);L.polygon(ll,{color:PUB_C,weight:3,fillColor:PUB_C,fillOpacity:.5}).on('click',tap).addTo(pubLayer)}}}
+function paintAccess(){if(on.water){drawAccess();pubLayer.addTo(map);acLayer.addTo(map);wLine.eachLayer(l=>l.bringToFront?.())}else{acLayer.remove();pubLayer.remove()}}
+function showBank(s,ll){panel=null;mark();picked?.remove();picked=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false}).addTo(map);
+  open(`<div class="head"><h2>${esc(s.o)}</h2>${X}</div><p>${esc(bankTalk(s))}</p><div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs([ll.lat,ll.lng])}">${GO}Directions</a></div>`)}
+const bankTalk=s=>s.o==='Public fishing rights'?'The land is private, but the public can walk and fish this strip along the bank. Look for the yellow signs and stay inside them.':/easement/.test(s.o)?'The land is private, but the public may use this strip to fish. Stay inside it and follow posted signs.':'The public can fish here. Follow posted signs.';
+
+/* ---------- One lake, stream or river ---------- */
+const wtIco=(w,c)=>`<span class="fdot" style="--c:${c||(w.pub.length?PUB_C:'#7cc0ff')}">${ico(w.lake?WAVEI:SHOREI)}</span>`,plu=(n,a,b)=>n+' '+(n===1?a:b||a+'s');
+const wtSub=w=>[w.acc.length?plu(w.acc.length,'access point'):'',w.pub.length?plu(w.pub.length,'public stretch','public stretches'):''].filter(Boolean).join(', ')||(w.lk?'Public lake':'No access points listed');
+const wtWhere=w=>{const c=w.co.split(', ').filter(Boolean);return(c.length?c.length>3?c.length+' counties, ':c.join(', ')+(c.length>1?' counties, ':' County, '):'')+(TXN[w.st]||'')};
+const wtMi=(p,w)=>{let m=1e9;for(const x of w.acc)m=Math.min(m,map.distance(p,x.p));for(const x of w.pub)m=Math.min(m,map.distance(p,x.p));if(w.lk||m===1e9)m=Math.min(m,map.distance(p,w.p));return m/MI};
+function wtGauge(w){if(w.lake||!GAUGES||w.g===GAUGES)return;w.g=GAUGES;let best=null;const b=w.b.pad(.1),c=map.getCenter();for(const g of GAUGES)if(wName(g[1])===wName(w.n)||wk2(wName(g[1]))===w.nk){const q=L.latLng(g[2],g[3]);if(!b.contains(q)&&wtMi(q,w)>8)continue;const d=map.distance(c,q);if(!best||d<best[0])best=[d,g]}w.ga=best?best[1][0]:'';w.gn=best?best[1][1].replace(/,?\s*(PA|NY|OH|WV|W\.? ?VA|OHIO)\.?$/i,''):''}
+const kinTo=w=>[...TROUT,...LAKES,...TRX].filter(o=>!!o.lake===!!w.lake&&wk2(o.n)===w.nk&&(o.lake?w.b.pad(.2).contains(o.p)||map.distance(o.p,w.p)<12000:w.b.pad(.15).intersects(o.bounds)));
+function showWater(w,bank,ll,keep){
+  const from=fromPoint();wtGauge(w);wView=()=>showWater(w,bank,ll,true);if(!GAUGES)gauges();if(w.ga)water([w.ga]);
+  panel=null;mark();if(!keep){picked?.remove();picked=ll?L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false}).addTo(map):null}
+  const acc=[...w.acc].map(a=>[map.distance(from,a.p)/MI,a]).sort((a,b)=>a[0]-b[0]),pubs=Object.entries(w.pub.reduce((m,s)=>(m[s.o]=(m[s.o]||0)+1,m),{})).sort((a,b)=>b[1]-a[1]),near1=acc[0]?.[1],T=kinTo(w),S=w.lake?[]:STEEL.filter(o=>wk2(paName(o.n))===w.nk&&o.p&&map.distance(o.p,w.p)<9e4),lk=w.lk;
+  const c=[['r','Boat ramp'],['h','Hand launch'],['s','Shore fishing']].map(([k,t])=>[t,w.acc.filter(a=>a.k.includes(k)).length]).filter(x=>x[1]);
+  open(`<div class="head"><h2>${esc(w.n)}</h2>${X}</div><p class="at">${w.lake?'Lake':'Stream'}, ${esc(wtWhere(w))}</p>
+   <div class="facts"><div><b>${w.acc.length}</b><span class="dim">${w.acc.length===1?'access point':'access points'}</span></div>${lk?.ac?`<div><b>${num(lk.ac)}</b><span class="dim">acres${lk.dp?', '+lk.dp+' ft deep':''}</span></div>`:`<div><b>${w.pub.length}</b><span class="dim">${w.pub.length===1?'public stretch':'public stretches'}</span></div>`}</div>
+   ${bank?`<p class="fieldnote"><i style="--c:${PUB_C}"></i>${esc(bank.o)}. ${esc(bankTalk(bank))}</p>`:''}
+   ${!w.acc.length&&!w.pub.length&&!lk?`<div class="stock"><b>No public access listed</b><span>${TXN[w.st]} does not list an access point here. Land along it may be private, so turn on property lines and ask first.</span></div>`:''}
+   <div class="acts">${near1?`<a class="btn go" target="_blank" rel="noopener" href="${dirs(near1.p)}">${GO}Closest access</a>`:`<a class="btn go" target="_blank" rel="noopener" href="${dirs(w.p)}">${GO}Directions</a>`}<button class="btn" id="wZoom">Show the whole ${w.lake?'lake':'stream'}</button></div>
+   <p class="dim" id="wLand">${WLN[w.key]?.say||''}</p>
+   ${w.lake?'':`<div id="tWater">${w.ga?waterBox(w):''}</div>`}
+   ${lk?.fi?`<h3>Fish</h3><p>${esc(cap(lk.fi))}.</p>`:''}
+   ${T.length||S.length?`<h3>Trout and steelhead</h3>${T.slice(0,6).map((o,i)=>`<button class="row" data-t="${i}"><span class="fdot" style="--c:${o.lake?'#16a5d8':trCol(o)}">${ico(FISHI)}</span><span class="g"><b>${esc(o.n)}${o.sec?', section '+o.sec:''}</b><span class="dim">${trWhen(o)}</span></span></button>`).join('')}${S.slice(0,2).map((o,i)=>`<button class="row" data-s="${i}"><span class="fdot" style="--c:#ff7ab8">${ico(STEELI)}</span><span class="g"><b>${esc(o.n)}</b><span class="dim">Steelhead stream</span></span></button>`).join('')}`:''}
+   ${acc.length?`<h3>Access points</h3><p class="dim">${c.map(([t,n])=>t+': '+n).join('. ')}${c.length?'. ':''}Closest first.</p>${acc.slice(0,w.all?400:12).map(([d,a],i)=>`<button class="row" data-a="${i}"><span class="fdot" style="--c:#7cc0ff">${ico(akOf(a)[1])}</span><span class="g"><b>${esc(acName(a))}</b><span class="dim">${akAll(a)}${a.co?'. '+esc(a.co)+' County':''}</span></span><span class="mi">${far(d)}</span></button>`).join('')}${acc.length>12&&!w.all?`<div class="acts"><button class="btn" id="wAll">Show all ${acc.length}</button></div>`:''}`:''}
+   ${pubs.length?`<h3>Banks open to the public</h3>${pubs.map(([o,n])=>`<p><b>${esc(o)}:</b> ${plu(n,'stretch','stretches')}</p>`).join('')}<p class="dim">Shown in yellow once you zoom in. ${w.st==='NY'?'New York marks them with yellow signs. ':''}The strips are drawn wider than they are, so go by the signs.</p>`:''}
+   <p class="dim">${w.st==='PA'?'From the PA Fish and Boat Commission.':w.st==='OH'?'From the Ohio DNR. Ohio lists boat and paddling access, not fishing easements.':w.st==='WV'?'From the West Virginia DNR.':'From the New York DEC.'} Other legal spots may be missing. Streams here can cross private land, so watch for posted signs.</p>
+   <div class="acts"><a class="btn" target="_blank" rel="noopener" href="${TXBOOK[w.st]}">Fishing rules</a></div>`);
+  if(!keep)body.scrollTop=0;$('wZoom').onclick=()=>seeWater(w);if($('wAll'))$('wAll').onclick=()=>{w.all=true;const y=body.scrollTop;showWater(w,bank,ll,true);body.scrollTop=y};
+  body.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=acc[b.dataset.a][1];showAccess(a);seeSpot(a.p)});body.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const o=T[b.dataset.t];showTrout(o);seeTrout(o)});body.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const o=S[b.dataset.s];if(stState==='idle')steel();showSteel(o);seeSteel(o)});
+  if(w.ga)runTrend(w);waterLine(w)}
+const sheetPad=()=>innerWidth<860?{paddingTopLeft:[20,125],paddingBottomRight:[70,innerHeight*.56]}:{paddingTopLeft:[440,90],paddingBottomRight:[90,140]};
+function wtOn(){if(!on.water){on.water=true;store.set('layers',on);paint()}}
+function seeWater(w){wtOn();follow=false;const b=WLN[w.key]?.b||w.b;map.fitBounds(b.isValid()&&!b.getSouthWest().equals(b.getNorthEast())?b:L.latLng(w.p).toBounds(2500),{...sheetPad(),maxZoom:15})}
+function seeSpot(p){wtOn();follow=false;map.setView(p,Math.max(15,map.getZoom()),{animate:false});if(innerWidth<860)map.panBy([0,innerHeight*.22],{animate:false})}
+/* Trace the water, and mark the parts that run through public land */
+async function waterLine(w){wLine.clearLayers();wLine.addTo(map);let r=WLN[w.key];
+  const draw=()=>{if(!picked&&!$('wZoom'))return;wLine.clearLayers();if(!r)return;if(w.lake){for(const g of r.g)L.polygon(toLL(g),{color:'#fff',weight:5,opacity:.8,fill:false,interactive:false}).addTo(wLine),L.polygon(toLL(g),{color:WAT_C,weight:3,fillColor:WAT_C,fillOpacity:.25,interactive:false}).addTo(wLine)}
+    else{L.polyline(toLL(r.g),{color:'#fff',weight:7,opacity:.75,interactive:false}).addTo(wLine);L.polyline(toLL(r.g),{color:WAT_C,weight:4,interactive:false}).addTo(wLine);if(r.pub.length){L.polyline(toLL(r.pub),{color:'#3a2f00',weight:8,opacity:.7,interactive:false}).addTo(wLine);L.polyline(toLL(r.pub),{color:PUB_C,weight:5,interactive:false}).addTo(wLine)}}
+    const e=$('wLand');if(e&&$('wZoom'))e.textContent=r.say};
+  if(r)return draw();if(off())return;wLn=w;
+  try{const pad=w.lake?.05:.12,b=L.latLngBounds([w.b.getSouth()-pad,w.b.getWest()-pad],[w.b.getNorth()+pad,w.b.getEast()+pad]),wide=Math.max(b.getNorth()-b.getSouth(),b.getEast()-b.getWest()),nm=w.n.replace(/\s*\(.*?\)/g,'').replace(/,.*$/,'').trim().replace(/'/g,"''");
+    const f=(await query(w.lake?STNHL:STNHD,{where:`GNIS_NAME='${nm}'`,outFields:w.lake?'GNIS_NAME':'GNIS_NAME,LENGTHKM',geometryPrecision:'5',maxAllowableOffset:wide>1.5?'0.0008':'0.0001',...env(b)},true)).filter(x=>x.geometry?.paths||x.geometry?.rings);
+    if(!f.length){WLN[w.key]=null;return}
+    const g=w.lake?f.map(x=>x.geometry.rings):f.flatMap(x=>x.geometry.paths.map(p=>p.map(q=>q.slice(0,2)))),bb=L.latLngBounds(toLL(g.flat(w.lake?1:0)).flat());r={g,b:bb,pub:[],say:''};
+    if(!w.lake){const P2=pubParts(g,bb,w);r.pub=P2.g;r.say=P2.pub>=.1?`About ${P2.pub<10?P2.pub.toFixed(1):num(P2.pub)} of ${P2.all<10?P2.all.toFixed(1):num(P2.all)} miles on this map run through public land or easements. Those parts are yellow.`:`${P2.all<10?P2.all.toFixed(1):num(P2.all)} miles on this map, and none of it runs through the public land this app knows about.`}
+    WLN[w.key]=r;if(wLn===w&&$('wZoom'))draw()}catch{}}
+let wLn=null;
+function pubParts(paths,bb,w){const R=[...AREAS.filter(o=>o.bounds.intersects(bb)).flatMap(o=>{const rs=o.rings.map(r=>[r,L.latLngBounds(r.map(p=>[p[1],p[0]]))]);return[{b:o.bounds,rs}]}),...PUB.filter(s=>s.b.intersects(bb)).map(s=>({b:s.b.pad(.02),rs:s.g.map(r=>[r,s.b])}))],g=[];let all=0,pub=0;
+  const hit=(y,x)=>R.some(o=>{const s=o.b;if(y<s.getSouth()||y>s.getNorth()||x<s.getWest()||x>s.getEast())return false;let c=false;for(const[r,q]of o.rs){if(y<q.getSouth()||y>q.getNorth()||x>q.getEast())continue;if(inside({lat:y,lng:x},[r]))c=!c}return c});
+  for(const p of paths){let run=null,acc=0,last=p[0];for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],ky=69.05,kx=69.17*Math.cos(a[1]*Math.PI/180),dx=(b[0]-a[0])*kx,dy=(b[1]-a[1])*ky,d=Math.hypot(dx,dy);all+=d;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,l=d||1,ox=-dy/l*.035/kx,oy=dx/l*.035/ky;
+      if(hit(my,mx)||hit(my+oy,mx+ox)||hit(my-oy,mx-ox)){pub+=d;if(!run){run=[a];g.push(run)}run.push(b)}else run=null}}return{g,all,pub}}
+
+function showAccess(a){
+  panel=null;mark();picked?.remove();picked=L.circleMarker(a.p,{radius:21,color:'#ff5a00',weight:4,fill:false,interactive:false}).addTo(map);wLine.clearLayers();wView=null;
+  open(`<div class="head"><h2>${esc(acName(a))}</h2>${X}</div><p class="at">${a.w?esc(a.w)+', ':''}${a.co?esc(a.co)+' County, ':''}${TXN[a.st]}</p>
+   <div class="kin">${[...a.k].map(c=>`<span>${ico(AK[c][1])}${AK[c][0]}</span>`).join('')}</div>
+   ${a.x.length?`<ul class="pl">${a.x.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+   <div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(a.p)}">${GO}Directions</a>${a.wt?`<button class="btn" id="cW">About ${esc(a.wt.n)}</button>`:''}<button class="btn" id="cPin">Drop pin here</button>${a.u?`<a class="btn" target="_blank" rel="noopener" href="${esc(a.u)}">Official page</a>`:''}</div>
+   <p class="dim">As the state lists it. Ramps and parking can close, mostly in winter, so check before a long drive.</p>`);
+  body.scrollTop=0;if($('cW'))$('cW').onclick=()=>{showWater(a.wt);seeWater(a.wt)};$('cPin').onclick=()=>editPin({p:a.p,name:acName(a),kind:'fish'})}
+
+/* ---------- Closest water ---------- */
+function fishNear(){if(acState==='idle')access();F.fk??='all';F.fa??='all';const p=fromPoint(),ok=w=>(F.fk==='all'||(F.fk==='lake')===w.lake)&&(F.fa==='all'||(F.fa==='b'?w.pub.length:w.acc.some(a=>a.k.includes(F.fa))));
+  const all=WTR.filter(ok).map(w=>[F.fa==='b'?Math.min(...w.pub.map(s=>map.distance(p,s.p)))/MI:F.fa!=='all'?Math.min(...w.acc.filter(a=>a.k.includes(F.fa)).map(a=>map.distance(p,a.p)))/MI:wtMi(p,w),w]).sort((a,b)=>a[0]-b[0]);
+  open(`<div class="head"><h2>${F.from==='town'?'Fishing near '+esc(town.n):'Closest water'}</h2>${X}</div>
+   ${fromSeg()}${seg('fk',[['all','All water'],['stream','Streams'],['lake','Lakes']],F.fk)}${seg('fa',[['all','Any'],['r','Boat ramp'],['s','Shore'],['b','Public bank']],F.fa)}
+   <p class="dim">${acState==='loading'?'Loading the state maps. ':acState==='failed'?"Couldn't load every state's map. ":''}${all.length?num(all.length)+(all.length===1?' water':' waters')+', closest first. To find any lake or stream, use the search box.':acState==='loading'?'':'Nothing matches.'}</p>
+   ${acState==='failed'?'<div class="acts"><button class="btn" id="cRetry">Try again</button></div>':''}
+   ${all.slice(0,60).map(([d,w],i)=>`<button class="row" data-i="${i}">${wtIco(w)}<span class="g"><b>${esc(w.n)}</b><span class="dim">${cap(wtSub(w))}. ${esc(wtWhere(w))}</span></span><span class="mi">${far(d)}</span></button>`).join('')}
+   <div class="key"><span><i style="--c:${ACC_C}"></i>Access point</span><span><i style="--c:${PUB_C}"></i>Public bank</span></div>
+   <p class="dim">Distance is to the closest access point or public stretch. From the PA Fish and Boat Commission, Ohio DNR, West Virginia DNR and New York DEC.</p>`);
+  body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{F[b.dataset.k]=b.dataset.v;store.set('filter',F);show('land')});
+  body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const w=all[b.dataset.i][1];showWater(w);seeWater(w)});if($('cRetry'))$('cRetry').onclick=()=>{access(true);show('land')}}
+function fishRules(){const a=(u,t)=>`<a class="row" target="_blank" rel="noopener" href="${u}"><span class="g"><b>${t}</b></span>${ico('<path d="M9 6l6 6-6 6"/>')}</a>`;
+  open(`<div class="head"><h2>Before you fish</h2>${X}</div><p class="flag">A public access point does not make the whole stream public. Once you leave it, the banks may be private, and in some places the stream bed is too. Posted signs win.</p>
+   <h3>Pennsylvania</h3><p>License at 16. Add a trout permit for trout, and a Lake Erie permit there.</p>${a(TROUTBOOK,'Rule book')}
+   <h3>Ohio</h3><p>License at 16. There is no trout stamp.</p>${a(TXBOOK.OH,'Fishing rules and licenses')}
+   <h3>West Virginia</h3><p>License at 15. Add a trout stamp for trout.</p>${a(TXBOOK.WV,'Fishing rules')}${a(TXLINK.WV[1],'Recently stocked trout waters')}
+   <h3>New York</h3><p>License at 16. There is no trout stamp.</p>${a(TXBOOK.NY,'Fishing rules')}${a('https://dec.ny.gov/things-to-do/freshwater-fishing/places-to-fish/public-fishing-rights-maps','Public fishing rights maps')}
+   <h3>What is missing</h3><p>New York and Pennsylvania map the banks the public can use. Ohio and West Virginia only list access points, so there the yellow parts of a stream come from public land.</p>`)}
+
+/* ---------- Search while fishing ---------- */
+let fGn=0;const gnW=(f,ly)=>{const a=f.attributes,pt=f.geometry?.points||(f.geometry?[[f.geometry.x,f.geometry.y]]:[]);if(!pt.length)return null;const b=L.latLngBounds(pt.map(q=>[q[1],q[0]])),c=b.getCenter();return{key:'G'+a.gaz_id,st:a.state_alpha,n:a.gaz_name,nk:wk2(a.gaz_name),co:a.county_name||'',lake:ly===7,acc:[],pub:[],b,p:ly===7||pt.length===1?[pt[0][1],pt[0][0]]:[c.lat,c.lng]}};
+function fishFind(){const raw=$('find').value.trim(),q=raw.toLowerCase(),h=$('hits'),n=++findN;clearTimeout(findT);findWait=findGo=false;if(!q){h.hidden=true;return}if(acState==='idle')access();
+  const c=map.getCenter(),ws=q.split(/[\s,]+/).filter(Boolean),hs=(s)=>ws.every(x=>s.includes(x)),d=p=>map.distance(c,p),stW=Object.entries(TXN).map(([k,v])=>[k,v.toLowerCase()]);
+  const row=(t,k,at,ic,mi)=>`<button class="row" ${at}>${ic||`<span class="pin">${PINI}</span>`}<span class="g"><b>${esc(t)}</b><span class="dim">${esc(k)}</span></span>${mi!=null?`<span class="mi">${far(mi/MI)}</span>`:''}</button>`;
+  const W=WTR.filter(w=>hs((w.n+' '+w.co+' '+TXN[w.st]).toLowerCase())&&w.n.toLowerCase().includes(ws[0])).map(w=>[w.n.toLowerCase().startsWith(ws[0])?0:1,wtMi(c,w)*MI,w]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,9);
+  const A=q.length>3?ACC.filter(a=>a.n&&hs(a.n.toLowerCase())&&!/^angler parking/i.test(a.n)).map(a=>[d(a.p),a]).sort((a,b)=>a[0]-b[0]).slice(0,4):[];
+  const had=new Set(W.map(x=>x[2].nk)),Z=q.length>3?[...TROUT,...LAKES,...TRX].filter(o=>hs(o.n.toLowerCase())&&!had.has(wk2(o.n))).map(o=>[d(o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,4):[],S=q.length>3?STEEL.filter(o=>hs(o.n.toLowerCase())&&!had.has(wk2(paName(o.n)))).map(o=>[d(o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,3):[];
+  const house=HOUSE.test(raw),place=!house&&/^(\d{5}$|[a-z][a-z .'-]{2,})/i.test(raw);
+  const draw=(sug,G)=>{const B=W.map(([,m,w],i)=>row(w.n,cap(wtSub(w))+'. '+wtWhere(w),`data-w="${i}"`,wtIco(w),m)).join('')+(G||[]).map((w,i)=>row(w.n,(w.lake?'Lake':'Stream')+', '+wtWhere(w),`data-n="${i}"`,wtIco(w,'#cfe3f5'),d(w.p))).join('')+Z.map(([m,o],i)=>row(o.n+(o.sec?', section '+o.sec:''),'Trout '+(o.lake?'lake':'stream')+', '+(TXN[o.st]||'Pennsylvania'),`data-z="${i}"`,'',m)).join('')+S.map(([m,o],i)=>row(o.n,'Steelhead stream, '+STN[o.st],`data-s="${i}"`,'',m)).join('')+A.map(([m,a],i)=>row(a.n,akAll(a)+(a.w?', '+a.w:''),`data-a="${i}"`,'',m)).join(''),
+      T=(sug||[]).map((x,i)=>row(abbr(x.text),house?'Show this property':'Fishing near here',`data-g="${i}"`)).join('');
+    const town1=sug?.some(x=>x.text.toLowerCase().split(',')[0]===q)&&!W.some(x=>x[2].n.toLowerCase()===q);
+    h.innerHTML=(house||town1?T+B:B+T)+(house&&!sug?.length?row(raw,'Look up this address','data-x'):'')||`<p class="dim">${acState==='loading'||findWait?'Looking':off()?'Nothing saved by that name. Most searches need signal.':'No lake, stream or town by that name in these four states.'}</p>`;h.hidden=false;
+    const go=(k,l,f)=>h.querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>{pickDone();f(l[b.dataset[k]])});
+    go('w',W.map(x=>x[2]),w=>{showWater(w);seeWater(w)});go('n',G||[],w=>{showWater(w);seeWater(w)});go('z',Z.map(x=>x[1]),o=>{showTrout(o);seeTrout(o)});go('s',S.map(x=>x[1]),o=>{if(stState==='idle')steel();showSteel(o);seeSteel(o)});go('a',A.map(x=>x[1]),a=>{showAccess(a);seeSpot(a.p)});go('g',sug||[],x=>address(x.text,x.magicKey));const x=h.querySelector('[data-x]');if(x)x.onclick=()=>address(raw)};
+  if(house?raw.length>6:place){findWait=true;findT=setTimeout(async()=>{let sug=[],G=[];const live=()=>n===findN&&$('find').value.trim()===raw;
+    const nm=q.replace(/,?\s*\b(ohio|oh|pennsylvania|pa|west virginia|wv|new york|ny)$/,'').trim(),inSt=stW.filter(([k,v])=>new RegExp('\\b('+v+'|'+k.toLowerCase()+')$').test(q)).map(x=>x[0]);if(inSt.includes('WV'))inSt.splice(0,9,'WV');
+    await Promise.allSettled([geo('suggest',{text:raw,maxSuggestions:house?'5':'8',category:house?'Address':'City,Postal',location:c.lng.toFixed(2)+','+c.lat.toFixed(2)}).then(r=>{sug=(r.suggestions||[]).filter(x=>!x.isCollection&&(house||/, (OH|PA|WV|NY)\b/.test(x.text))).slice(0,house?5:3)}),
+      ...(house||nm.length<4?[]:[6,7].map(ly=>query(GNIS(ly),{where:`state_alpha IN (${(inSt.length?inSt:Object.keys(TXN)).map(s=>`'${s}'`).join()}) AND UPPER(gaz_name) LIKE '${nm.toUpperCase().replace(/'/g,"''")}%'`+(ly===7?" AND gaz_featureclass IN ('Lake','Reservoir')":''),outFields:'gaz_id,gaz_name,gaz_featureclass,state_alpha,county_name',geometryPrecision:'5',resultRecordCount:'60'}).then(f=>{for(const x of f){const w=gnW(x,ly);if(w&&TXN[w.st]&&!(WBY.get(w.nk)||[]).some(o=>o.st===w.st&&(o.b.pad(.3).intersects(w.b)||map.distance(o.p,w.p)<25e3)))G.push(w)}})))]);
+    if(live()){findWait=false;draw(sug,G.sort((a,b)=>d(a.p)-d(b.p)).slice(0,8))}
+    if(n===findN){findWait=false;if(findGo){findGo=false;h.querySelector('button')?.click()}}},320)}draw()}
+
+{const W=showWater;showWater=(w,b,ll,k)=>{W(w,b,ll,k);starOn('water',w);logOn('water',w)}}
+
+/* ---------- The switch ---------- */
+const spOK=()=>FM?['trout','steel']:['bird','dove','trout','steel'];
+function fishUI(){document.body.classList.toggle('fmode',FM);$('mode').querySelectorAll('button').forEach(b=>{const y=(b.dataset.m==='fish')===FM;b.classList.toggle('on',y);b.setAttribute('aria-pressed',y)});$('find').placeholder=FM?'Lake, stream or town':'Land, town or address';$('find').setAttribute('aria-label',FM?'Search lakes, streams, rivers and towns':'Search land, towns and addresses');spIcon()}
+function setFish(y){if(FM===y)return;const a=FM?'f':'h',b=y?'f':'h';store.set('on-'+a,{...on});F['sp_'+a]=F.sp;FM=y;store.set('fish',y);
+  Object.assign(on,store.get('on-'+b,null)||{bird:!y,field:!y,dove:false,park:!y,trout:y,steel:false,water:y},{parcel:on.parcel});F.sp=F['sp_'+b]??(y?'trout':'bird');if(!spOK().includes(F.sp))F.sp='';store.set('filter',F);store.set('layers',on);
+  pickDone();wLine.clearLayers();if(!sheet.hidden)close();fishUI();paint();detail();fields();parking();troutDetail();if(y){if(acState==='idle')access();if(txState==='idle')txGo();if(on.steel)steel()}near();flash(y?'Fishing mode. Tap a marker, or search for a lake or stream.':'Hunting mode')}
+$('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>setFish(b.dataset.m==='fish'));
+{const hl=P.land,hi=P.info,hy=P.layers,hn=near,hf=$('find').oninput,ht=showTown,hc=close;
+ P.land=()=>FM?fishNear():hl();P.info=()=>FM?fishRules():hi();
+ P.layers=()=>{hy();if(!FM)return;for(const k of['bird','field','dove'])body.querySelector(`[data-l=${k}]`)?.closest('.row').remove();const H=[...body.querySelectorAll('h3')],g=t=>H.find(h=>h.textContent===t);g('Pheasants')?.remove();g('Doves')?.remove();
+   const f=g('Fishing'),l=g('Public land');if(f&&l){const m=[f];for(let e=f.nextElementSibling;e&&e.tagName!=='H3';e=e.nextElementSibling)m.push(e);l.before(...m)}};
+ close=()=>{hc();wLine.clearLayers()};
+ near=()=>{if(!FM)return hn();const el=$('near');if(!sheet.hidden&&innerWidth<860)return;const p=me||map.getCenter(),l=WTR.filter(w=>w.acc.length||w.pub.length).map(w=>[wtMi(p,w),w]).sort((a,b)=>a[0]-b[0]).slice(0,8);
+   el.innerHTML=(me?'':`<button class="me">${ico('<circle cx="12" cy="12" r="6"/><path d="M12 2.500V6M12 18v3.500M2.500 12H6M18 12h3.500"/>')}<span><b>Find water near me</b></span></button>`)+l.map(([d,w],i)=>`<button data-i="${i}">${wtIco(w)}<span><b>${esc(w.n)}</b><span class="dim">${w.acc.length?plu(w.acc.length,'access point'):plu(w.pub.length,'public stretch','public stretches')}<br>${d<.05?'Right here':far(d)+(me?' away':' from center')}</span></span></button>`).join('');
+   el.scrollLeft=0;el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const w=l[b.dataset.i][1];showWater(w);seeWater(w)});const m=el.querySelector('.me');if(m)m.onclick=()=>$('gps').click()};
+ $('find').oninput=e=>FM?fishFind():hf(e);
+ showTown=(n,ll)=>{if(!FM)return ht(n,ll);town={n,ll};F.from='town';show('land');body.scrollTop=0;picked?.remove();picked=L.featureGroup([L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false})]).addTo(map);
+   const l=WTR.map(w=>wtMi(ll,w)).sort((a,b)=>a-b),d=Math.min(30,Math.max(4,(l[5]??11)+1));map.fitBounds(ll.toBounds(2*d*MI),{paddingTopLeft:innerWidth<860?[10,120]:[440,20],paddingBottomRight:innerWidth<860?[10,innerHeight*.56]:[90,140]})}}
+
 let tm;map.on('moveend',()=>{const c=map.getCenter();store.set('view',{c:[c.lat,c.lng],z:map.getZoom()});paint();clearTimeout(tm);tm=setTimeout(()=>{detail();parking();wind();near();parcels();fields();troutDetail();if((panel==='land'||panel==='species')&&F.from==='map')show(panel)},450)});
 Promise.all(SRC.map(s=>load(s))).then(()=>{detail();parking()});
-birds();trout();if(on.steel)steel();drawSteel();dove();wind();parking();parcels();fields();
+fishUI();if(FM||on.water)access();birds();trout();txGo();if(on.steel)steel();drawSteel();dove();wind();parking();parcels();fields();
 }
 </script>
 </body>
