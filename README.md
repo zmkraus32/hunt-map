@@ -64,10 +64,17 @@ The Hunt / Fish switch swaps hunting layers for water.
 
 - Trips are saved in the browser (`hunt.trips`), not in this repo or on a server.
 - Weather for the day comes from Open-Meteo and stream flow from USGS daily values. Both fill in later if there was no signal.
-- Back up writes one GPX file with pins and trips. Restore adds what is missing and never deletes.
+- Back up writes one GPX file with pins, trips, favorites, home and profile. Restore adds what is missing and never deletes.
 
 ## Doves
 
 - Fields load live from Ohio DNR (`DoveHunting_Viewer`) and the PA Game Commission (`Managed_Dove_Fields`).
 - Season dates (`DVOPEN`) and Ohio permit hunts (`DVOH`) are for 2026-27 and need a yearly check, around August.
 - West Virginia names its dove areas but does not map the fields. New York has no dove season.
+
+## Profile and settings
+
+- The round button beside the map type opens both. Everything is kept in the browser or app on that device. There is no account.
+- Licenses store a type, a state and a last day, never a number. A dot shows on the button two weeks before one runs out.
+- Backups carry favorites, home and profile in the GPX file's description, which other map apps ignore.
+- The version shown in Settings is the build time in UTC.

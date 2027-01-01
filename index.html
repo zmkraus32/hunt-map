@@ -822,7 +822,7 @@ body.open .leaflet-bottom.leaflet-left{bottom:0}
 .info{margin:0 0 12px}.info div{display:flex;gap:16px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}.info dt{color:var(--dim);flex:none}.info dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 
 #net{position:absolute;z-index:1090;top:calc(124px + env(safe-area-inset-top));left:10px;border:0;border-radius:18px;min-height:36px;padding:6px 16px;background:#10261c;color:#fff;font:inherit;font-size:15px;font-weight:700;box-shadow:0 2px 8px var(--shade)}#net[hidden]{display:none}
-@media(min-width:860px){#net{left:660px;top:26px}}
+@media(min-width:860px){#net{left:720px;top:26px}}
 progress{display:block;width:100%;height:12px;margin:8px 0 10px;accent-color:#ff5a00}
 .pack{border-bottom:1px solid var(--line);padding-bottom:12px}.pack .row{border:0}.pack .acts{margin:0}
 .btn:disabled{opacity:.5}.btn .i{width:20px;height:20px}
@@ -866,18 +866,20 @@ textarea.txt{height:auto;padding:10px 12px;font:inherit;font-size:17px;color:inh
 .lv.pmt{background:#d0127a;color:#fff}.rel a{color:inherit;font-weight:700}
 .row .g .dim{display:block}
 .gap{height:12px}.st4{margin-top:-4px}.st4 div{padding:6px 0}.st4 dd{color:var(--dim)}
-#mode{position:absolute;z-index:940;top:calc(72px + env(safe-area-inset-top));left:10px}#mode.open{z-index:1095}
+#mode{position:absolute;z-index:940;top:calc(72px + env(safe-area-inset-top));left:10px;display:flex;gap:8px}#mode.open{z-index:1095}
 #modeB,#modeL{border-radius:14px;background:var(--sheet);box-shadow:0 2px 10px var(--shade)}
 #modeB{display:flex;align-items:center;gap:8px;height:48px;padding:0 12px 0 14px;font-weight:700;color:var(--spruce)}#mode .i{width:22px;height:22px;flex:none}#modeB .i:last-child{width:18px;height:18px;transition:transform .15s}#mode.open #modeB .i:last-child{transform:rotate(180deg)}
 #modeL{position:absolute;top:54px;left:0;width:172px;padding:5px;box-shadow:0 6px 24px var(--shade)}#modeL button{display:flex;align-items:center;gap:12px;width:100%;height:48px;padding:0 12px;border-radius:10px;font-weight:700;text-align:left}#modeL span{flex:1}#modeL button.on{background:var(--wood);color:var(--spruce)}
 @media(min-width:860px){#mode{left:520px;top:18px}}
 body.fmode{--spruce:#0b4a7a;--wood:#dcebf7}[data-night] body.fmode{--spruce:#a9d2f5;--wood:#1c3444}
-.acp,.acn{display:grid;place-items:center;border-radius:50%;background:#0b63ce;color:#fff;border:2px solid #fff;box-shadow:0 1px 5px #0008}.acp .i{width:18px;height:18px}.acn{font-weight:800;font-size:14px;border-radius:12px}
+.acp{display:grid;place-items:center;border-radius:50%;background:#0b63ce;color:#fff;border:2px solid #fff;box-shadow:0 1px 5px #0008}.acp .i{width:18px;height:18px}.acd{display:grid;place-items:center}.acd:after{content:'';width:9px;height:9px;border-radius:50%;background:#0b63ce;border:1.5px solid #fff;box-shadow:0 0 3px #0006}
 .kin{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.kin span{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:10px;background:var(--wood);font-weight:700}.kin .i{width:20px;height:20px}
 .pl{margin:0 0 12px;padding-left:20px}.pl li{padding:2px 0}
 body.kmode{--spruce:#7a3410;--wood:#f8e6d9}[data-night] body.kmode{--spruce:#ffc59e;--wood:#45301f}
 body.bmode{--spruce:#4f2a8c;--wood:#ebe2f8}[data-night] body.bmode{--spruce:#d6bdff;--wood:#372a4c}
 #bar button[hidden]{display:none}.prof{display:block;width:100%;height:auto;margin:0 0 8px}.prof path{fill:var(--wood)}.prof polyline{fill:none;stroke:var(--spruce);stroke-width:2.5;stroke-linejoin:round}#tlX:empty{display:none}
+#meB{position:relative;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--sheet);color:var(--spruce);box-shadow:0 2px 10px var(--shade)}#meB b{font-size:19px}#meB i{position:absolute;top:1px;right:1px;width:13px;height:13px;border-radius:50%;background:#ff5a00;border:2px solid var(--sheet)}
+.lic{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.lic .g{flex:1;min-width:0}.lic .g>*{display:block}.lic.w1 .dim{color:#b34700;font-weight:700}.lic.w2 .dim{color:#b3261e;font-weight:700}[data-night] .lic.w1 .dim{color:#ffb27a}[data-night] .lic.w2 .dim{color:#ff9d94}.lic+.acts,.lic+.lb{margin-top:14px}select.txt{color:inherit;font-family:inherit}
 </style>
 </head>
 <body>
@@ -889,7 +891,7 @@ body.bmode{--spruce:#4f2a8c;--wood:#ebe2f8}[data-night] body.bmode{--spruce:#d6b
  <input id="find" type="search" placeholder="Land, town or address" enterkeyhint="search" aria-label="Search land by name or number, a town, or a street address" autocomplete="off">
  <button id="wx" aria-label="Wind and weather at map center">Wind</button>
 </div>
-<div id="mode"><button id="modeB" aria-haspopup="true" aria-expanded="false" aria-controls="modeL"></button><div id="modeL" role="group" aria-label="Map type" hidden><button data-m="hunt">Hunt</button><button data-m="fish">Fish</button><button data-m="hike">Hike</button><button data-m="bike">Bike</button></div></div>
+<div id="mode"><button id="modeB" aria-haspopup="true" aria-expanded="false" aria-controls="modeL"></button><div id="modeL" role="group" aria-label="Map type" hidden><button data-m="hunt">Hunt</button><button data-m="fish">Fish</button><button data-m="hike">Hike</button><button data-m="bike">Bike</button></div><button id="meB"></button></div>
 <div id="hits" hidden></div>
 <div id="side">
  <button id="gps" aria-label="Show my location"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2.500V6M12 18v3.500M2.500 12H6M18 12h3.500"/></svg></button>
@@ -1325,14 +1327,13 @@ const P={
   open(`<div class="head"><h2>Map and layers</h2>${X}</div>
    <div class="maps">${Object.entries(BASE).map(([k,v])=>`<button data-b="${k}" class="${k===baseId?'on':''}" aria-pressed="${k===baseId}"><i style="background-image:${k==='hyb'?`url(${tile(ROADS)}),`:''}url(${tile(v[1])})"></i>${v[0]}</button>`).join('')}</div>
    <button class="row" id="toOff"><span class="pin">${ico(DL)}</span><span class="g"><b>Offline maps</b><span class="dim">${PACKS.length?PACKS.length+' saved':'Save areas to use with no signal'}</span></span>${ico('<path d="M9 6l6 6-6 6"/>')}</button>
-   <h3>Brightness</h3>${seg('theme',[['auto','Match phone'],['day','Day'],['night','Night']],theme)}
    <h3>Property</h3>${row('parcel','#8a5a2b','Property lines','Zoom in close, then tap a lot for its owner')}
    <h3>Public land</h3>
    ${SRC.map(s=>row(s.id,s.color,esc(s.label),s.state_==='failed'?"Couldn't load: "+esc(s.err):s.by?s.by.size+(s.by.size===1?' area':' areas'):'Loading')).join('')}
    <h3>Pheasants</h3>${row('bird','#7a1f12','Stocking sites','Pennsylvania and Ohio')+row('field','#f5b800','Pheasant fields','Shows once you zoom in. Pink ones need an Ohio permit')}
    <h3>Doves</h3>${row('dove','#2fd08a','Dove fields','Ohio and Pennsylvania. Pink ones need an Ohio permit')}
    <h3>Trails</h3>${row('trail','#ff7a1a','Trails','Zoom in to see them all and tap one')}
-   <h3>Fishing</h3>${row('water','#0b63ce','Fishing access','Access points, plus public banks in yellow once you zoom in')}
+   <h3>Fishing</h3>${row('water','#0b63ce','Fishing access','Blue dots, then icons as you zoom in. Public banks are yellow')}
    ${row('trout','#16c5ff','Stocked streams and lakes','All four states. Purple streams have special rules')}
    ${row('steel','#ff7ab8','Steelhead streams','Ohio, Pennsylvania and New York')}
    <h3>Ohio extras</h3>${row('park','#1558b0','Parking lots','Shows once you zoom in')}
@@ -1346,7 +1347,7 @@ const P={
   open(`<div class="head"><h2>${pins.length?pins.length+(pins.length===1?' pin':' pins'):'Pins'}</h2>${X}</div>
    ${pins.map((x,i)=>`<button class="row" data-i="${i}"><span class="pin">${ico((KIND[x.kind]||KIND.other)[0])}</span><span class="g"><b>${esc(x.name)}</b><span class="dim">${esc(x.note||(KIND[x.kind]||KIND.other)[1])}</span></span>${me?`<span class="mi">${far(me.distanceTo(x.p)/MI)}</span>`:''}</button>`).join('')||'<p>Mark a stand, a gate or where the birds got up. Press and hold any spot on the map, or start here.</p>'}
    <div class="acts"><button class="btn go" id="newPin">Drop a pin</button><button class="btn" id="gOut"${pins.length||TRIPS.length?'':' disabled'}>Export GPX</button><label class="btn" for="gIn">Import GPX</label><input id="gIn" type="file" accept=".gpx,application/gpx+xml" hidden></div>
-   <p class="dim">Pins are saved on this phone or computer only. Export a backup now and then.</p>`);
+   <p class="dim">Pins are saved on this phone or computer only. Export a backup now and then. It holds your favorites and profile too.</p>`);
   $('newPin').onclick=()=>setMode('pin');
   body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const x=pins[b.dataset.i];editPin(x);map.setView(x.p,Math.max(15,map.getZoom()));if(innerWidth<860)map.panBy([0,innerHeight*.22],{animate:false})});
   $('gOut').onclick=backup;$('gIn').onchange=e=>restore(e.target.files[0])},
@@ -2274,14 +2275,14 @@ function logPanel(tabs){const now=lgSea(today()),older=TRIPS.some(t=>lgSea(t.d)!
    ${sp.map(([k,a])=>`<p class="tot"><b>${LK[k][0]}</b> ${a.length===1?'1 trip':a.length+' trips'}, ${LK[k][6]?`${num(sum(a,'mi'))} miles`:`${sum(a,'seen')} ${LK[k][3].toLowerCase()}, ${sum(a,'got')} ${LK[k][4].toLowerCase()}`}</p>`).join('')}`:''}
    ${l.map((t,i)=>`${lgAll&&(!i||lgSea(l[i-1].d)!==lgSea(t.d))?`<h3>${seaName(lgSea(t.d))} season</h3>`:''}<button class="row" data-i="${i}">${lgIco(t.sp)}<span class="g"><b>${esc(t.n)}</b><span class="why">${[lgRes(t),lgHrs(t.h)].filter(Boolean).join(', ')}</span><span class="dim">${lgDay(t.d)}. ${esc(lgCond(t))}</span>${t.note?`<span class="dim nt">${esc(t.note)}</span>`:''}</span></button>`).join('')||`<p>${TRIPS.length?'No trips this season yet.':'Keep track of where you went, what you saw and what you took. The weather and stream flow for that day fill in by themselves.'}</p>`}
    <div class="acts"><button class="btn" id="lgB"${TRIPS.length||pins.length?'':' disabled'}>Back up</button><label class="btn" for="gIn">Restore</label><input id="gIn" type="file" accept=".gpx,application/gpx+xml" hidden></div>
-   <p class="dim">${left?`${left===1?'1 trip is':left+' trips are'} not backed up yet. `:''}The log is saved on this phone or computer only. The backup file holds your trips and pins.</p>`);
+   <p class="dim">${left?`${left===1?'1 trip is':left+' trips are'} not backed up yet. `:''}The log is saved on this phone or computer only. The backup file holds your trips, pins, favorites and profile.</p>`);
   $('lgN').onclick=()=>logForm();if(dr)$('lgD').onclick=()=>logForm({...dr,draft:1});$('lgB').onclick=()=>{backup();if(isLog())show('pins')};$('gIn').onchange=e=>restore(e.target.files[0]);
   body.querySelectorAll('[data-k=ls]').forEach(b=>b.onclick=()=>{lgAll=!!b.dataset.v;show('pins')});
   body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>logForm(null,l[b.dataset.i]));lgFill()}
 
 /* One GPX file for pins and trips. A trip rides along as a waypoint with its details in the comment. */
 function backup(){const ok=s=>esc(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,''),pt=(p,t,n,de,ty,c)=>`<wpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(t).toISOString()}</time><name>${ok(n)}</name>${c?`<cmt>${ok(c)}</cmt>`:''}<desc>${ok(de)}</desc><type>${ok(ty)}</type></wpt>`;
-  const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="My hunt map" xmlns="http://www.topografix.com/GPX/1/1">\n${[...pins.map(x=>pt(x.p,x.t||Date.now(),x.name,x.note||'',x.kind)),...TRIPS.map(t=>pt(t.p||[0,0],t.d+'T12:00',t.n,[LK[t.sp][0],lgRes(t)].filter(Boolean).join(', '),'trip',JSON.stringify(t)))].join('\n')}\n</gpx>`;
+  const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="My hunt map" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><desc>${ok(extraOut())}</desc></metadata>\n${[...pins.map(x=>pt(x.p,x.t||Date.now(),x.name,x.note||'',x.kind)),...TRIPS.map(t=>pt(t.p||[0,0],t.d+'T12:00',t.n,[LK[t.sp][0],lgRes(t)].filter(Boolean).join(', '),'trip',JSON.stringify(t)))].join('\n')}\n</gpx>`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));a.download='hunt-pins.gpx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);store.set('backed',Date.now())}
 async function restore(f){if(!f)return;const d=new DOMParser().parseFromString(await f.text(),'application/xml');let n=0,m=0;
   if(d.querySelector('parsererror')){flash("Couldn't read that file");return}
@@ -2289,7 +2290,7 @@ async function restore(f){if(!f)return;const d=new DOMParser().parseFromString(a
     if(t('type')==='trip'){let x=null;try{x=trip(JSON.parse(t('cmt')))}catch{}if(x&&!TRIPS.some(y=>y.id===x.id)){TRIPS.push(x);m++}continue}
     if(!isFinite(p[0])||!isFinite(p[1])||pins.some(x=>x.name===t('name')&&Math.abs(x.p[0]-p[0])+Math.abs(x.p[1]-p[1])<1e-5))continue;
     pins.push({p,name:t('name')||'Pin',note:t('desc'),kind:Object.hasOwn(KIND,t('type'))?t('type'):'other',t:Date.parse(t('time'))||Date.now()});n++}
-  if(n)savePins();if(m)saveTrips();show('pins');const s=(k,w)=>k+' '+w+(k===1?'':'s');flash(m||n?[m?s(m,'trip'):'',n?s(n,'pin'):''].filter(Boolean).join(' and ')+' added':'Nothing new in that file')}
+  if(n)savePins();if(m)saveTrips();const ex=extraIn(d.querySelector('metadata > desc')?.textContent);show(panel==='me'?'me':'pins');const s=(k,w)=>k+' '+w+(k===1?'':'s');flash(m||n||ex.length?[m?s(m,'trip'):'',n?s(n,'pin'):'',...(ex||[])].filter(Boolean).join(' and ')+' added':'Nothing new in that file')}
 
 /* ---------- Offline maps: saving and the panel ---------- */
 let PACKS=[],job=null;const packMem=new Map(),packLayer=L.layerGroup();
@@ -2351,9 +2352,9 @@ async function savePack(m){
   catch(e){const full=/quota/i.test(e?.name+e?.message);
     const kept=old?.done;if(kept){/* a failed update keeps the earlier copy usable */Object.assign(m,old);delete m.fresh;await mdb.put('packs',m.id,m).catch(()=>{})}
     flash(full?'Your phone is out of space for this map':(J.stop?'Stopped. ':'Lost signal. ')+(kept?'Your earlier copy still works.':'You can finish it later.'))}
-  job=null;lock?.release?.().catch?.(()=>{});window.HuntApp?.keepAwake?.(false);drawPacks();if(panel==='offline')show('offline')}
+  job=null;lock?.release?.().catch?.(()=>{});window.HuntApp?.keepAwake?.(!!store.get('awake',false));drawPacks();if(panel==='offline')show('offline')}
 let barT=0;function jobBar(){if(!job||Date.now()-barT<120&&job.n<job.total)return;barT=Date.now();const p=Math.round(job.n/job.total*100);const e=$('jobP');if(e){e.value=p;$('jobT').textContent=job.step+(job.total>1?', '+p+'%':'')}netPill()}
-async function dropPack(m){PACKS=PACKS.filter(p=>p.id!==m.id);packMem.delete(m.id);const keep=new Set(PACKS.flatMap(keysOf));
+async function dropPack(m){if(!m)return;PACKS=PACKS.filter(p=>p.id!==m.id);packMem.delete(m.id);const keep=new Set(PACKS.flatMap(keysOf));
   await mdb.del('packs',[m.id]);await mdb.del('data',[m.id]);await mdb.del('tiles',keysOf(m).filter(k=>!keep.has(k)));drawPacks();if(off())netChanged();if(panel==='offline')show('offline')}
 function drawPacks(){packLayer.clearLayers();for(const m of PACKS)if(m.done)L.rectangle(bnds(m.b),{color:'#ff5a00',weight:2,dashArray:'8 6',fill:false,interactive:false}).addTo(packLayer);packLayer[off()||panel==='offline'?'addTo':'removeFrom'](map)}
 
@@ -2526,11 +2527,15 @@ const access=force=>acB??=(async()=>{let d=null;const redraw=()=>{const y=body.s
   acB=null;redraw()})();
 const fishTx=()=>{if(ACC.length){wtBuild();if(FM)near()}};
 const akOf=a=>AK[a.k[0]]||['Access point',SHOREI],akAll=a=>[...a.k].map(c=>AK[c][0]).join(', ')||'Access point',acName=a=>(a.n||'').replace(/[\s,]+$/,'')||akOf(a)[0]+(a.w?' on '+a.w:'');
-/* Close markers join into one bubble with a count */
-function drawAccess(){acLayer.clearLayers();pubLayer.clearLayers();if(!on.water)return;const z=map.getZoom(),v=map.getBounds().pad(.12),by=new Map(),cell=z>=14?30:58;
-  for(const a of ACC)if(v.contains(a.p)){const q=map.project(a.p,z),k=Math.floor(q.x/cell)+','+Math.floor(q.y/cell);(by.get(k)||by.set(k,[]).get(k)).push(a)}
-  for(const g of by.values()){if(g.length===1||z>=17)for(const a of g)L.marker(a.p,{icon:L.divIcon({className:'acp',html:ico(akOf(a)[1]),iconSize:[32,32]}),title:acName(a),zIndexOffset:150}).on('click',()=>{if(!mode){$('hits').hidden=true;showAccess(a)}}).addTo(acLayer);
-    else{const c=[0,1].map(i=>g.reduce((s,a)=>s+a.p[i],0)/g.length);L.marker(c,{icon:L.divIcon({className:'acn',html:g.length,iconSize:[34,34]}),title:g.length+' access points',zIndexOffset:140}).on('click',()=>{if(mode)return;follow=false;map.fitBounds(L.latLngBounds(g.map(a=>a.p)).pad(.3),{maxZoom:Math.max(z+2,15)})}).addTo(acLayer)}}
+/* Quiet on purpose: nothing far out, small dots at county size, icons up close. The water that is open always shows its own icons. */
+let acSel=null;const AC_DOT=10,AC_ICON=13,acPick=w=>{if(acSel!==w){acSel=w;if(on.water)drawAccess()}};
+function drawAccess(){acLayer.clearLayers();pubLayer.clearLayers();if(!on.water)return;const z=map.getZoom(),v=map.getBounds().pad(.12),
+    put=(l,cell,mk)=>{const by=new Map();for(const a of l)if(v.contains(a.p)){const q=map.project(a.p,z),k=Math.floor(q.x/cell)+','+Math.floor(q.y/cell);(by.get(k)||by.set(k,[]).get(k)).push(a)}for(const g of by.values())(z>=17?g.map(a=>[a]):[g]).forEach(mk)},
+    tap=g=>()=>{if(mode)return;$('hits').hidden=true;if(g.length===1)showAccess(g[0]);else{follow=false;map.fitBounds(L.latLngBounds(g.map(a=>a.p)).pad(.3),{maxZoom:Math.max(z+2,15)})}},
+    icon=g=>L.marker(g[0].p,{icon:L.divIcon({className:'acp',html:ico(akOf(g[0])[1]),iconSize:[32,32]}),title:g.length>1?acName(g[0])+' and '+(g.length-1)+' more':acName(g[0]),zIndexOffset:150}).on('click',tap(g)).addTo(acLayer),
+    dot=g=>L.marker(g[0].p,{icon:L.divIcon({className:'acd',iconSize:[28,28]}),title:g.length>1?g.length+' access points':acName(g[0]),zIndexOffset:140}).on('click',tap(g)).addTo(acLayer),
+    own=acSel?new Set(acSel.acc):null;
+  if(z>=AC_DOT){const l=own?ACC.filter(a=>!own.has(a)):ACC;z>=AC_ICON?put(l,36,icon):put(l,26,dot)}if(own)put(acSel.acc,36,icon);
   if(z>=BANK_ZOOM){let n=0;for(const s of PUB){if(n>700)break;if(!v.intersects(s.b))continue;n++;const ll=toLL(s.g),tap=e=>{if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;s.wt?showWater(s.wt,s,e.latlng):showBank(s,e.latlng)};
     L.polygon(ll,{color:'#3a2f00',weight:z>=13?6:5,opacity:.55,fill:false,interactive:false}).addTo(pubLayer);L.polygon(ll,{color:PUB_C,weight:3,fillColor:PUB_C,fillOpacity:.5}).on('click',tap).addTo(pubLayer)}}}
 function paintAccess(){if(on.water){drawAccess();pubLayer.addTo(map);acLayer.addTo(map);wLine.eachLayer(l=>l.bringToFront?.())}else{acLayer.remove();pubLayer.remove()}}
@@ -2546,7 +2551,7 @@ const wtMi=(p,w)=>{let m=1e9;for(const x of w.acc)m=Math.min(m,map.distance(p,x.
 function wtGauge(w){if(w.lake||!GAUGES||w.g===GAUGES)return;w.g=GAUGES;let best=null;const b=w.b.pad(.1),c=map.getCenter();for(const g of GAUGES)if(wName(g[1])===wName(w.n)||wk2(wName(g[1]))===w.nk){const q=L.latLng(g[2],g[3]);if(!b.contains(q)&&wtMi(q,w)>8)continue;const d=map.distance(c,q);if(!best||d<best[0])best=[d,g]}w.ga=best?best[1][0]:'';w.gn=best?best[1][1].replace(/,?\s*(PA|NY|OH|WV|W\.? ?VA|OHIO)\.?$/i,''):''}
 const kinTo=w=>[...TROUT,...LAKES,...TRX].filter(o=>!!o.lake===!!w.lake&&wk2(o.n)===w.nk&&(o.lake?w.b.pad(.2).contains(o.p)||map.distance(o.p,w.p)<12000:w.b.pad(.15).intersects(o.bounds)));
 function showWater(w,bank,ll,keep){
-  const from=fromPoint();wtGauge(w);wView=()=>showWater(w,bank,ll,true);if(!GAUGES)gauges();if(w.ga)water([w.ga]);
+  acPick(w);const from=fromPoint();wtGauge(w);wView=()=>showWater(w,bank,ll,true);if(!GAUGES)gauges();if(w.ga)water([w.ga]);
   panel=null;mark();if(!keep){picked?.remove();picked=ll?L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false}).addTo(map):null}
   const acc=[...w.acc].map(a=>[map.distance(from,a.p)/MI,a]).sort((a,b)=>a[0]-b[0]),pubs=Object.entries(w.pub.reduce((m,s)=>(m[s.o]=(m[s.o]||0)+1,m),{})).sort((a,b)=>b[1]-a[1]),near1=acc[0]?.[1],T=kinTo(w),S=w.lake?[]:STEEL.filter(o=>wk2(paName(o.n))===w.nk&&o.p&&map.distance(o.p,w.p)<9e4),lk=w.lk;
   const c=[['r','Boat ramp'],['h','Hand launch'],['s','Shore fishing']].map(([k,t])=>[t,w.acc.filter(a=>a.k.includes(k)).length]).filter(x=>x[1]);
@@ -2649,21 +2654,21 @@ const MODES={hunt:['h','Land, town or address','Search land, towns and addresses
 const spOK=()=>FM?['trout','steel']:TM?[]:['bird','dove'];
 const tidyMode=()=>{for(const k of TM?['bird','field','dove','trout','steel','water']:FM?['bird','field','dove']:['trout','steel','water'])on[k]=false;if(!spOK().includes(F.sp))F.sp=''};
 function fishUI(){const C=document.body.classList;for(const[m,c]of[['fish','fmode'],['hike','kmode'],['bike','bmode']])C.toggle(c,MODE===m);const MI_={hunt:DEERI,fish:FISHI,hike:BOOTI,bike:BIKEI};$('modeL').querySelectorAll('button').forEach(b=>{const k=b.dataset.m,y=k===MODE;b.classList.toggle('on',y);b.setAttribute('aria-pressed',y);b.innerHTML=`${ico(MI_[k])}<span>${cap(k)}</span>${y?ico('<path d="M5 12.500l4.500 4.500L19 7.500"/>'):''}`});$('modeB').innerHTML=`${ico(MI_[MODE])}<span>${cap(MODE)}</span>${ico('<path d="M6 9l6 6 6-6"/>')}`;$('modeB').setAttribute('aria-label','Map type: '+cap(MODE));$('find').placeholder=MODES[MODE][1];$('find').setAttribute('aria-label',MODES[MODE][2]);document.querySelector('nav [data-p=species]').hidden=TM;spIcon()}
-function goMode(m){if(MODE===m)return;const a=MODES[MODE][0],b=MODES[m][0];store.set('on-'+a,{...on});F['sp_'+a]=F.sp;MODE=m;FM=m==='fish';TM=m==='hike'||m==='bike';store.set('mode',m);
+function goMode(m,quiet){if(MODE===m)return;const a=MODES[MODE][0],b=MODES[m][0];store.set('on-'+a,{...on});F['sp_'+a]=F.sp;MODE=m;FM=m==='fish';TM=m==='hike'||m==='bike';store.set('mode',m);
   Object.assign(on,store.get('on-'+b,null)||{bird:m==='hunt',field:m==='hunt',dove:false,park:m==='hunt',trout:FM,steel:false,water:FM,trail:true},{parcel:on.parcel});F.sp=F['sp_'+b]??(FM?'trout':m==='hunt'?'bird':'');tidyMode();store.set('filter',F);store.set('layers',on);
-  pickDone();wLine.clearLayers();if(!sheet.hidden)close();if(TM)tlBuild();fishUI();paint();detail();fields();parking();troutDetail();if(FM){if(acState==='idle')access();if(txState==='idle')txGo();if(on.steel)steel()}if(TM)tlView();near();flash(MODES[m][3])}
+  pickDone();wLine.clearLayers();if(!sheet.hidden)close();if(TM)tlBuild();fishUI();paint();detail();fields();parking();troutDetail();if(FM){if(acState==='idle')access();if(txState==='idle')txGo();if(on.steel)steel()}if(TM)tlView();near();if(!quiet)flash(MODES[m][3])}
 /* Opening a saved fishing spot from Hunt, or a hunting spot from Fish, switches over first */
 {const T=showTrout,S=showSteel,B=showBird,D=showDove,W=showWater,A=showAccess,to=(y,f)=>(...a)=>{goMode(y?'fish':'hunt');f(...a)};showTrout=to(true,T);showSteel=to(true,S);showWater=to(true,W);showAccess=to(true,A);showBird=to(false,B);showDove=to(false,D)}
 const modeOpen=y=>{$('modeL').hidden=!y;$('mode').classList.toggle('open',y);$('modeB').setAttribute('aria-expanded',y)};
 $('modeB').onclick=()=>{const y=$('modeL').hidden;$('hits').hidden=true;modeOpen(y);if(y)$('modeL').querySelector('.on').focus({preventScroll:true})};
 $('modeL').querySelectorAll('button').forEach(b=>b.onclick=()=>{modeOpen(false);goMode(b.dataset.m);$('modeB').focus({preventScroll:true})});
-document.addEventListener('pointerdown',e=>{if(!$('mode').contains(e.target))modeOpen(false)},true);$('find').addEventListener('focus',()=>modeOpen(false));
+document.addEventListener('pointerdown',e=>{if(!$('mode').contains(e.target)||e.target.closest('#meB'))modeOpen(false)},true);$('find').addEventListener('focus',()=>modeOpen(false));
 document.addEventListener('keydown',e=>{if($('modeL').hidden)return;const l=[...$('modeL').children],i=l.indexOf(document.activeElement);if(e.key==='Escape'){e.stopImmediatePropagation();modeOpen(false);$('modeB').focus()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();l[(i+(e.key==='ArrowDown'?1:3))%4].focus()}},true);
 {const hl=P.land,hi=P.info,hy=P.layers,hn=near,hf=$('find').oninput,ht=showTown,hc=close;
  P.land=()=>FM?fishNear():hl();P.info=()=>FM?fishRules():hi();
  P.layers=()=>{hy();if(!FM){for(const k of['trout','steel','water'])body.querySelector(`[data-l=${k}]`)?.closest('.row').remove();[...body.querySelectorAll('h3')].find(h=>h.textContent==='Fishing')?.remove();return}for(const k of['bird','field','dove'])body.querySelector(`[data-l=${k}]`)?.closest('.row').remove();const H=[...body.querySelectorAll('h3')],g=t=>H.find(h=>h.textContent===t);g('Pheasants')?.remove();g('Doves')?.remove();
    const f=g('Fishing'),l=g('Public land');if(f&&l){const m=[f];for(let e=f.nextElementSibling;e&&e.tagName!=='H3';e=e.nextElementSibling)m.push(e);l.before(...m)}};
- close=()=>{hc();wLine.clearLayers()};
+ close=()=>{hc();wLine.clearLayers();acPick(null)};
  near=()=>{if(!FM)return hn();const el=$('near');if(!sheet.hidden&&innerWidth<860)return;const p=me||map.getCenter(),l=WTR.filter(w=>w.acc.length||w.pub.length).map(w=>[wtMi(p,w),w]).sort((a,b)=>a[0]-b[0]).slice(0,8);
    el.innerHTML=(me?'':`<button class="me">${ico('<circle cx="12" cy="12" r="6"/><path d="M12 2.500V6M12 18v3.500M2.500 12H6M18 12h3.500"/>')}<span><b>Find water near me</b></span></button>`)+l.map(([d,w],i)=>`<button data-i="${i}">${wtIco(w)}<span><b>${esc(w.n)}</b><span class="dim">${w.acc.length?plu(w.acc.length,'access point'):plu(w.pub.length,'public stretch','public stretches')}<br>${d<.05?'Right here':far(d)+(me?' away':' from center')}</span></span></button>`).join('');
    el.scrollLeft=0;el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const w=l[b.dataset.i][1];showWater(w);seeWater(w)});const m=el.querySelector('.me');if(m)m.onclick=()=>$('gps').click()};
@@ -2874,9 +2879,62 @@ FKIND.trail={id:o=>{const f=FAVS.find(f=>f.t==='trail'&&f.n===o.n&&f.w&&bbHit(f.
  $('find').oninput=e=>TM?trailFind():hf(e);
  showTown=(n,ll)=>{if(!TM)return ht(n,ll);town={n,ll};F.from='town';show('land');body.scrollTop=0;picked?.remove();picked=L.featureGroup([L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false})]).addTo(map);map.fitBounds(ll.toBounds(9*MI),{paddingTopLeft:innerWidth<860?[10,120]:[440,20],paddingBottomRight:innerWidth<860?[10,innerHeight*.56]:[90,140]})}}
 
+/* ---------- Profile and settings ----------
+   Kept on this phone or computer only. Licenses hold a type, a state and a date, never a number. */
+const BUILD='2027.01.01.1837',MEI='<circle cx="12" cy="8" r="4"/><path d="M4 20.500c.8-4.500 4-6.500 8-6.500s7.200 2 8 6.500"/>',GOI='<path d="M9 6l6 6-6 6"/>';
+const LIC=['Hunting license','Fishing license','Trout permit','Steelhead permit','Deer permit','Turkey permit','Pheasant permit','Duck stamp','Other permit'];
+const meIn=x=>{x=x&&typeof x==='object'?x:{};return{n:String(x.n||'').slice(0,40),lic:(Array.isArray(x.lic)?x.lic:[]).filter(l=>l&&LIC.includes(l.k)&&(l.s===''||TXN[l.s])&&/^\d{4}-\d\d-\d\d$/.test(l.e)&&!isNaN(new Date(l.e+'T12:00'))).slice(0,30).map(l=>({k:l.k,s:l.s,e:l.e}))}};
+let ME=meIn(store.get('me',null)),meTab='me',meAdd=false,homeN='';
+const dayGap=e=>Math.round((new Date(e+'T12:00')-new Date(today()+'T12:00'))/864e5),longD=e=>new Date(e+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+const licSay=l=>{const d=dayGap(l.e);return d<0?['Expired '+longD(l.e),2]:d===0?['Last day is today',1]:d<=30?[`Expires in ${d} day${d===1?'':'s'}, ${longD(l.e)}`,1]:['Good through '+longD(l.e),0]};
+function meBtn(){const a=ME.n.trim()[0],w=ME.lic.some(l=>dayGap(l.e)<=14);$('meB').innerHTML=(a?`<b>${esc(a.toUpperCase())}</b>`:ico(MEI))+(w?'<i></i>':'');$('meB').setAttribute('aria-label','Profile and settings'+(w?', a license needs attention':''))}
+const meSave=()=>{const y=store.set('me',ME);meBtn();if(!y)flash("This browser wouldn't save that")};
+P.me=()=>{const tabs=`<div class="head"><h2>${meTab==='me'?'Profile':'Settings'}</h2>${X}</div>${seg('me',[['me','Profile'],['set','Settings']],meTab)}`;meTab==='me'?meShow(tabs):setShow(tabs);
+  body.querySelectorAll('[data-k=me]').forEach(b=>b.onclick=()=>{meTab=b.dataset.v;meAdd=false;show('me');body.scrollTop=0})};
+function meShow(tabs){const home=store.get('home',null),now=lgSea(today()),S=TRIPS.filter(t=>lgSea(t.d)===now),sum=(f,k)=>S.filter(f).reduce((a,t)=>a+(t[k]||0),0),L2=[...ME.lic].sort((a,b)=>a.e<b.e?-1:1);
+  const fish=t=>LK[t.sp][5],go=t=>LK[t.sp][6],N=[[S.length,S.length===1?'trip':'trips'],[sum(t=>!fish(t)&&!go(t),'got'),'bagged'],[sum(t=>fish(t),'seen'),'fish caught'],[Math.round(sum(go,'mi')*10)/10,'trail miles']].filter((x,i)=>!i||x[0]);
+  open(`${tabs}<label class="lb" for="meN">Your name</label><input class="txt" id="meN" maxlength="40" autocomplete="given-name" value="${esc(ME.n)}" placeholder="Name">
+   <h3>Home</h3><p>${home?`<span id="meH">${homeN?esc(homeN):'Your home spot is set.'}</span> Lists can sort by distance from it.`:'Set a home spot, and every list can sort by distance from it.'}</p>
+   <div class="acts"><button class="btn" id="hC">Use map center</button>${me?'<button class="btn" id="hM">Use my location</button>':''}${home?'<button class="btn" id="hG">Show it</button><button class="btn" id="hX">Remove</button>':''}</div>
+   <h3>Licenses and permits</h3>${L2.length?L2.map(l=>{const[s,w]=licSay(l);return`<div class="lic${w?' w'+w:''}"><span class="g"><b>${esc((l.s?TXN[l.s]+' ':'')+(l.s?l.k.toLowerCase():l.k))}</b><span class="dim">${s}</span></span><button class="btn" data-x="${ME.lic.indexOf(l)}" aria-label="Remove ${esc(l.k)}">Remove</button></div>`}).join(''):'<p>Add yours to see when each one runs out. A dot shows on your profile button two weeks before.</p>'}
+   ${meAdd?`<label class="lb" for="lK">Type</label><select class="txt" id="lK">${LIC.map(k=>`<option>${k}</option>`).join('')}</select><label class="lb" for="lS">State</label><select class="txt" id="lS">${Object.entries(TXN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}<option value="">Federal or other</option></select><label class="lb" for="lE">Good through</label><input class="txt" id="lE" type="date"><div class="acts"><button class="btn go" id="lY">Save</button><button class="btn" id="lN">Cancel</button></div>`:'<div class="acts"><button class="btn go" id="lA">Add a license</button></div>'}
+   <h3>This season</h3>${S.length?`<div class="facts">${N.map(([v,t])=>`<div><b>${num(v)}</b><span class="dim">${t}</span></div>`).join('')}</div>`:'<p>No trips logged since July 1.</p>'}<div class="acts"><button class="btn" id="meL">Open my log</button></div>
+   <p class="dim">There is no account. All of this stays on this phone or computer, so make a backup in Settings. License numbers are never asked for.</p>`);
+  const re=()=>{const y=body.scrollTop;show('me');body.scrollTop=y},setH=(p,t)=>{homeN='';p?store.set('home',p):store.set('home',null);if(!p&&F.from==='home'){F.from='map';store.set('filter',F)}re();flash(t)};
+  $('meN').oninput=e=>{ME.n=e.target.value;meSave()};$('hC').onclick=()=>{const c=map.getCenter();setH([c.lat,c.lng],'Home set')};if($('hM'))$('hM').onclick=()=>setH([me.lat,me.lng],'Home set');
+  if(home){$('hG').onclick=()=>{follow=false;close();map.setView(home,12)};$('hX').onclick=()=>setH(null,'Home removed');if(!homeN&&!off())tlPlace(home).then(r=>{if(!r?.c)return;homeN='Near '+r.c+(TXN[r.s]?', '+TXN[r.s]:'')+'.';if($('meH'))$('meH').textContent=homeN})}
+  body.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const l=ME.lic[b.dataset.x];ME.lic=ME.lic.filter(y=>y!==l);meSave();re();say('License removed','Undo',()=>{ME.lic.push(l);meSave();hush();if(panel==='me')re()})});
+  if(meAdd){$('lN').onclick=()=>{meAdd=false;re()};$('lY').onclick=()=>{const e=$('lE').value;if(!/^\d{4}-\d\d-\d\d$/.test(e)){$('lE').focus();flash('Pick the last day it is good');return}ME.lic.push({k:$('lK').value,s:$('lS').value,e});meAdd=false;meSave();re();flash('License saved')}}else $('lA').onclick=()=>{meAdd=true;re();$('lK').focus()};
+  $('meL').onclick=()=>{F.sv='log';store.set('filter',F);show('pins')}}
+
+/* Settings */
+const START=[['last','Last one used'],...Object.keys(MODES).map(m=>[m,cap(m)])],OPENS=[['last','Where I left off'],['home','Home'],['me','My location']];
+let awakeL=null;const awake=()=>{const y=!!store.get('awake',false);try{if(window.HuntApp){window.HuntApp.keepAwake?.(y||!!job);return}if(y&&document.visibilityState==='visible'){if(!awakeL||awakeL.released)navigator.wakeLock?.request('screen').then(l=>{awakeL=l;if(!store.get('awake',false))l.release()},()=>{})}else awakeL?.release?.().catch?.(()=>{})}catch{}};
+document.addEventListener('visibilitychange',()=>{if(store.get('awake',false))awake()});
+function setShow(tabs){const home=store.get('home',null),pick=(id,t,l,v)=>`<label class="lb" for="${id}">${t}</label><select class="txt" id="${id}">${l.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}${k==='home'&&!home?' disabled':''}>${n}${k==='home'&&!home?' (set it in Profile)':''}</option>`).join('')}</select>`,bk=store.get('backed',0),any=TRIPS.length||pins.length||FAVS.length||ME.n||ME.lic.length||home;
+  open(`${tabs}<h3>When the app opens</h3>${pick('sS','Map type',START,store.get('start','last'))}${pick('sO','Start at',OPENS,store.get('open','last'))}
+   <h3>Screen</h3>${seg('theme',[['auto','Match phone'],['day','Day'],['night','Night']],theme)}
+   <label class="row"><span class="g"><b>Keep the screen on</b><span class="dim">While this app is open. Uses more battery</span></span><input class="tog" type="checkbox" role="switch" id="sA"${store.get('awake',false)?' checked':''}></label>
+   <h3>Maps</h3><button class="row" id="sM"><span class="g"><b>Map background and layers</b><span class="dim">${esc(BASE[baseId][0])}</span></span>${ico(GOI)}</button><button class="row" id="sF"><span class="g"><b>Offline maps</b><span class="dim">${PACKS.length?PACKS.length+' saved':'None saved yet'}</span></span>${ico(GOI)}</button>
+   <h3>Backup</h3><p>One file holds your pins, trips, favorites and profile. ${bk?'Last backup was '+new Date(bk).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})+'.':'You have not made one yet.'}</p>
+   <div class="acts"><button class="btn go" id="sB"${any?'':' disabled'}>Back up now</button><label class="btn" for="sR">Restore</label><input id="sR" type="file" accept=".gpx,application/gpx+xml" hidden></div>
+   <h3>App</h3><p>Version ${BUILD}</p><div class="acts"><button class="btn" id="sU">Check for an update</button></div>`);
+  $('sS').onchange=e=>store.set('start',e.target.value);$('sO').onchange=e=>store.set('open',e.target.value);$('sA').onchange=e=>{store.set('awake',e.target.checked);awake()};
+  body.querySelectorAll('[data-k=theme]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.v);const y=body.scrollTop;show('me');body.scrollTop=y});
+  $('sM').onclick=()=>show('layers');$('sF').onclick=()=>show('offline');$('sB').onclick=()=>{backup();setTimeout(()=>{if(panel==='me'){const y=body.scrollTop;show('me');body.scrollTop=y}},300)};$('sR').onchange=e=>restore(e.target.files[0]);
+  $('sU').onclick=async()=>{const b=$('sU');b.disabled=true;b.textContent='Checking';try{const t=await grab(location.pathname+'?u='+Date.now(),1),v=t.match(/const BUILD='([^']{5,30})'/)?.[1];if(!v)throw 0;if(v===BUILD)flash('You have the latest version');else{flash('Updating');setTimeout(()=>location.reload(),500);return}}catch{flash(off()?'You need signal to check':"Couldn't check. Try again later.")}if($('sU')){$('sU').disabled=false;$('sU').textContent='Check for an update'}}}
+
+/* Favorites, home and profile ride along in the backup file's description, where other map apps ignore them */
+const extraOut=()=>'huntmap:'+JSON.stringify({me:ME,home:store.get('home',null),favs:FAVS});
+function extraIn(s){if(!s?.startsWith('huntmap:'))return'';let d;try{d=JSON.parse(s.slice(8))}catch{return''}const ok=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180;let n=0,m=false;
+  for(const f of Array.isArray(d?.favs)?d.favs:[])if(f&&Object.hasOwn(FKIND,f.t)&&typeof f.k==='string'&&typeof f.n==='string'&&ok(f.p)&&(f.w===undefined||Array.isArray(f.w)&&f.w.length<=8&&(f.t!=='trail'||MODES[f.w[5]]&&f.w.slice(0,5).every(Number.isFinite)))&&!FAVS.some(x=>x.t===f.t&&x.k===f.k)){FAVS.push({t:f.t,k:f.k,n:f.n,p:f.p,a:+f.a||Date.now(),...(f.w?{w:f.w}:{})});n++}
+  if(n)store.set('favs',FAVS);const x=meIn(d?.me);if(x.n&&!ME.n){ME.n=x.n;m=true}for(const l of x.lic)if(!ME.lic.some(y=>y.k===l.k&&y.s===l.s&&y.e===l.e)){ME.lic.push(l);m=true}if(m)meSave();if(ok(d?.home)&&!store.get('home',null)){store.set('home',d.home);m=true}
+  return[n?n+(n===1?' favorite':' favorites'):'',m?'your profile':''].filter(Boolean)}
+$('meB').onclick=()=>{$('hits').hidden=true;modeOpen(false);if(panel==='me'&&!sheet.hidden)close();else{meAdd=false;show('me')}};meBtn();if(store.get('awake',false))awake();
+
 let tm;map.on('moveend',()=>{const c=map.getCenter();store.set('view',{c:[c.lat,c.lng],z:map.getZoom()});paint();clearTimeout(tm);tm=setTimeout(()=>{detail();parking();wind();near();parcels();fields();troutDetail();tlView();if((panel==='land'||panel==='species')&&F.from==='map')show(panel)},450)});
 Promise.all(SRC.map(s=>load(s))).then(()=>{detail();parking()});
-tidyMode();fishUI();tlView();if(FM||on.water)access();birds();trout();txGo();if(on.steel)steel();drawSteel();dove();wind();parking();parcels();fields();
+{const s=store.get('start','last');if(MODES[s]&&s!==MODE)goMode(s,1);const o=store.get('open','last'),h=store.get('home',null);if(o==='home'&&h)map.setView(h,11);else if(o==='me')setTimeout(()=>$('gps').click(),300)}tidyMode();fishUI();tlView();if(FM||on.water)access();birds();trout();txGo();if(on.steel)steel();drawSteel();dove();wind();parking();parcels();fields();
 }
 </script>
 </body>
