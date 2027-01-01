@@ -2668,7 +2668,7 @@ $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>goMode(b.dataset.m
 /* ---------- Hiking and biking ----------
    Trail lines, names, surfaces and who may use them: OpenStreetMap, through Esri's hosted copy, read live a quarter degree at a time and kept for a month.
    The wide view and the statewide name search: USGS National Digital Trails. Difficulty, blazes and notes: Ohio DNR, Pennsylvania DCNR and the West Virginia trail inventory.
-   Elevation: Open-Meteo (Copernicus 90 m). */
+   Elevation: USGS 3DEP, with Open-Meteo as a backup. */
 const OSMH='https://services6.arcgis.com/Do88DoK2xjTUCXd1/arcgis/rest/services/OSM_NA_Highways/FeatureServer/0/query',USTR='https://partnerships.nationalmap.gov/arcgis/rest/services/USGSTrails/MapServer';
 const TSF={p:['Paved','#b04bff'],g:['Gravel','#ffb020'],d:['Dirt','#e0662a'],'':['Surface not listed','#d3b0ff']},HIKE_C='#ff7a1a';
 const TL_OK="(access IS NULL OR access NOT IN ('private','no'))",TL_W=TL_OK+" AND (highway IN ('path','cycleway','bridleway') OR (highway IN ('footway','track') AND (name IS NOT NULL OR bicycle='designated')))",TL_F='OBJECTID,name,highway,surface,bicycle,foot,horse';
@@ -2760,9 +2760,12 @@ function tlChain(segs){const near=(a,b)=>legMi(a,b)<.05,E=g=>[g[0],g[g.length-1]
     if(lineMi(g)>lineMi(best))best=g}return best}
 function tlAlong(g,n){const T=lineMi(g),out=[g[0]];let at=0,k=1;for(let i=1;i<g.length&&k<n;i++){const d=legMi(g[i-1],g[i]);while(k<n&&at+d>=T*k/(n-1)&&d){const f=(T*k/(n-1)-at)/d;out.push([0,1].map(j=>g[i-1][j]+(g[i][j]-g[i-1][j])*f));k++}at+=d}return out}
 const ftN=m=>num(Math.round(m*3.28084/10)*10);
+async function tlHigh(pts){const u='https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/getSamples?'+new URLSearchParams({f:'json',geometryType:'esriGeometryMultipoint',geometry:JSON.stringify({points:pts.map(p=>[+p[1].toFixed(5),+p[0].toFixed(5)]),spatialReference:{wkid:4326}}),returnFirstValueOnly:'true',interpolation:'RSP_BilinearInterpolation',pixelSize:JSON.stringify({x:10,y:10,spatialReference:{wkid:3857}})});
+  try{let d;try{d=await grab(u)}catch{d=await jsonp(u)}const E=d.samples.sort((a,b)=>a.locationId-b.locationId).map(x=>+x.value).filter(isFinite);if(E.length<pts.length*.9)throw 0;return E}
+  catch{const E=(await grab('https://api.open-meteo.com/v1/elevation?'+new URLSearchParams({latitude:pts.map(p=>p[0].toFixed(5)).join(),longitude:pts.map(p=>p[1].toFixed(5)).join()}))).elevation;if(!E?.length)throw 0;return E}}
 async function tlClimb(t){if(t.el||off()&&!t.el)return;const g=tlChain(t.segs),mi=lineMi(g),main=mi>=t.mi*.6||t.segs.length===1;
   const pts=main?tlAlong(g,Math.min(100,Math.max(12,Math.round(mi*25)))):t.segs.flatMap(s=>[s.g[0],s.g[s.g.length>>1]]).filter((_,i,a)=>i%Math.ceil(a.length/100)===0);
-  const E=(await grab('https://api.open-meteo.com/v1/elevation?'+new URLSearchParams({latitude:pts.map(p=>p[0].toFixed(5)).join(),longitude:pts.map(p=>p[1].toFixed(5)).join()}))).elevation;if(!E?.length)throw 0;
+  const E=await tlHigh(pts);
   let up=0,lo=E[0],hi=E[0];if(main){let a=E[0];for(const e of E){if(e-a>=4){up+=e-a;a=e}else if(a-e>=4)a=e}}for(const e of E){lo=Math.min(lo,e);hi=Math.max(hi,e)}
   t.el={E,up,lo,hi,mi,main,loop:main&&mi>.5&&legMi(g[0],g[g.length-1])<.08}}
 function tlElev(t){const e=t.el;if(!e)return'';const W=340,H=70,r=Math.max(e.hi-e.lo,30),pt=e.E.map((v,i)=>[(i/(e.E.length-1)*W).toFixed(1),(H-4-(v-e.lo)/r*(H-12)).toFixed(1)].join());
@@ -2817,7 +2820,7 @@ function seeTrail(t){if(!on.trail){on.trail=true;store.set('layers',on)}follow=f
 /* ---------- Search ---------- */
 const TBOX={OH:[-84.83,38.38,-80.5,42],PA:[-80.55,39.7,-74.7,42.3],WV:[-82.7,37.15,-77.7,40.65],NY:[-79.8,40.5,-71.8,45.05]};
 async function tlUs(nm){const f=(await query(USTR+'/0/query',{where:`UPPER(name) LIKE '%${nm.toUpperCase().replace(/'/g,"''")}%' AND ${MODE==='bike'?'bicycle':'hikerpedestrian'} IN ('Y','Yes')`,outFields:'objectid,name,bicycle,hikerpedestrian,packsaddle,trailsurface',geometryPrecision:'4',maxAllowableOffset:'0.002',geometry:'-84.9,37.1,-71.8,45.1',geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects'}));
-  const raw=new Map();const S=f.flatMap(x=>{const l=segOf(x,1).map(segFix);for(const s of l)raw.set(nkT(s.n),x.attributes.name);return l}).filter(s=>s.n&&!/sidewalk/i.test(s.n)&&Object.values(TBOX).some(b=>bbHit(b,s.bb,0)));
+  const raw=new Map();const S=f.flatMap(x=>{const l=segOf(x,1).map(segFix);for(const s of l)raw.set(nkT(s.n),x.attributes.name);return l}).filter(s=>s.n&&!/sidewalk|\b(park|forest|preserve|area|lands?)\b.*\btrails$/i.test(s.n)&&Object.values(TBOX).some(b=>bbHit(b,s.bb,0)));
   return tlGroup(S,.3).filter(t=>t.mi>.1).map(t=>({...t,src:'u',raw:raw.get(t.nk),m:MODE,rough:true}))}
 async function tlOsm(nm,c){const T=nm.replace(/(^|[\s\-(])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/'/g,"''"),f=await query(OSMH,{where:`name LIKE '%${T}%' AND highway IN ('path','footway','track','bridleway','cycleway') AND ${TL_OK}`,outFields:TL_F,geometryPrecision:'5',maxAllowableOffset:'0.0002',...env(L.latLngBounds([c.lat-.55,c.lng-.75],[c.lat+.55,c.lng+.75]))},true);return tlGroup(f.flatMap(x=>segOf(x)).map(segFix).filter(s=>s.n&&tlOk(s)))}
 function trailFind(){const raw=$('find').value.trim(),q0=raw.toLowerCase(),h=$('hits'),n=++findN;clearTimeout(findT);findWait=findGo=false;if(!q0){h.hidden=true;return}

@@ -38,7 +38,7 @@ The Hunt / Fish switch swaps hunting layers for water.
 - Trail lines, names, surfaces and allowed uses: © OpenStreetMap contributors (ODbL), read live through Esri's hosted OpenStreetMap layer and kept on the device for a month.
 - Wide view and statewide name search: USGS National Digital Trails.
 - Difficulty, blazes and notes: Ohio DNR, Pennsylvania DCNR and the West Virginia trail inventory. New York has no extra details.
-- Elevation: Open-Meteo, 90 m grid, so climbing is approximate.
+- Elevation: USGS 3DEP sampled at up to 100 points, so climbing is approximate. Open-Meteo is the backup.
 - Check each year: the Pennsylvania game lands orange and bike dates (October 1 to January 31, April 20 to May 31).
 
 ## Android app
