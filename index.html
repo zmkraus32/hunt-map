@@ -2766,12 +2766,12 @@ async function tlHigh(pts){const u='https://elevation.nationalmap.gov/arcgis/res
 async function tlClimb(t){if(t.el||off()&&!t.el)return;const g=tlChain(t.segs),mi=lineMi(g),main=mi>=t.mi*.6||t.segs.length===1;
   const pts=main?tlAlong(g,Math.min(100,Math.max(12,Math.round(mi*25)))):t.segs.flatMap(s=>[s.g[0],s.g[s.g.length>>1]]).filter((_,i,a)=>i%Math.ceil(a.length/100)===0);
   const E=await tlHigh(pts);
-  let up=0,lo=E[0],hi=E[0];if(main){let a=E[0];for(const e of E){if(e-a>=4){up+=e-a;a=e}else if(a-e>=4)a=e}}for(const e of E){lo=Math.min(lo,e);hi=Math.max(hi,e)}
-  t.el={E,up,lo,hi,mi,main,loop:main&&mi>.5&&legMi(g[0],g[g.length-1])<.08}}
+  let up=0,down=0,lo=E[0],hi=E[0];if(main){let a=E[0];for(const e of E){if(e-a>=4){up+=e-a;a=e}else if(a-e>=4){down+=a-e;a=e}}if(down>up){[up,down]=[down,up];E.reverse()}}for(const e of E){lo=Math.min(lo,e);hi=Math.max(hi,e)}
+  t.el={E,up,down,lo,hi,mi,main,loop:main&&mi>.5&&legMi(g[0],g[g.length-1])<.08}}
 function tlElev(t){const e=t.el;if(!e)return'';const W=340,H=70,r=Math.max(e.hi-e.lo,30),pt=e.E.map((v,i)=>[(i/(e.E.length-1)*W).toFixed(1),(H-4-(v-e.lo)/r*(H-12)).toFixed(1)].join());
   const hrs=e.mi/2+e.up*3.28084/2000,h=Math.floor(hrs*4)/4,tm=hrs<.4?'about '+Math.max(5,Math.round(hrs*12)*5)+' minutes':`about ${Math.floor(hrs+.125)?Math.floor(hrs+.125)+' h ':''}${Math.round((hrs-Math.floor(hrs+.125))*4)*15>0?Math.round((hrs-Math.floor(hrs+.125))*4)*15+' min':''}`.trim();
   return`<h3>Elevation</h3>${e.main?`<svg class="prof" viewBox="0 0 ${W} ${H}" role="img" aria-label="Elevation from ${ftN(e.lo)} to ${ftN(e.hi)} feet"><path d="M0,${H} L${pt.join(' L')} L${W},${H} Z"/><polyline points="${pt.join(' ')}"/></svg>`:''}
-   <p>${e.main?`Climbs about ${ftN(e.up)} ft${e.loop?' around the loop':' going one way'}. `:''}Low point ${ftN(e.lo)} ft, high point ${ftN(e.hi)} ft.${e.main&&MODE==='hike'&&e.mi<=20?` Plan on ${tm} ${e.loop?'for the loop':'one way'}.`:''}</p>`}
+   <p>${e.main?`Climbs about ${ftN(e.up)} ft${e.loop?' around the loop':` one way and ${ftN(e.down)} ft coming back`}. `:''}Low point ${ftN(e.lo)} ft, high point ${ftN(e.hi)} ft.${e.main&&MODE==='hike'&&e.mi<=20?` Plan on ${tm} ${e.loop?'for the loop':'one way'}.`:''}</p>`}
 /* What the states add: difficulty, blazes, rules */
 const tlKeyWord=n=>{const w=nkT(n).split(' ').filter(x=>x.length>2&&!/^(trail|trails|loop|path|the|bike|bikeway|greenway|creek|river|run|park|lake|connector|state|north|south|east|west|nature|hiking|and|rail|way|area)$/.test(x)).sort((a,b)=>b.length-a.length);return w[0]||nkT(n).split(' ')[0]};
 const yn=v=>/^(yes|permitted|promoted|allow|allowed|recmnd)$/i.test(v||'')?'Yes':/^(no|prohibited|notallow)$/i.test(v||'')?'No':'';
