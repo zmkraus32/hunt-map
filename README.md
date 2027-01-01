@@ -34,6 +34,13 @@ The Hunt / Fish switch swaps hunting layers for water.
 - Public banks (yellow): New York public fishing rights and Pennsylvania Fish and Boat Commission land and easements. Ohio and West Virginia do not map fishing easements, so stretches there come from the public land layers.
 - Stream lines and lake shapes: NHDPlus. Other lake and stream names: USGS.
 
+## Hiking and biking modes
+- Trail lines, names, surfaces and allowed uses: © OpenStreetMap contributors (ODbL), read live through Esri's hosted OpenStreetMap layer and kept on the device for a month.
+- Wide view and statewide name search: USGS National Digital Trails.
+- Difficulty, blazes and notes: Ohio DNR, Pennsylvania DCNR and the West Virginia trail inventory. New York has no extra details.
+- Elevation: Open-Meteo, 90 m grid, so climbing is approximate.
+- Check each year: the Pennsylvania game lands orange and bike dates (October 1 to January 31, April 20 to May 31).
+
 ## Android app
 `android/` wraps this page in an app. GitHub Actions builds it, tests it on an emulator and posts it under Releases. Pages edits reach the app without a new install. Releases are signed with the private key in the `SIGNING_KEY` secret. Changing that key would stop updates from installing over the current app. `android/signing.lineage` is public: it lets phones with the first test builds accept that key.
 

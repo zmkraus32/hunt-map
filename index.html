@@ -822,7 +822,7 @@ body.open .leaflet-bottom.leaflet-left{bottom:0}
 .info{margin:0 0 12px}.info div{display:flex;gap:16px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}.info dt{color:var(--dim);flex:none}.info dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 
 #net{position:absolute;z-index:1090;top:calc(124px + env(safe-area-inset-top));left:10px;border:0;border-radius:18px;min-height:36px;padding:6px 16px;background:#10261c;color:#fff;font:inherit;font-size:15px;font-weight:700;box-shadow:0 2px 8px var(--shade)}#net[hidden]{display:none}
-@media(min-width:860px){#net{left:690px;top:26px}}
+@media(min-width:860px){#net{left:800px;top:26px}}
 progress{display:block;width:100%;height:12px;margin:8px 0 10px;accent-color:#ff5a00}
 .pack{border-bottom:1px solid var(--line);padding-bottom:12px}.pack .row{border:0}.pack .acts{margin:0}
 .btn:disabled{opacity:.5}.btn .i{width:20px;height:20px}
@@ -867,12 +867,15 @@ textarea.txt{height:auto;padding:10px 12px;font:inherit;font-size:17px;color:inh
 .row .g .dim{display:block}
 .gap{height:12px}.st4{margin-top:-4px}.st4 div{padding:6px 0}.st4 dd{color:var(--dim)}
 #mode{position:absolute;z-index:940;top:calc(72px + env(safe-area-inset-top));left:10px;display:flex;padding:3px;border-radius:14px;background:var(--sheet);box-shadow:0 2px 10px var(--shade)}
-#mode button{min-width:72px;height:42px;padding:0 14px;border-radius:11px;font-weight:700;color:var(--dim)}#mode button.on{background:var(--spruce);color:var(--on)}
+#mode button{min-width:58px;height:42px;padding:0 10px;border-radius:11px;font-weight:700;color:var(--dim)}#mode button.on{background:var(--spruce);color:var(--on)}
 @media(min-width:860px){#mode{left:520px;top:18px}}
 body.fmode{--spruce:#0b4a7a;--wood:#dcebf7}[data-night] body.fmode{--spruce:#a9d2f5;--wood:#1c3444}
 .acp,.acn{display:grid;place-items:center;border-radius:50%;background:#0b63ce;color:#fff;border:2px solid #fff;box-shadow:0 1px 5px #0008}.acp .i{width:18px;height:18px}.acn{font-weight:800;font-size:14px;border-radius:12px}
 .kin{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.kin span{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:10px;background:var(--wood);font-weight:700}.kin .i{width:20px;height:20px}
 .pl{margin:0 0 12px;padding-left:20px}.pl li{padding:2px 0}
+body.kmode{--spruce:#7a3410;--wood:#f8e6d9}[data-night] body.kmode{--spruce:#ffc59e;--wood:#45301f}
+body.bmode{--spruce:#4f2a8c;--wood:#ebe2f8}[data-night] body.bmode{--spruce:#d6bdff;--wood:#372a4c}
+#bar button[hidden]{display:none}.prof{display:block;width:100%;height:auto;margin:0 0 8px}.prof path{fill:var(--wood)}.prof polyline{fill:none;stroke:var(--spruce);stroke-width:2.5;stroke-linejoin:round}#tlX:empty{display:none}
 </style>
 </head>
 <body>
@@ -884,7 +887,7 @@ body.fmode{--spruce:#0b4a7a;--wood:#dcebf7}[data-night] body.fmode{--spruce:#a9d
  <input id="find" type="search" placeholder="Land, town or address" enterkeyhint="search" aria-label="Search land by name or number, a town, or a street address" autocomplete="off">
  <button id="wx" aria-label="Wind and weather at map center">Wind</button>
 </div>
-<div id="mode" role="group" aria-label="Mode"><button data-m="hunt" aria-pressed="true">Hunt</button><button data-m="fish" aria-pressed="false">Fish</button></div>
+<div id="mode" role="group" aria-label="Mode"><button data-m="hunt" aria-pressed="true">Hunt</button><button data-m="fish" aria-pressed="false">Fish</button><button data-m="hike" aria-pressed="false">Hike</button><button data-m="bike" aria-pressed="false">Bike</button></div>
 <div id="hits" hidden></div>
 <div id="side">
  <button id="gps" aria-label="Show my location"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2.500V6M12 18v3.500M2.500 12H6M18 12h3.500"/></svg></button>
@@ -1069,11 +1072,11 @@ let theme=store.get('theme','auto');const dark=matchMedia('(prefers-color-scheme
 const night=()=>theme==='night'||(theme==='auto'&&dark.matches);
 function setTheme(t){theme=t;store.set('theme',t);document.documentElement.toggleAttribute('data-night',night());document.querySelector('meta[name=theme-color]').content=night()?'#14231c':'#ffffff'}
 setTheme(theme);dark.addEventListener('change',()=>setTheme(theme));
-const on=Object.assign(Object.fromEntries(SRC.map(s=>[s.id,true])),{park:true,bird:true,field:true,trout:false,steel:false,dove:false,water:false,parcel:false},store.get('layers',{}));
-let AREAS=[],picked=null,FM=!!store.get('fish',false);
+const on=Object.assign(Object.fromEntries(SRC.map(s=>[s.id,true])),{park:true,bird:true,field:true,trout:false,steel:false,dove:false,water:false,trail:true,parcel:false},store.get('layers',{}));
+let AREAS=[],picked=null,MODE=store.get('mode',store.get('fish',false)?'fish':'hunt'),FM=MODE==='fish',TM=MODE==='hike'||MODE==='bike';
 const pinLayer=L.layerGroup().addTo(map),parkLayer=L.layerGroup(),zoneLayer=L.layerGroup(),nyzLayer=L.layerGroup(),lotLayer=L.layerGroup(),nameLayer=L.layerGroup(),birdLayer=L.layerGroup();
 const toLL=rings=>rings.map(r=>r.map(p=>[p[1],p[0]]));
-const style=s=>FM?{color:'#4f7f3f',weight:map.getZoom()>=11?2:1,fillColor:'#6fa35a',fillOpacity:.16,dashArray:null}:({color:s.color,weight:map.getZoom()>=11?3:1.4,fillColor:s.color,fillOpacity:baseId==='topo'?.34:.28,dashArray:s.approx?'7 6':null});
+const style=s=>MODE!=='hunt'?{color:'#4f7f3f',weight:map.getZoom()>=11?2:1,fillColor:'#6fa35a',fillOpacity:.16,dashArray:null}:({color:s.color,weight:map.getZoom()>=11?3:1.4,fillColor:s.color,fillOpacity:baseId==='topo'?.34:.28,dashArray:s.approx?'7 6':null});
 
 function ringArea(rings){ // signed sum: Esri outer rings run clockwise and holes the other way
   let t=0;const R=6371008.8,q=Math.PI/180;
@@ -1127,12 +1130,12 @@ function paint(){
     vis&&!det?s.over.addTo(map):s.over.remove();
     if(s.det)det?s.det.addTo(map):s.det.remove();
     const st=style(s);s.over.eachLayer(l=>l.setStyle(st));s.det?.eachLayer(l=>l.setStyle(st))}
-  !FM&&on.pastate&&z>=10?zoneLayer.addTo(map):zoneLayer.remove();
+  MODE==='hunt'&&on.pastate&&z>=10?zoneLayer.addTo(map):zoneLayer.remove();
   const lots=on.parcel&&z>=LOT_ZOOM;lots?lotLayer.addTo(map):lotLayer.remove();lots?nameLayer.addTo(map):nameLayer.remove();
-  !FM&&on.nypark&&z>=10?nyzLayer.addTo(map):nyzLayer.remove();for(const y of[zoneLayer,nyzLayer])if(map.hasLayer(y))y.eachLayer(l=>l.bringToFront());if(lots)lotLayer.eachLayer(l=>{l.setStyle(lotStyle());l.bringToFront()});
+  MODE==='hunt'&&on.nypark&&z>=10?nyzLayer.addTo(map):nyzLayer.remove();for(const y of[zoneLayer,nyzLayer])if(map.hasLayer(y))y.eachLayer(l=>l.bringToFront());if(lots)lotLayer.eachLayer(l=>{l.setStyle(lotStyle());l.bringToFront()});
   if(on.field&&z>=FIELD_ZOOM){fieldLayer.addTo(map);fieldLayer.eachLayer(l=>l.bringToFront());for(const y of[zoneLayer,nyzLayer])if(map.hasLayer(y))y.eachLayer(l=>l.bringToFront())}else fieldLayer.remove();
   $('lots').classList.toggle('on',!!on.parcel);$('lots').setAttribute('aria-pressed',!!on.parcel);
-  paintTrout(z);paintSteel(z);paintDove(z);paintAccess();
+  paintTrout(z);paintSteel(z);paintDove(z);paintAccess();paintTrail();
   picked?.bringToFront?.();halo?.bringToFront();dot?.bringToFront();
   on.park&&z>=13?parkLayer.addTo(map):parkLayer.remove();
   paintBirds()}
@@ -1326,6 +1329,7 @@ const P={
    ${SRC.map(s=>row(s.id,s.color,esc(s.label),s.state_==='failed'?"Couldn't load: "+esc(s.err):s.by?s.by.size+(s.by.size===1?' area':' areas'):'Loading')).join('')}
    <h3>Pheasants</h3>${row('bird','#7a1f12','Stocking sites','Pennsylvania and Ohio')+row('field','#f5b800','Pheasant fields','Shows once you zoom in. Pink ones need an Ohio permit')}
    <h3>Doves</h3>${row('dove','#2fd08a','Dove fields','Ohio and Pennsylvania. Pink ones need an Ohio permit')}
+   <h3>Trails</h3>${row('trail','#ff7a1a','Trails','Zoom in to see them all and tap one')}
    <h3>Fishing</h3>${row('water','#0b63ce','Fishing access','Access points, plus public banks in yellow once you zoom in')}
    ${row('trout','#16c5ff','Stocked streams and lakes','All four states. Purple streams have special rules')}
    ${row('steel','#ff7ab8','Steelhead streams','Ohio, Pennsylvania and New York')}
@@ -1335,7 +1339,7 @@ const P={
   body.querySelectorAll('[data-l]').forEach(c=>c.onchange=()=>{if(c.dataset.l==='parcel')return setLots(c.checked);on[c.dataset.l]=c.checked;store.set('layers',on);paint();if(on.water&&acState==='idle')access();detail();parking();fields();troutDetail();near()});
   body.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{setBase(b.dataset.b);paint();show('layers')});
   body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.v);show('layers')});
-  $('refresh').onclick=()=>{SRC.forEach(s=>{s.detB=null;load(s,true)});if(FM){access(true);txGo(true)}flash('Refreshing maps')}},
+  $('refresh').onclick=()=>{SRC.forEach(s=>{s.detB=null;load(s,true)});if(FM){access(true);txGo(true)}if(TM){tlKeys(map.getBounds()).forEach(k=>{TLM.delete(k);idb.set('tl:'+k,null)});tlBad.clear();tlView()}flash('Refreshing maps')}},
  pins(){
   open(`<div class="head"><h2>${pins.length?pins.length+(pins.length===1?' pin':' pins'):'Pins'}</h2>${X}</div>
    ${pins.map((x,i)=>`<button class="row" data-i="${i}"><span class="pin">${ico((KIND[x.kind]||KIND.other)[0])}</span><span class="g"><b>${esc(x.name)}</b><span class="dim">${esc(x.note||(KIND[x.kind]||KIND.other)[1])}</span></span>${me?`<span class="mi">${far(me.distanceTo(x.p)/MI)}</span>`:''}</button>`).join('')||'<p>Mark a stand, a gate or where the birds got up. Press and hold any spot on the map, or start here.</p>'}
@@ -2104,7 +2108,7 @@ const FKIND={trout:{id:o=>o.st?'X:'+o.key:o.lake?'L:'+o.n+'|'+o.co:'T:'+o.key,al
 /* Find the live record. If the state renumbers a stream, fall back to the same name close by. */
 const favObj=f=>{const K=FKIND[f.t],l=K.all();return l.find(o=>K.id(o)===f.k)||l.map(o=>[o,(o.name||o.n)===f.n?map.distance(K.p(o),f.p):1e9]).filter(x=>x[1]<5000).sort((a,b)=>a[1]-b[1])[0]?.[0]||K.mk?.(f)||null};
 const isFav=(t,o)=>FAVS.some(f=>f.t===t&&f.k===FKIND[t].id(o));
-function setFav(t,o){const K=FKIND[t],k=K.id(o),had=isFav(t,o);FAVS=had?FAVS.filter(f=>!(f.t===t&&f.k===k)):[...FAVS,{t,k,n:o.name||o.n,p:K.p(o).map(x=>+x.toFixed(5)),a:Date.now(),...(t==='water'?{w:[o.st,o.co,o.lake?1:0,...[o.b.getSouth(),o.b.getWest(),o.b.getNorth(),o.b.getEast()].map(x=>+x.toFixed(4))]}:{})}];
+function setFav(t,o){const K=FKIND[t],k=K.id(o),had=isFav(t,o);FAVS=had?FAVS.filter(f=>!(f.t===t&&f.k===k)):[...FAVS,{t,k,n:o.name||o.n,p:K.p(o).map(x=>+x.toFixed(5)),a:Date.now(),...(t==='water'?{w:[o.st,o.co,o.lake?1:0,...[o.b.getSouth(),o.b.getWest(),o.b.getNorth(),o.b.getEast()].map(x=>+x.toFixed(4))]}:K.sv?{w:K.sv(o)}:{})}];
   if(!store.set('favs',FAVS))flash("This browser wouldn't save the favorite.");else flash(had?'Removed from favorites':'Added to favorites')}
 /* The star sits beside the close button on every card that can be a favorite */
 function starOn(t,o){const x=body.querySelector('.x');if(!x)return;const b=document.createElement('button'),set=()=>{const f=isFav(t,o);b.className='star'+(f?' on':'');b.setAttribute('aria-pressed',f);b.setAttribute('aria-label',f?'Remove from favorites':'Add to favorites')};
@@ -2135,12 +2139,12 @@ function favCall(f,o,t){const S=[],add=(n,w)=>S.push([n,w]),x=wxDay(f.p,t);let i
     else{const i=R.findLastIndex((r,i)=>r[1]<=t&&goes(o,i)),r=R[i];if(!r)add(1,'No birds released yet');else{const d=Math.round((new Date(t+'T12:00')-new Date(r[2]+'T12:00'))/864e5);d<=0?add(2,'Birds going out '+span(r)):d<=7?add(2,'Birds released '+span(r)):add(1,'Last birds went out '+span(r))}}
     if(o.permit)info=o.open?'Some fields need a permit':'Permit only'}
   if(f.t==='dove'){const d=dvDay(o.st,t);if(!d.o)add(0,d.h);else{if(t.slice(5)>='09-01'&&t.slice(5)<='09-02'&&dvPerm(o))add(1,'Permit holders only today');else add(2,t===d.w[1]?d.n?'Last day until '+md(d.n[0]):'Last day of the season':'Season is open');if(t.slice(5)<='09-02'&&t.slice(5)>='09-01'&&dvSome(o)&&!dvPerm(o))info='Some fields are permit only'}}
-  if(x&&!S.some(s=>s[0]===0)){if(x.c>=95)add(0,'Storms are likely');else if(x.g>=45)add(0,'Gusts to '+Math.round(x.g)+' mph');else if(x.w>=22)add(1,'Windy, up to '+Math.round(x.w)+' mph');else if(x.pr>=70&&x.c>=51)add(1,SKY(x.c)+' is likely');else if(x.hi<15)add(1,'Bitter cold');else if(f.t==='land'||f.t==='water'&&!S.length)add(2,'Weather looks fine')}
-  if(f.t==='land')info='Check what is in season'
+  if(x&&!S.some(s=>s[0]===0)){if(x.c>=95)add(0,'Storms are likely');else if(x.g>=45)add(0,'Gusts to '+Math.round(x.g)+' mph');else if(x.w>=22)add(1,'Windy, up to '+Math.round(x.w)+' mph');else if(x.pr>=70&&x.c>=51)add(1,SKY(x.c)+' is likely');else if(x.hi<15)add(1,'Bitter cold');else if(f.t==='land'||f.t==='trail'||f.t==='water'&&!S.length)add(2,'Weather looks fine')}
+  if(f.t==='land')info='Check what is in season';if(f.t==='trail'&&sglShut(t)&&f.p[0]>39.7&&f.p[0]<42.3&&f.p[1]>-80.55&&f.p[1]<-74.7)info='Wear orange';
   if(!S.length)return{n:null,why:'',info};const n=Math.min(...S.map(s=>s[0])),R=S.filter(s=>s[0]===n);
   const why=n===2?(R.find(s=>/^Flow|^Birds|^Weather/.test(s[1]))||R[0])[1]:R.slice(0,2).map(s=>s[1]).join('. ');return{n,why,info}}
 const FTAG=[['Skip','no'],['Fair','lo'],['Good','ok']];
-const wxLine=(f,t)=>{const x=wxDay(f.p,t);if(!x)return'';return`${SKY(x.c)}, ${Math.round(x.lo)} to ${Math.round(x.hi)}°F. ${x.c>=51||x.pr>=30?Math.round(x.pr)+'% chance of '+(x.c>=70&&x.c<80||x.c>=85&&x.c<90?'snow':'rain')+'. ':''}Wind ${dn(x.d)} to ${Math.round(x.w)} mph.${f.t==='bird'||f.t==='land'||f.t==='dove'?` Sunrise ${clk(x.up)}, sunset ${clk(x.dn)}.`:''}`};
+const wxLine=(f,t)=>{const x=wxDay(f.p,t);if(!x)return'';return`${SKY(x.c)}, ${Math.round(x.lo)} to ${Math.round(x.hi)}°F. ${x.c>=51||x.pr>=30?Math.round(x.pr)+'% chance of '+(x.c>=70&&x.c<80||x.c>=85&&x.c<90?'snow':'rain')+'. ':''}Wind ${dn(x.d)} to ${Math.round(x.w)} mph.${f.t==='bird'||f.t==='land'||f.t==='dove'||f.t==='trail'?` Sunrise ${clk(x.up)}, sunset ${clk(x.dn)}.`:''}`};
 
 function favPanel(tabs){const t=favDate(),home=store.get('home',null),from=me||home&&L.latLng(home);
   /* Pull in whatever the starred places need */
@@ -2174,19 +2178,20 @@ const DEERI='<path d="M9 12.500c0 5 1.200 8.500 3 8.500s3-3.500 3-8.500zM9 12.50
  RABI='<path d="M9.500 11C7.500 8 7 4 8.500 3.300 10 2.700 11.300 6 11.500 10M14.500 11c2-3 2.500-7 1-7.700-1.500-.600-2.800 2.700-3 6.700M12 10c3.200 0 5.500 2.400 5.500 5.500S15.200 21 12 21s-5.500-2.400-5.500-5.500S8.800 10 12 10zM10 15h.010M14 15h.010"/>',
  DUCKI='<path d="M8.500 5.500a2.800 2.800 0 0 1 5.500.700c0 1.800-1 2.500-1 4 0 1.300 1.500 1.800 3.500 1.800 2 0 3.500-.800 4.500-2 .5 5-2.500 8.500-8 8.500-5 0-8-2.500-8-5.500 0-2.500 3.500-3 3.500-5.500L4.500 7zM11 6h.010"/>';
 /* name, icon, color, what the two counters are called, and whether it is a fish */
+const BOOTI='<path d="M8 3.500h6v7l5 2.500a3 3 0 0 1 1.500 2.600V18H5v-4.500C7.500 12 8 9 8 3.500z"/><path d="M5 20.500h15.500M11 7h3M11 10h3"/>',BIKEI='<circle cx="6" cy="16" r="3.800"/><circle cx="18" cy="16" r="3.800"/><path d="M6 16l3.500-7.500h5.500L18 16M9.500 8.500 12.500 16H6M12.500 16l2.800-7.500M8 6.500h3M15 8.500l-.8-2.500h2.600"/>',HORSEI='<path d="M5 20c0-6 2-8 5-10l1-5 3 3c4 1 6 3 6 7l-3 1-3-2c0 3 2 3 2 6"/>';
 const LK={bird:['Pheasant',BIRDI,'#f5b800','Flushed','Bagged'],dove:['Dove',DOVEI,'#2fd08a','Shots','Bagged'],trout:['Trout',FISHI,'#16c5ff','Caught','Kept',1],steel:['Steelhead',STEELI,'#ff7ab8','Caught','Kept',1],fish:['Other fish',FISHI,'#7cc0ff','Caught','Kept',1],deer:['Deer',DEERI,'#d9a066','Seen','Taken'],
- turkey:['Turkey',TURKI,'#e08a5a','Seen','Taken'],small:['Small game',RABI,'#c3b091','Seen','Bagged'],duck:['Waterfowl',DUCKI,'#7cc7a2','Seen','Bagged'],other:['Other',PAWI,'#b9c4bc','Seen','Taken']};
+ turkey:['Turkey',TURKI,'#e08a5a','Seen','Taken'],small:['Small game',RABI,'#c3b091','Seen','Bagged'],duck:['Waterfowl',DUCKI,'#7cc7a2','Seen','Bagged'],hike:['Hike',BOOTI,'#ff7a1a','Miles','',0,1],bike:['Ride',BIKEI,'#b04bff','Miles','',0,1],other:['Other',PAWI,'#b9c4bc','Seen','Taken']};
 const lgIco=s=>`<span class="fdot" style="--c:${LK[s][2]}">${ico(LK[s][1])}</span>`,cnt=(v,m)=>Math.min(m,Math.max(0,+v||0)),isDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(new Date(d+'T12:00'));
 /* Everything read back from storage or a file goes through here */
 function trip(x){if(!x||typeof x!=='object'||!isDay(x.d))return null;const W=x.wx,f=x.fl,n=v=>v==null||!isFinite(v)?null:+v,p=Array.isArray(x.p)&&x.p.length===2&&x.p.every(v=>typeof v==='number'&&isFinite(v))?x.p:null;
   return{id:String(x.id||Date.now()+Math.random()).slice(0,40),d:x.d,sp:Object.hasOwn(LK,x.sp)?x.sp:'other',n:String(x.n||'').slice(0,120),p,r:x.r&&Object.hasOwn(FKIND,x.r.t)?{t:x.r.t,k:String(x.r.k)}:null,g:/^\d{8,15}$/.test(x.g)?String(x.g):'',
-   h:cnt(x.h,24),seen:Math.round(cnt(x.seen,999)),got:Math.round(cnt(x.got,999)),note:String(x.note||'').slice(0,2000),a:+x.a||Date.now(),
+   h:cnt(x.h,24),seen:Math.round(cnt(x.seen,999)),got:Math.round(cnt(x.got,999)),mi:Math.round(cnt(x.mi,500)*10)/10,note:String(x.note||'').slice(0,2000),a:+x.a||Date.now(),
    wx:W&&n(W.hi)!=null?{c:n(W.c),hi:n(W.hi),lo:n(W.lo),w:n(W.w),d:n(W.d),f:W.f?1:0}:null,fl:f?{q:n(f.q),c:n(f.c)}:null}}
 let TRIPS=[store.get('trips',[])].flat().map(trip).filter(Boolean),lgAll=false,lgBusy=false;const lgTry={};
 const byDay=(a,b)=>b.d.localeCompare(a.d)||b.a-a.a;
 function saveTrips(){TRIPS.sort(byDay);const y=store.set('trips',TRIPS);if(!y)flash("This browser wouldn't save the trip. Back up now.");return y}
 const isLog=()=>panel==='pins'&&savedTab()==='log';
-const lgRes=t=>{const[,,,a,b,fish]=LK[t.sp],A=a.toLowerCase(),B=b.toLowerCase();return!t.seen&&!t.got?(t.sp==='dove'?'No ':'None ')+A:fish?`${t.seen} ${A}${t.got?`, ${t.got} ${B}`:''}`:`${t.seen} ${A}, ${t.got||'none'} ${B}`};
+const lgRes=t=>{if(LK[t.sp][6])return t.mi?t.mi+(t.mi===1?' mile':' miles'):'';const[,,,a,b,fish]=LK[t.sp],A=a.toLowerCase(),B=b.toLowerCase();return!t.seen&&!t.got?(t.sp==='dove'?'No ':'None ')+A:fish?`${t.seen} ${A}${t.got?`, ${t.got} ${B}`:''}`:`${t.seen} ${A}, ${t.got||'none'} ${B}`};
 const lgHrs=h=>h?`${h} ${h===1?'hour':'hours'}`:'';
 const lgDay=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',...(d.slice(0,4)===today().slice(0,4)?{}:{year:'numeric'})});
 const lgCond=t=>[t.wx?`${[SKY(t.wx.c),t.wx.lo!=null?`${Math.round(t.wx.lo)} to ${Math.round(t.wx.hi)}°F`:''].filter(Boolean).join(', ')}${t.wx.w!=null?`, wind ${t.wx.d!=null?dn(t.wx.d)+' ':''}to ${Math.round(t.wx.w)} mph`:''}.`:'',
@@ -2211,8 +2216,8 @@ async function lgFill(){if(lgBusy||off())return;lgBusy=true;let hit=0;const soon
 /* Trips to one place, matched by its record or by the same name close by */
 const lgHere=(t,o)=>{const k=FKIND[t].id(o),n=o.name||o.n,p=FKIND[t].p(o);return TRIPS.filter(x=>x.r&&x.r.t===t&&x.r.k===k||x.n===n&&x.p&&map.distance(x.p,p)<5000)};
 function logOn(t,o){const A=body.querySelector('.acts');if(!A)return;const b=document.createElement('button'),L2=lgHere(t,o);b.className='btn';b.id='logT';b.textContent='Log a trip';
-  b.onclick=()=>logForm({sp:t==='land'?null:t==='water'?'fish':t,n:o.name||o.n,p:FKIND[t].p(o).map(x=>+x.toFixed(5)),r:{t,k:FKIND[t].id(o)},g:o.ga||''});A.append(b);
-  if(L2.length)A.insertAdjacentHTML('beforebegin',`<p class="been">You have ${L2.length===1?'1 trip':L2.length+' trips'} here. ${L2.length===1?'It was':'The last was'} ${lgDay(L2[0].d)}: ${LK[L2[0].sp][0].toLowerCase()}, ${lgRes(L2[0]).toLowerCase()}.</p>`)}
+  b.onclick=()=>logForm({sp:t==='land'?null:t==='water'?'fish':t==='trail'?MODE==='bike'?'bike':'hike':t,...(t==='trail'&&o.mi<30?{mi:o.mi}:{}),n:o.name||o.n,p:FKIND[t].p(o).map(x=>+x.toFixed(5)),r:{t,k:FKIND[t].id(o)},g:o.ga||''});A.append(b);
+  if(L2.length)A.insertAdjacentHTML('beforebegin',`<p class="been">You have ${L2.length===1?'1 trip':L2.length+' trips'} here. ${L2.length===1?'It was':'The last was'} ${lgDay(L2[0].d)}: ${[LK[L2[0].sp][0],lgRes(L2[0])].filter(Boolean).join(', ').toLowerCase()}.</p>`)}
 {const T=showTrout,S=showSteel,B=showBird,A=showArea,D=showDove;showDove=(s,f,ll)=>{D(s,f,ll);logOn('dove',s)};
  showTrout=(o,ll)=>{T(o,ll);logOn('trout',o)};showSteel=(o,ll)=>{S(o,ll);logOn('steel',o)};showBird=(s,f,ll)=>{B(s,f,ll);logOn('bird',s)};showArea=(o,p)=>{A(o,p);logOn('land',o)}}
 
@@ -2229,8 +2234,8 @@ function logForm(x,old){const lg=old?{...old}:{...trip({d:today(),sp:TRIPS[0]?.s
    <label class="lb" for="lT">Notes</label><textarea class="txt" id="lT" rows="3" maxlength="2000" placeholder="Cover, flies, where the birds got up">${esc(lg.note)}</textarea>
    <div class="acts"><button class="btn go" id="lO">Save trip</button>${old?`${lg.p?'<button class="btn" id="lM">Show on map</button>':''}<button class="btn" id="lX">Delete</button>`:'<button class="btn" id="lX">Discard</button>'}</div>
    <p class="dim">Weather and stream flow for that day are added for you when the place is on the map.</p>`);body.scrollTop=0;
-  const steps=()=>{const v=LK[lg.sp];$('lC').innerHTML=step('seen',v[3])+step('got',v[4])+step('h','Hours out');
-    $('lC').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s,by=+b.dataset.by;lg[k]=cnt(lg[k]+by*(k==='h'?.5:1),k==='h'?24:999);if(k==='got'&&lg.got>lg.seen)lg.seen=lg.got;if(k==='seen'&&lg.seen<lg.got)lg.got=lg.seen;for(const i of['seen','got','h'])$('o_'+i).textContent=lg[i];keep()})};
+  const steps=()=>{const v=LK[lg.sp];$('lC').innerHTML=(v[6]?step('mi',v[3]):step('seen',v[3])+step('got',v[4]))+step('h','Hours out');
+    $('lC').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const k=b.dataset.s,by=+b.dataset.by;lg[k]=cnt(lg[k]+by*(k==='h'||k==='mi'?.5:1),k==='h'?24:k==='mi'?500:999);if(k==='got'&&lg.got>lg.seen)lg.seen=lg.got;if(k==='seen'&&lg.seen<lg.got)lg.got=lg.seen;for(const i of['seen','got','mi','h'])if($('o_'+i))$('o_'+i).textContent=lg[i];keep()})};
   const place=(n,p,r,g)=>{Object.assign(lg,{n,p:p&&p.map(v=>+v.toFixed(5)),r:r||null,g:g||''});$('lN').value=n;tips();keep()};
   const setObj=(t,o)=>place(o.name||o.n,FKIND[t].p(o),{t,k:FKIND[t].id(o)},o.ga);
   /* With nothing typed, offer favorites, recent places and where you are. Typing searches everything on the map. */
@@ -2239,8 +2244,8 @@ function logForm(x,old){const lg=old?{...old}:{...trip({d:today(),sp:TRIPS[0]?.s
       if(me)R.unshift(['Where I am',()=>{const a=AREAS.find(o=>o.bounds.contains(me)&&inside(me,o.rings));a?setObj('land',a):place(spot([me.lat,me.lng]),[me.lat,me.lng])}]);
       html=R.length?`<div class="tips">${R.map((r,i)=>`<button data-q="${i}">${esc(r[0])}</button>`).join('')}</div>`:''}
     else{const c=me||map.getCenter(),add=(n,s,p,f)=>{const i=n.toLowerCase().indexOf(q);if(i>=0)R.push([n,f,s,i?1:0,map.distance(c,p)])};
-      for(const t of['steel','trout','water','bird','dove','land'])for(const o of FKIND[t].all())add(o.name||o.n,FKIND[t].at(o),FKIND[t].p(o),()=>setObj(t,o));for(const x of pins)add(x.name,'Your pin',x.p,()=>place(x.name,x.p));
-      const mine=t=>({steel:/^Steelhead/,trout:/^Trout/,bird:/^Pheasants/,dove:/^Doves/,fish:/^(Lake|Stream),/})[lg.sp]?.test(t)?0:1;
+      for(const t of['steel','trout','water','trail','bird','dove','land'])for(const o of FKIND[t].all())add(o.name||o.n,FKIND[t].at(o),FKIND[t].p(o),()=>setObj(t,o));for(const x of pins)add(x.name,'Your pin',x.p,()=>place(x.name,x.p));
+      const mine=t=>({steel:/^Steelhead/,trout:/^Trout/,bird:/^Pheasants/,dove:/^Doves/,fish:/^(Lake|Stream),/,hike:/ miles?\b/,bike:/ miles?\b/})[lg.sp]?.test(t)?0:1;
       R=R.sort((a,b)=>a[3]-b[3]||mine(a[2])-mine(b[2])||a[4]-b[4]).slice(0,5);
       html=R.map((r,i)=>`<button class="row" data-q="${i}"><span class="g"><b>${esc(r[0])}</b><span class="dim">${esc(r[2])}</span></span><span class="mi">${far(r[4]/MI)}</span></button>`).join('')||'<p class="dim">Not on the map, but you can still save it by name.</p>'}
     B.innerHTML=html;B.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>R[b.dataset.q][1]())}
@@ -2264,8 +2269,8 @@ function logPanel(tabs){const now=lgSea(today()),older=TRIPS.some(t=>lgSea(t.d)!
    ${dr?`<button class="row" id="lgD">${lgIco(dr.sp)}<span class="g"><b>Finish your trip</b><span class="dim">${esc(dr.n||'No place yet')}, ${lgDay(dr.d)}</span></span></button>`:''}
    ${older?seg('ls',[['','This season'],['1','All trips']],lgAll?'1':''):''}
    ${l.length>1?`<div class="facts"><div><b>${l.length}</b><span class="dim">trips</span></div>${h?`<div><b>${num(h*10)/10||h}</b><span class="dim">hours out</span></div>`:''}</div>
-   ${sp.map(([k,a])=>`<p class="tot"><b>${LK[k][0]}</b> ${a.length===1?'1 trip':a.length+' trips'}, ${sum(a,'seen')} ${LK[k][3].toLowerCase()}, ${sum(a,'got')} ${LK[k][4].toLowerCase()}</p>`).join('')}`:''}
-   ${l.map((t,i)=>`${lgAll&&(!i||lgSea(l[i-1].d)!==lgSea(t.d))?`<h3>${seaName(lgSea(t.d))} season</h3>`:''}<button class="row" data-i="${i}">${lgIco(t.sp)}<span class="g"><b>${esc(t.n)}</b><span class="why">${lgRes(t)}${t.h?', '+lgHrs(t.h):''}</span><span class="dim">${lgDay(t.d)}. ${esc(lgCond(t))}</span>${t.note?`<span class="dim nt">${esc(t.note)}</span>`:''}</span></button>`).join('')||`<p>${TRIPS.length?'No trips this season yet.':'Keep track of where you went, what you saw and what you took. The weather and stream flow for that day fill in by themselves.'}</p>`}
+   ${sp.map(([k,a])=>`<p class="tot"><b>${LK[k][0]}</b> ${a.length===1?'1 trip':a.length+' trips'}, ${LK[k][6]?`${num(sum(a,'mi'))} miles`:`${sum(a,'seen')} ${LK[k][3].toLowerCase()}, ${sum(a,'got')} ${LK[k][4].toLowerCase()}`}</p>`).join('')}`:''}
+   ${l.map((t,i)=>`${lgAll&&(!i||lgSea(l[i-1].d)!==lgSea(t.d))?`<h3>${seaName(lgSea(t.d))} season</h3>`:''}<button class="row" data-i="${i}">${lgIco(t.sp)}<span class="g"><b>${esc(t.n)}</b><span class="why">${[lgRes(t),lgHrs(t.h)].filter(Boolean).join(', ')}</span><span class="dim">${lgDay(t.d)}. ${esc(lgCond(t))}</span>${t.note?`<span class="dim nt">${esc(t.note)}</span>`:''}</span></button>`).join('')||`<p>${TRIPS.length?'No trips this season yet.':'Keep track of where you went, what you saw and what you took. The weather and stream flow for that day fill in by themselves.'}</p>`}
    <div class="acts"><button class="btn" id="lgB"${TRIPS.length||pins.length?'':' disabled'}>Back up</button><label class="btn" for="gIn">Restore</label><input id="gIn" type="file" accept=".gpx,application/gpx+xml" hidden></div>
    <p class="dim">${left?`${left===1?'1 trip is':left+' trips are'} not backed up yet. `:''}The log is saved on this phone or computer only. The backup file holds your trips and pins.</p>`);
   $('lgN').onclick=()=>logForm();if(dr)$('lgD').onclick=()=>logForm({...dr,draft:1});$('lgB').onclick=()=>{backup();if(isLog())show('pins')};$('gIn').onchange=e=>restore(e.target.files[0]);
@@ -2274,7 +2279,7 @@ function logPanel(tabs){const now=lgSea(today()),older=TRIPS.some(t=>lgSea(t.d)!
 
 /* One GPX file for pins and trips. A trip rides along as a waypoint with its details in the comment. */
 function backup(){const ok=s=>esc(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,''),pt=(p,t,n,de,ty,c)=>`<wpt lat="${p[0]}" lon="${p[1]}"><time>${new Date(t).toISOString()}</time><name>${ok(n)}</name>${c?`<cmt>${ok(c)}</cmt>`:''}<desc>${ok(de)}</desc><type>${ok(ty)}</type></wpt>`;
-  const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="My hunt map" xmlns="http://www.topografix.com/GPX/1/1">\n${[...pins.map(x=>pt(x.p,x.t||Date.now(),x.name,x.note||'',x.kind)),...TRIPS.map(t=>pt(t.p||[0,0],t.d+'T12:00',t.n,LK[t.sp][0]+', '+lgRes(t),'trip',JSON.stringify(t)))].join('\n')}\n</gpx>`;
+  const g=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="My hunt map" xmlns="http://www.topografix.com/GPX/1/1">\n${[...pins.map(x=>pt(x.p,x.t||Date.now(),x.name,x.note||'',x.kind)),...TRIPS.map(t=>pt(t.p||[0,0],t.d+'T12:00',t.n,[LK[t.sp][0],lgRes(t)].filter(Boolean).join(', '),'trip',JSON.stringify(t)))].join('\n')}\n</gpx>`;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([g],{type:'application/gpx+xml'}));a.download='hunt-pins.gpx';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);store.set('backed',Date.now())}
 async function restore(f){if(!f)return;const d=new DOMParser().parseFromString(await f.text(),'application/xml');let n=0,m=0;
   if(d.querySelector('parsererror')){flash("Couldn't read that file");return}
@@ -2328,7 +2333,7 @@ async function savePack(m){
     J.step='Saving land boundaries';jobBar();const d={land:{},fields:[],park:[],lots:[]},twice=async f=>{try{return await f()}catch{await new Promise(q=>setTimeout(q,2000));return f()}};
     for(const s of SRC){if(J.stop)throw Error('stop');if(!s.url||!s.by||![...s.by.values()].some(o=>o.bounds.intersects(b)))continue;
       try{d.land[s.id]=(await twice(()=>query(s.url,{where:s.where,outFields:s.fields,maxAllowableOffset:'0.00001',...env(b)},true))).map(x=>({attributes:x.attributes,geometry:x.geometry&&{rings:x.geometry.rings}}))}catch{m.miss.push('sharp edges for '+s.label)}}
-    J.step='Saving pheasant fields';jobBar();const F=await askFields(b,'0.00002');d.fields=F.filter(Boolean).flat();
+    J.step='Saving trails';jobBar();try{if(!await twice(async()=>{tlBad.clear();if(!await tlLoad(b))throw 0;return 1}))m.miss.push('trails')}catch{m.miss.push('some trails')}J.step='Saving pheasant fields';jobBar();const F=await askFields(b,'0.00002');d.fields=F.filter(Boolean).flat();
     if(m.b[0]<-75.8&&m.b[2]>-82.6&&m.b[3]>41)steel().then(()=>{},()=>{});
     if(m.b[0]<-74.6&&m.b[2]>-80.6&&m.b[1]<42.4&&m.b[3]>39.6){J.step='Saving trout streams';jobBar();try{d.trout=await twice(()=>askTrout(trYear||TR.y,{maxAllowableOffset:'0.00002',...env(b)}))}catch{m.miss.push('sharp trout streams')}}
     if(F.includes(null))m.miss.push('some pheasant fields');
@@ -2637,15 +2642,17 @@ function fishFind(){const raw=$('find').value.trim(),q=raw.toLowerCase(),h=$('hi
 {const W=showWater;showWater=(w,b,ll,k)=>{W(w,b,ll,k);starOn('water',w);logOn('water',w)}}
 
 /* ---------- The switch ---------- */
-const spOK=()=>FM?['trout','steel']:['bird','dove'];
-const tidyMode=()=>{for(const k of FM?['bird','field','dove']:['trout','steel','water'])on[k]=false;if(!spOK().includes(F.sp))F.sp=''};
-function fishUI(){document.body.classList.toggle('fmode',FM);$('mode').querySelectorAll('button').forEach(b=>{const y=(b.dataset.m==='fish')===FM;b.classList.toggle('on',y);b.setAttribute('aria-pressed',y)});$('find').placeholder=FM?'Lake, stream or town':'Land, town or address';$('find').setAttribute('aria-label',FM?'Search lakes, streams, rivers and towns':'Search land, towns and addresses');spIcon()}
-function setFish(y){if(FM===y)return;const a=FM?'f':'h',b=y?'f':'h';store.set('on-'+a,{...on});F['sp_'+a]=F.sp;FM=y;store.set('fish',y);
-  Object.assign(on,store.get('on-'+b,null)||{bird:!y,field:!y,dove:false,park:!y,trout:y,steel:false,water:y},{parcel:on.parcel});F.sp=F['sp_'+b]??(y?'trout':'bird');tidyMode();store.set('filter',F);store.set('layers',on);
-  pickDone();wLine.clearLayers();if(!sheet.hidden)close();fishUI();paint();detail();fields();parking();troutDetail();if(y){if(acState==='idle')access();if(txState==='idle')txGo();if(on.steel)steel()}near();flash(y?'Fishing mode. Tap a marker, or search for a lake or stream.':'Hunting mode')}
+const MODES={hunt:['h','Land, town or address','Search land, towns and addresses','Hunting mode'],fish:['f','Lake, stream or town','Search lakes, streams, rivers and towns','Fishing mode. Tap a marker, or search for a lake or stream.'],
+ hike:['k','Trail, park or town','Search trails, parks and towns','Hiking mode. Tap a trail, or search for one.'],bike:['b','Trail, park or town','Search trails, parks and towns','Biking mode. Tap a trail, or search for one.']};
+const spOK=()=>FM?['trout','steel']:TM?[]:['bird','dove'];
+const tidyMode=()=>{for(const k of TM?['bird','field','dove','trout','steel','water']:FM?['bird','field','dove']:['trout','steel','water'])on[k]=false;if(!spOK().includes(F.sp))F.sp=''};
+function fishUI(){const C=document.body.classList;for(const[m,c]of[['fish','fmode'],['hike','kmode'],['bike','bmode']])C.toggle(c,MODE===m);$('mode').querySelectorAll('button').forEach(b=>{const y=b.dataset.m===MODE;b.classList.toggle('on',y);b.setAttribute('aria-pressed',y)});$('find').placeholder=MODES[MODE][1];$('find').setAttribute('aria-label',MODES[MODE][2]);document.querySelector('nav [data-p=species]').hidden=TM;spIcon()}
+function goMode(m){if(MODE===m)return;const a=MODES[MODE][0],b=MODES[m][0];store.set('on-'+a,{...on});F['sp_'+a]=F.sp;MODE=m;FM=m==='fish';TM=m==='hike'||m==='bike';store.set('mode',m);
+  Object.assign(on,store.get('on-'+b,null)||{bird:m==='hunt',field:m==='hunt',dove:false,park:m==='hunt',trout:FM,steel:false,water:FM,trail:true},{parcel:on.parcel});F.sp=F['sp_'+b]??(FM?'trout':m==='hunt'?'bird':'');tidyMode();store.set('filter',F);store.set('layers',on);
+  pickDone();wLine.clearLayers();if(!sheet.hidden)close();if(TM)tlBuild();fishUI();paint();detail();fields();parking();troutDetail();if(FM){if(acState==='idle')access();if(txState==='idle')txGo();if(on.steel)steel()}if(TM)tlView();near();flash(MODES[m][3])}
 /* Opening a saved fishing spot from Hunt, or a hunting spot from Fish, switches over first */
-{const T=showTrout,S=showSteel,B=showBird,D=showDove,W=showWater,A=showAccess,to=(y,f)=>(...a)=>{setFish(y);f(...a)};showTrout=to(true,T);showSteel=to(true,S);showWater=to(true,W);showAccess=to(true,A);showBird=to(false,B);showDove=to(false,D)}
-$('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>setFish(b.dataset.m==='fish'));
+{const T=showTrout,S=showSteel,B=showBird,D=showDove,W=showWater,A=showAccess,to=(y,f)=>(...a)=>{goMode(y?'fish':'hunt');f(...a)};showTrout=to(true,T);showSteel=to(true,S);showWater=to(true,W);showAccess=to(true,A);showBird=to(false,B);showDove=to(false,D)}
+$('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>goMode(b.dataset.m));
 {const hl=P.land,hi=P.info,hy=P.layers,hn=near,hf=$('find').oninput,ht=showTown,hc=close;
  P.land=()=>FM?fishNear():hl();P.info=()=>FM?fishRules():hi();
  P.layers=()=>{hy();if(!FM){for(const k of['trout','steel','water'])body.querySelector(`[data-l=${k}]`)?.closest('.row').remove();[...body.querySelectorAll('h3')].find(h=>h.textContent==='Fishing')?.remove();return}for(const k of['bird','field','dove'])body.querySelector(`[data-l=${k}]`)?.closest('.row').remove();const H=[...body.querySelectorAll('h3')],g=t=>H.find(h=>h.textContent===t);g('Pheasants')?.remove();g('Doves')?.remove();
@@ -2658,9 +2665,209 @@ $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>setFish(b.dataset.
  showTown=(n,ll)=>{if(!FM)return ht(n,ll);town={n,ll};F.from='town';show('land');body.scrollTop=0;picked?.remove();picked=L.featureGroup([L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false})]).addTo(map);
    const l=WTR.map(w=>wtMi(ll,w)).sort((a,b)=>a-b),d=Math.min(30,Math.max(4,(l[5]??11)+1));map.fitBounds(ll.toBounds(2*d*MI),{paddingTopLeft:innerWidth<860?[10,120]:[440,20],paddingBottomRight:innerWidth<860?[10,innerHeight*.56]:[90,140]})}}
 
-let tm;map.on('moveend',()=>{const c=map.getCenter();store.set('view',{c:[c.lat,c.lng],z:map.getZoom()});paint();clearTimeout(tm);tm=setTimeout(()=>{detail();parking();wind();near();parcels();fields();troutDetail();if((panel==='land'||panel==='species')&&F.from==='map')show(panel)},450)});
+/* ---------- Hiking and biking ----------
+   Trail lines, names, surfaces and who may use them: OpenStreetMap, through Esri's hosted copy, read live a quarter degree at a time and kept for a month.
+   The wide view and the statewide name search: USGS National Digital Trails. Difficulty, blazes and notes: Ohio DNR, Pennsylvania DCNR and the West Virginia trail inventory.
+   Elevation: Open-Meteo (Copernicus 90 m). */
+const OSMH='https://services6.arcgis.com/Do88DoK2xjTUCXd1/arcgis/rest/services/OSM_NA_Highways/FeatureServer/0/query',USTR='https://partnerships.nationalmap.gov/arcgis/rest/services/USGSTrails/MapServer';
+const TSF={p:['Paved','#b04bff'],g:['Gravel','#ffb020'],d:['Dirt','#e0662a'],'':['Surface not listed','#d3b0ff']},HIKE_C='#ff7a1a';
+const TL_OK="(access IS NULL OR access NOT IN ('private','no'))",TL_W=TL_OK+" AND (highway IN ('path','cycleway','bridleway') OR (highway IN ('footway','track') AND (name IS NOT NULL OR bicycle='designated')))",TL_F='OBJECTID,name,highway,surface,bicycle,foot,horse';
+const tlSfc=s=>!s?'':/asphalt|concrete|^paved|paving|^brick|sett/.test(s)?'p':/gravel|compacted|pebble|cinder|crushed|limestone/.test(s)?'g':/dirt|ground|earth|grass|sand|mud|unpaved|wood|rock|stone|bark/.test(s)?'d':'';
+const nkT=n=>String(n).toLowerCase().replace(/&/g,' and ').replace(/['’.]/g,'').replace(/[^a-z0-9]+/g,' ').trim(),TMW=()=>MODE==='bike'?'ride':'hike';
+const legMi=(a,b)=>{const y=(b[0]-a[0])*69.05,x=(b[1]-a[1])*69.17*Math.cos(a[0]*Math.PI/180);return Math.hypot(x,y)},lineMi=g=>{let m=0;for(let i=1;i<g.length;i++)m+=legMi(g[i-1],g[i]);return m};
+const segOf=(f,src)=>{const a=f.attributes;return(f.geometry?.paths||[]).filter(p=>p.length>1).map((p,i)=>{const g=p.map(q=>[+q[1].toFixed(5),+q[0].toFixed(5)]);
+  return src?{id:'u'+a.objectid+'.'+i,n:tidy(a.name).replace(/^(hiking|walking|multi-?use) trail - /i,''),hw:'path',s:{Paved:'p','Unpaved Improved':'g','Unpaved Native':'d'}[a.trailsurface]||'',b:/^y/i.test(a.bicycle||'')?1:/^no?$/i.test(a.bicycle||'')?-1:0,h:/^y/i.test(a.packsaddle||'')?1:0,f:/^y/i.test(a.hikerpedestrian||'')?1:0,g}
+   :{id:a.OBJECTID+'.'+i,n:/sidewalk|crosswalk/i.test(a.name||'')?'':tidy(a.name),hw:a.highway,s:tlSfc(a.surface),b:/^(yes|designated|permissive)$/.test(a.bicycle||'')?1:/^(no|dismount)$/.test(a.bicycle||'')?-1:0,h:/^(yes|designated|permissive)$/.test(a.horse||'')?1:0,f:a.foot==='no'?-1:/^(yes|designated|permissive)$/.test(a.foot||'')?1:0,g}})};
+const segFix=s=>{if(s.mi==null){let w=1e9,e=-1e9,n=-1e9,o=1e9;for(const[y,x]of s.g){if(y<o)o=y;if(y>n)n=y;if(x<w)w=x;if(x>e)e=x}s.bb=[w,o,e,n];s.mi=lineMi(s.g)}return s};
+const canHike=s=>s.f>=0&&(s.hw!=='cycleway'||s.f>0),canBike=s=>s.b>=0&&(s.hw==='cycleway'||s.b>0),tlOk=s=>MODE==='bike'?canBike(s):canHike(s);
+
+/* Map data comes in squares of a quarter degree */
+const TLM=new Map(),TLP=new Map(),tlBad=new Map();let TRL=[],TLU=[],tlVer=0,tlT;
+const tlKeys=b=>{const K=[];for(let y=Math.floor(b.getSouth()*4);y<=Math.floor(b.getNorth()*4);y++)for(let x=Math.floor(b.getWest()*4);x<=Math.floor(b.getEast()*4);x++)if(y>=148&&y<181&&x>=-340&&x<-286)K.push(y+','+x);return K};
+const tlBox=k=>{const[y,x]=k.split(',').map(Number);return L.latLngBounds([y/4,x/4],[y/4+.25,x/4+.25])};
+function tlCell(k){if(TLM.has(k))return Promise.resolve(true);if(TLP.has(k))return TLP.get(k);if(Date.now()-(tlBad.get(k)||0)<2e4)return Promise.resolve(false);
+  const p=(async()=>{const old=await idb.get('tl:'+k).catch(()=>null);let c=old&&(off()||Date.now()-old.t<2592e6)?old.s:null;
+    if(!c)try{if(off())throw 0;c=(await query(OSMH,{where:TL_W,outFields:TL_F,geometryPrecision:'5',maxAllowableOffset:'0.00004',...env(tlBox(k))},true)).flatMap(f=>segOf(f));idb.set('tl:'+k,{t:Date.now(),s:c})}catch{c=old?.s||null}
+    TLP.delete(k);if(!c){tlBad.set(k,Date.now());return false}tlBad.delete(k);c.forEach(segFix);TLM.set(k,c);
+    if(TLM.size>40)for(const j of TLM.keys()){if(TLM.size<=30)break;if(!tlBox(j).pad(1).intersects(map.getBounds()))TLM.delete(j)}
+    clearTimeout(tlT);tlT=setTimeout(tlFresh,60);return true})();TLP.set(k,p);return p}
+const tlLoad=b=>Promise.all(tlKeys(b).map(tlCell)).then(r=>r.every(Boolean));
+function tlFresh(){tlBuild();if(!TM)return;paintTrail();near();if(panel==='land'){const y=body.scrollTop;show('land');body.scrollTop=y}}
+
+/* Pieces with one name that lie close together make one trail */
+const bbHit=(a,b,p)=>a[0]-p<=b[2]&&b[0]-p<=a[2]&&a[1]-p<=b[3]&&b[1]-p<=a[3],bbAdd=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
+function tlGroup(segs,pad=.01){const by=new Map();for(const s of segs){const k=nkT(s.n);if(k)(by.get(k)||by.set(k,[]).get(k)).push(s)}const out=[];
+  for(const[nk,l]of by){let C=[];for(const s of l){const hit=C.filter(c=>bbHit(c.bb,s.bb,pad)&&c.l.some(t=>bbHit(t.bb,s.bb,pad)));if(!hit.length)C.push({l:[s],bb:s.bb});else{const a=hit[0];a.l.push(s);a.bb=bbAdd(a.bb,s.bb);for(const c of hit.slice(1)){a.l.push(...c.l);a.bb=bbAdd(a.bb,c.bb)}C=C.filter(c=>c===a||!hit.includes(c))}}
+    for(const c of C)out.push(tlMake(nk,c.l,c.bb))}return out}
+function tlMake(nk,l,bb){const sf={};let mi=0,b=0,h=0,no=0;const cnt={};for(const s of l){mi+=s.mi;sf[s.s]=(sf[s.s]||0)+s.mi;if(canBike(s))b+=s.mi;if(s.b<0)no+=s.mi;if(s.h)h+=s.mi;cnt[s.n]=(cnt[s.n]||0)+1}
+  const n=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0],c=l[l.length>>1].g,p=c[c.length>>1];return{nk,n,key:nk+'|'+bb.map(v=>v.toFixed(2)).join(),segs:l,bb,b:bnds(bb),p,mi,sf,bike:b/mi,nobike:no/mi,horse:h/mi,foot:l.some(canHike)}}
+function tlBuild(){const seen=new Set(),N=[];TLU=[];for(const c of TLM.values())for(const s of c)if(tlOk(s)&&!seen.has(s.id)){seen.add(s.id);(s.n?N:TLU).push(s)}TRL=tlGroup(N);tlVer++}
+const tlMain=t=>{const e=Object.entries(t.sf).filter(x=>x[0]).sort((a,b)=>b[1]-a[1])[0];return e&&e[1]>t.mi*.3?e:null},tlSf=t=>{const e=tlMain(t);return e?(e[1]>t.mi*.9?'':'mostly ')+TSF[e[0]][0].toLowerCase():''};
+const tlCol=(s,t)=>MODE==='bike'?TSF[s][1]:HIKE_C,miT=m=>m<9.95?m.toFixed(1):num(m),tlWord=(m,w)=>miT(m)+(miT(m)==='1.0'?' mile':' miles');
+const tlIn=t=>t.pl??=(AREAS.find(o=>o.bounds.contains(t.p)&&inside({lat:t.p[0],lng:t.p[1]},o.rings))?.name||'');
+const tlFar=(p,t)=>{const a=[p.lat,p.lng];let m=1e9;for(const s of t.segs){const dx=Math.max(s.bb[0]-a[1],0,a[1]-s.bb[2])*52,dy=Math.max(s.bb[1]-a[0],0,a[0]-s.bb[3])*69;if(Math.hypot(dx,dy)>=m)continue;for(const q of s.g){const d=legMi(a,q);if(d<m)m=d}}return m===1e9?map.distance(p,t.p)/MI:m};
+const tlIco=(t,c)=>`<span class="fdot" style="--c:${c||(t?tlCol(tlMain(t)?.[0]||''):HIKE_C)}">${ico((t?.m||MODE)==='bike'?BIKEI:BOOTI)}</span>`;
+const tlSub=t=>cap([tlWord(t.mi),tlSf(t)].filter(Boolean).join(', '));
+
+/* ---------- On the map ---------- */
+const tlLayer=L.featureGroup(),TL_ZOOM=11;let tlSig='',tlSeen=null,tlWide=null,tlWn=0;
+const tlClose=()=>map.getZoom()>=TL_ZOOM&&tlKeys(map.getBounds()).length<=16;
+function paintTrail(){if(!TM||!on.trail){tlLayer.remove();tlWide?.remove();tlWide=null;tlWn++;return}
+  if(!tlClose()){tlLayer.remove();wideTrails();return}
+  tlWide?.remove();tlWide=null;tlWn++;const z=map.getZoom(),v=map.getBounds(),sig=[tlVer,MODE,z>=13?2:z>=12?1:0].join();
+  if(sig!==tlSig||!tlSeen?.contains(v)){tlSig=sig;tlSeen=v.pad(.6);tlLayer.clearLayers();const bb=arr(tlSeen),big=z>=13,by={};
+    if(z>=12)for(const s of TLU)if(bbHit(s.bb,bb,0))(by[s.s]||=[]).push(s);
+    for(const[k,l]of Object.entries(by)){const g=l.map(s=>s.g);L.polyline(g,{color:MODE==='bike'?TSF[k][1]:'#ffb88a',weight:big?3:1.5,opacity:.85,interactive:false}).addTo(tlLayer)}
+    const T=TRL.filter(t=>bbHit(t.bb,bb,0));
+    if(big)L.polyline(T.flatMap(t=>t.segs.map(s=>s.g)),{color:'#1a120a',weight:6,opacity:.5,interactive:false}).addTo(tlLayer);
+    for(const t of T){const q={};for(const s of t.segs)(q[MODE==='bike'?s.s:'']||=[]).push(s.g);for(const[k,g]of Object.entries(q))L.polyline(g,{color:tlCol(k),weight:big?4:3,opacity:1,interactive:false}).addTo(tlLayer)}
+    const tap=f=>e=>{if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;f(e.latlng)};
+    if(big&&TLU.length)L.polyline(Object.values(by).flat().map(s=>s.g),{opacity:0,weight:18}).on('click',tap(ll=>{let m=1e9,o=null;for(const l of Object.values(by))for(const s of l){if(!bbHit(s.bb,[ll.lng,ll.lat,ll.lng,ll.lat],.004))continue;const d=segFar(ll,s);if(d<m){m=d;o=s}}if(o)showTrail(tlLone(o),ll)})).addTo(tlLayer);
+    for(const t of T)L.polyline(t.segs.map(s=>s.g),{opacity:0,weight:22}).on('click',tap(ll=>showTrail(t,ll))).addTo(tlLayer)}
+  tlLayer.addTo(map);wLine.eachLayer(l=>l.bringToFront?.())}
+const segFar=(ll,s)=>{const a=[ll.lat,ll.lng];let m=1e9;for(let i=1;i<s.g.length;i++){const p=s.g[i-1],q=s.g[i],c=Math.cos(a[0]*Math.PI/180),x=(q[1]-p[1])*c,y=q[0]-p[0],u=(a[1]-p[1])*c,w=a[0]-p[0],k=Math.max(0,Math.min(1,(u*x+w*y)/(x*x+y*y||1)));m=Math.min(m,Math.hypot(u-k*x,w-k*y))}return m};
+const tlLone=s=>({...tlMake('',[s],s.bb),n:MODE==='bike'?'Unnamed path':'Unnamed trail',lone:true});
+/* Zoomed out, the national map server draws the picture */
+function wideTrails(){const b=map.getBounds(),z=map.getSize(),n=++tlWn;if(off())return;const A=map.options.crs.project(b.getSouthWest()),B=map.options.crs.project(b.getNorthEast()),h=MODE==='hike';
+  const dl=[{id:0,source:{type:'mapLayer',mapLayerId:0},definitionExpression:(h?'hikerpedestrian':'bicycle')+" IN ('Y','Yes')",drawingInfo:{renderer:{type:'simple',symbol:{type:'esriSLS',style:'esriSLSSolid',color:h?[255,122,26,255]:[176,75,255,255],width:1.6}}}}];
+  const u=USTR+'/export?'+new URLSearchParams({f:'image',format:'png32',transparent:'true',bbox:[A.x,A.y,B.x,B.y].map(Math.round).join(),bboxSR:'3857',imageSR:'3857',size:z.x+','+z.y,dynamicLayers:JSON.stringify(dl)}),o=L.imageOverlay(u,b,{opacity:.95,interactive:false,attribution:'Trails: USGS'});
+  o.once('load',()=>{if(n!==tlWn||!TM){o.remove();return}tlWide?.remove();tlWide=o;o.setOpacity(.95)}).once('error',()=>o.remove()).setOpacity(0).addTo(map)}
+function tlView(){if(TM&&on.trail&&tlClose())tlLoad(map.getBounds())}
+
+/* ---------- Closest trails ---------- */
+const tlRound=p=>L.latLngBounds([p.lat-.14,p.lng-.18],[p.lat+.14,p.lng+.18]);
+function trailNear(){F.tl??='all';F.ts2??='all';const p=fromPoint(),B=tlRound(p),K=tlKeys(B),miss=K.filter(k=>!TLM.has(k)),bike=MODE==='bike';
+  if(!bike&&F.ts2==='g')F.ts2='all';if(miss.some(k=>!TLP.has(k)&&Date.now()-(tlBad.get(k)||0)>=2e4))tlLoad(B).then(ok=>{if(!ok&&TM&&panel==='land')show('land')});
+  const wait=miss.some(k=>TLP.has(k)),bad=miss.length&&!wait,box=arr(B);
+  const all=TRL.filter(t=>t.mi>=.15&&bbHit(t.bb,box,0)&&(bike||F.tl==='all'||(F.tl==='s'?t.mi<3:F.tl==='m'?t.mi>=3&&t.mi<=8:t.mi>8))&&(F.ts2==='all'||tlMain(t)?.[0]===F.ts2||!bike&&F.ts2==='d'&&tlMain(t)?.[0]==='g')).map(t=>[tlFar(p,t),t]).sort((a,b)=>a[0]-b[0]);
+  open(`<div class="head"><h2>${(bike?'Places to ride':'Trails')+(F.from==='town'?' near '+esc(town.n):'')}</h2>${X}</div>
+   ${fromSeg()}${bike?seg('ts2',[['all','All'],['p','Paved'],['g','Gravel'],['d','Dirt']],F.ts2):seg('tl',[['all','Any length'],['s','Under 3 mi'],['m','3 to 8'],['l','Over 8']],F.tl)+seg('ts2',[['all','Any surface'],['d','Dirt or gravel'],['p','Paved']],F.ts2)}
+   <p class="dim">${wait?'Loading trails. ':bad?off()?'Trails here need signal the first time. ':"Couldn't load every trail. ":''}${all.length?num(all.length)+(all.length===1?' named trail':' named trails')+' within about 10 miles, closest first.':wait||bad?'':'No named trails match within about 10 miles. Move the map or search for a place.'}</p>
+   ${bad&&!off()?'<div class="acts"><button class="btn" id="tlRetry">Try again</button></div>':''}
+   ${all.slice(0,60).map(([d,t],i)=>`<button class="row" data-i="${i}">${tlIco(t)}<span class="g"><b>${esc(t.n)}</b><span class="dim">${tlSub(t)}.${tlIn(t)?' '+esc(tlIn(t)):''}</span></span><span class="mi">${d<.05?'Here':far(d)}</span></button>`).join('')}
+   ${tlKey()}<p class="dim">Miles are what is mapped under that name nearby, side loops included. ${TL_SRC}</p>`);
+  body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{F[b.dataset.k]=b.dataset.v;store.set('filter',F);show('land')});
+  body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const t=all[b.dataset.i][1];showTrail(t);seeTrail(t)});if($('tlRetry'))$('tlRetry').onclick=()=>{tlBad.clear();show('land')}}
+const TL_SRC='Trails from OpenStreetMap contributors. Check signs at the trailhead for closures.';
+const tlKey=()=>MODE==='bike'?`<div class="key">${['p','g','d',''].map(k=>`<span><i style="--c:${TSF[k][1]}"></i>${k?TSF[k][0]:'Not listed'}</span>`).join('')}</div>`:`<div class="key"><span><i style="--c:${HIKE_C}"></i>Named trail</span><span><i style="--c:#ffb88a"></i>Unnamed path</span></div>`;
+
+/* ---------- One trail ---------- */
+/* Join the pieces end to end as far as they go */
+function tlChain(segs){const near=(a,b)=>legMi(a,b)<.05,E=g=>[g[0],g[g.length-1]],L2=segs.slice(0,500);let best=[];
+  const lone=L2.filter(s=>E(s.g).some(e=>!L2.some(o=>o!==s&&E(o.g).some(f=>near(e,f))))),start=[...lone.sort((a,b)=>b.mi-a.mi).slice(0,4),[...L2].sort((a,b)=>b.mi-a.mi)[0]];
+  for(const s of start){if(!s)continue;const used=new Set([s]);let g=s.g;if(L2.some(o=>o!==s&&E(o.g).some(f=>near(g[0],f)))&&!L2.some(o=>o!==s&&E(o.g).some(f=>near(g[g.length-1],f))))g=[...g].reverse();
+    for(;;){const e=g[g.length-1];let m=.05,n=null,r=false;for(const o of L2){if(used.has(o))continue;const a=legMi(e,o.g[0]),b=legMi(e,o.g[o.g.length-1]);if(a<m){m=a;n=o;r=false}if(b<m){m=b;n=o;r=true}}if(!n)break;used.add(n);g=g.concat(r?[...n.g].reverse():n.g)}
+    if(lineMi(g)>lineMi(best))best=g}return best}
+function tlAlong(g,n){const T=lineMi(g),out=[g[0]];let at=0,k=1;for(let i=1;i<g.length&&k<n;i++){const d=legMi(g[i-1],g[i]);while(k<n&&at+d>=T*k/(n-1)&&d){const f=(T*k/(n-1)-at)/d;out.push([0,1].map(j=>g[i-1][j]+(g[i][j]-g[i-1][j])*f));k++}at+=d}return out}
+const ftN=m=>num(Math.round(m*3.28084/10)*10);
+async function tlClimb(t){if(t.el||off()&&!t.el)return;const g=tlChain(t.segs),mi=lineMi(g),main=mi>=t.mi*.6||t.segs.length===1;
+  const pts=main?tlAlong(g,Math.min(100,Math.max(12,Math.round(mi*25)))):t.segs.flatMap(s=>[s.g[0],s.g[s.g.length>>1]]).filter((_,i,a)=>i%Math.ceil(a.length/100)===0);
+  const E=(await grab('https://api.open-meteo.com/v1/elevation?'+new URLSearchParams({latitude:pts.map(p=>p[0].toFixed(5)).join(),longitude:pts.map(p=>p[1].toFixed(5)).join()}))).elevation;if(!E?.length)throw 0;
+  let up=0,lo=E[0],hi=E[0];if(main){let a=E[0];for(const e of E){if(e-a>=4){up+=e-a;a=e}else if(a-e>=4)a=e}}for(const e of E){lo=Math.min(lo,e);hi=Math.max(hi,e)}
+  t.el={E,up,lo,hi,mi,main,loop:main&&mi>.5&&legMi(g[0],g[g.length-1])<.08}}
+function tlElev(t){const e=t.el;if(!e)return'';const W=340,H=70,r=Math.max(e.hi-e.lo,30),pt=e.E.map((v,i)=>[(i/(e.E.length-1)*W).toFixed(1),(H-4-(v-e.lo)/r*(H-12)).toFixed(1)].join());
+  const hrs=e.mi/2+e.up*3.28084/2000,h=Math.floor(hrs*4)/4,tm=hrs<.4?'about '+Math.max(5,Math.round(hrs*12)*5)+' minutes':`about ${Math.floor(hrs+.125)?Math.floor(hrs+.125)+' h ':''}${Math.round((hrs-Math.floor(hrs+.125))*4)*15>0?Math.round((hrs-Math.floor(hrs+.125))*4)*15+' min':''}`.trim();
+  return`<h3>Elevation</h3>${e.main?`<svg class="prof" viewBox="0 0 ${W} ${H}" role="img" aria-label="Elevation from ${ftN(e.lo)} to ${ftN(e.hi)} feet"><path d="M0,${H} L${pt.join(' L')} L${W},${H} Z"/><polyline points="${pt.join(' ')}"/></svg>`:''}
+   <p>${e.main?`Climbs about ${ftN(e.up)} ft${e.loop?' around the loop':' going one way'}. `:''}Low point ${ftN(e.lo)} ft, high point ${ftN(e.hi)} ft.${e.main&&MODE==='hike'&&e.mi<=20?` Plan on ${tm} ${e.loop?'for the loop':'one way'}.`:''}</p>`}
+/* What the states add: difficulty, blazes, rules */
+const tlKeyWord=n=>{const w=nkT(n).split(' ').filter(x=>x.length>2&&!/^(trail|trails|loop|path|the|bike|bikeway|greenway|creek|river|run|park|lake|connector|state|north|south|east|west|nature|hiking|and|rail|way|area)$/.test(x)).sort((a,b)=>b.length-a.length);return w[0]||nkT(n).split(' ')[0]};
+const yn=v=>/^(yes|permitted|promoted|allow|allowed|recmnd)$/i.test(v||'')?'Yes':/^(no|prohibited|notallow)$/i.test(v||'')?'No':'';
+const TSTATE=[['https://gis.dcnr.pa.gov/agsprod/rest/services/Parks/StateParksTrailsSimplifiedPortal/MapServer/0/query',[-80.55,39.7,-74.7,42.3],'Name',"VisiblePublic='Yes'",'Park_ForestName,Name,BlazeColor,Bicycle,MtnBike,EBike,Equestrian,Difficulty,Surface,TrailDescription,Length',a=>({n:a.Name,at:a.Park_ForestName,df:a.Difficulty,bl:a.BlazeColor,sf:a.Surface,bk:yn(a.MtnBike)==='Yes'||yn(a.Bicycle)==='Yes'?'Yes':yn(a.MtnBike)||yn(a.Bicycle),eb:yn(a.EBike),hs:yn(a.Equestrian),de:a.TrailDescription,by:'Pennsylvania DCNR',w:+a.Length||0})],
+ ['https://gis.ohiodnr.gov/arcgis/rest/services/DSP_Services/Parks_DNAP_Trails/FeatureServer/3/query',[-84.83,38.38,-80.5,42.1],'PRIMARY_NAME','1=1','PRIMARY_NAME,MANAGED_AREA_NAME,STATUS,DIFFICULTY,SURFACE,BIKES,E_BIKES,DOGS,HORSES,BLAZE_COLOR,TRAIL_DESCRIPTION,TRAIL_CLOSED_DESCRIPTION,RESTRICTIONS,TRAIL_WEBSITE,LENGTH_MI',a=>({n:a.PRIMARY_NAME,at:a.MANAGED_AREA_NAME,df:a.DIFFICULTY,bl:a.BLAZE_COLOR,sf:a.SURFACE,bk:yn(a.BIKES),eb:yn(a.E_BIKES),dg:yn(a.DOGS),hs:yn(a.HORSES),de:a.TRAIL_DESCRIPTION,shut:/clos/i.test(a.STATUS||'')?a.TRAIL_CLOSED_DESCRIPTION||'The Ohio DNR lists this trail as closed.':'',no:a.RESTRICTIONS,u:/^https:\/\/(www\.)?ohiodnr\.gov\//.test(a.TRAIL_WEBSITE||'')?a.TRAIL_WEBSITE:'',by:'Ohio DNR',w:+a.LENGTH_MI||0})],
+ ['https://services.wvgis.wvu.edu/arcgis/rest/services/Applications/trails_trailService/MapServer/3/query',[-82.7,37.15,-77.7,40.65],'trailName','1=1','trailName,mgmtArea,manageOrg,bike,horse,trailSurface,Notes,trailLength',a=>({n:a.trailName,at:a.mgmtArea,sf:a.trailSurface,bk:yn(a.bike),hs:yn(a.horse),de:a.Notes,org:a.manageOrg,by:'the West Virginia trail inventory',w:+a.trailLength||0})]];
+async function tlMore(t){if(t.more||t.lone)return;const k=tlKeyWord(t.n).toUpperCase().replace(/'/g,"''"),nk=t.nk.replace(/\b(trail|trails|loop|the)\b/g,'').trim()||t.nk,R=await Promise.allSettled(TSTATE.filter(s=>bbHit(s[1],t.bb,0)).map(async([u,,f,w,o,m])=>{
+    const l=(await query(u,{where:`${w} AND UPPER(${f}) LIKE '%${k}%'`,outFields:o,returnGeometry:'false',...env(t.b.pad(.05))})).map(x=>m(x.attributes)).filter(x=>{const q=nkT(x.n||'').replace(/\b(trail|trails|loop|the)\b/g,'').trim();return q&&(q===nk||q.length>3&&nk.includes(q)||nk.length>3&&q.includes(nk))});
+    const ex=l.filter(x=>nkT(x.n)===t.nk);return(ex.length?ex:l).sort((a,b)=>b.w-a.w)[0]}));
+  const good=R.find(r=>r.value)?.value;if(good)t.more=good;else if(R.every(r=>r.status==='fulfilled'))t.more={none:1}}
+const NA=v=>!v||/^(n\/?a|none|unknown|null|<null>|other)$/i.test(tidy(v));
+function tlInfo(t){const a=t.more;if(!a||a.none)return'';const D=[['Difficulty',a.df],['Blaze',a.bl],['Surface',a.sf],['Bikes',a.bk],['E-bikes',a.eb],['Dogs',a.dg],['Horses',a.hs],['Run by',a.org]].filter(x=>!NA(x[1]));
+  return`${a.shut?`<div class="stock shut"><b>Closed</b><span>${esc(a.shut)}</span></div>`:''}${MODE==='bike'&&a.bk==='No'?`<div class="stock shut"><b>Bikes are not allowed here</b><span>That is how ${esc(a.by)} lists it, even though the map data says otherwise.</span></div>`:''}
+   ${D.length||!NA(a.de)?`<h3>Trail details</h3>${NA(a.de)?'':`<p>${esc(tidy(a.de))}</p>`}${D.length?`<dl class="rel st4">${D.map(([k,v])=>`<div><dt><b>${k}</b></dt><dd>${esc(cap(tidy(v)))}</dd></div>`).join('')}</dl>`:''}${NA(a.no)?'':`<p>${esc(tidy(a.no))}</p>`}<p class="dim">From ${esc(a.by)}${NA(a.at)?'':', '+esc(a.at)}.</p>${a.u?`<div class="acts"><a class="btn" target="_blank" rel="noopener" href="${esc(a.u)}">Official page</a></div>`:''}`:''}`}
+/* Hunting land along the way */
+function tlHunt(t){const by=new Map(),A=AREAS.filter(o=>o.bounds.intersects(t.b));if(!A.length)return[];for(const s of t.segs){const n=Math.max(1,Math.min(6,Math.round(s.mi/.3)));for(let i=0;i<n;i++){const q=s.g[Math.floor((i+.5)/n*s.g.length)],o=A.find(o=>o.bounds.contains(q)&&inside({lat:q[0],lng:q[1]},o.rings));if(o)by.set(o,(by.get(o)||0)+s.mi/n)}}return[...by].sort((a,b)=>b[1]-a[1])}
+const sglShut=d=>{const m=d.slice(5);return m>='10-01'||m<='01-31'?'Jan 31':m>='04-20'&&m<='05-31'?'May 31':''},huntDays=d=>{const m=d.slice(5);return m>='09-01'||m<='02-28'||m>='04-15'&&m<='05-31'};
+function tlOrange(t){const H=tlHunt(t);if(!H.length)return'';const d=today(),g=H.find(([o])=>o.src.id==='pasgl'),e=sglShut(d),nm=H.slice(0,3).map(([o,m])=>`${esc(o.name)} (${miT(Math.min(m,t.mi))} mi)`).join(', '),bike=MODE==='bike';
+  if(g&&e)return`<div class="stock shut"><b>${bike?'No bikes on game lands now':'Wear orange, it is the law here now'}</b><span>${bike?`Through ${e}, only people out hunting, trapping or fishing may ride on Pennsylvania game lands.`:`Through ${e}, everyone on Pennsylvania game lands needs an orange hat, or 250 square inches of orange on the head, chest and back.`} This trail crosses ${nm}. <a target="_blank" rel="noopener" href="${PGC_U}">Game lands rules</a></span></div>`;
+  return`<div class="stock${huntDays(d)?' now':''}"><b>${huntDays(d)?'Hunting season. Wear orange':'This trail crosses hunting land'}</b><span>${nm}.${g&&bike?' On Pennsylvania game lands, ride only marked routes. They close to bikes Oct 1 to Jan 31 and Apr 20 to May 31.':''}${huntDays(d)?' Keep to the trail, and put orange on your dog too.':''}</span></div>`}
+const PGC_U='https://www.pa.gov/content/dam/copapwp-pagov/en/pgc/documents/about-us/getinvolved/outreach-newsletters/pages_summer_general_newsletter_pgc_26.pdf';
+const tlRev={};async function tlPlace(p){const k=p.map(v=>v.toFixed(2)).join();return tlRev[k]??=geo('reverseGeocode',{location:p[1].toFixed(4)+','+p[0].toFixed(4)}).then(d=>({c:d.address?.City||d.address?.Subregion||'',s:d.address?.RegionAbbr||''})).catch(()=>{delete tlRev[k];return null})}
+/* The whole trail, past the squares already loaded */
+async function tlWhole(t){if(t.full||t.lone)return;const q=t.n.replace(/'/g,"''");let f;
+  if(t.src==='u')f=(await query(USTR+'/0/query',{where:`name='${(t.raw||t.n).replace(/'/g,"''")}'`,outFields:'objectid,name,bicycle,hikerpedestrian,packsaddle,trailsurface',geometryPrecision:'5',maxAllowableOffset:'0.00008',...env(t.b.pad(.1))},true)).flatMap(x=>segOf(x,1));
+  else f=(await query(OSMH,{where:`name='${q}' AND highway IN ('path','footway','track','bridleway','cycleway') AND ${TL_OK}`,outFields:TL_F,geometryPrecision:'5',maxAllowableOffset:'0.00004',...env(L.latLngBounds([t.bb[1]-.35,t.bb[0]-.45],[t.bb[3]+.35,t.bb[2]+.45]))},true)).flatMap(x=>segOf(x));
+  const have=new Set(t.segs.map(s=>s.id)),all=[...t.segs,...f.map(segFix).filter(s=>!have.has(s.id)&&(t.src==='u'||(t.m==='bike'?canBike(s):canHike(s))))];if(!all.length)return;
+  const G=tlGroup(all.map(s=>({...s,n:t.n})),t.src==='u'?.3:.02),g=t.segs.length?G.find(x=>x.segs.some(s=>have.has(s.id))):G.sort((a,b)=>b.mi-a.mi)[0];if(!g)return;const keep=t.key;Object.assign(t,g,{key:keep,full:true,stub:false});delete t.el}
+let tlNow=null;
+function showTrail(t,ll,keep){if(!TM)goMode(t.m||'hike');t.m??=MODE;wView=null;panel=null;mark();if(!keep){picked?.remove();picked=ll?L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false}).addTo(map):null}tlNow=t;
+  const from=fromPoint(),E=t.segs.flatMap(s=>[s.g[0],s.g[s.g.length-1]]),end=E.length?E.reduce((a,b)=>legMi([from.lat,from.lng],a)<=legMi([from.lat,from.lng],b)?a:b):t.p,bike=MODE==='bike',bk=bike?'':t.more?.bk||(t.bike>.5?'Yes':t.nobike>.5?'No':''),S=Object.entries(t.sf||{}).filter(x=>x[0]&&x[1]>.05).sort((a,b)=>b[1]-a[1]);
+  open(`<div class="head"><h2>${esc(t.n)}</h2>${X}</div><p class="at" id="tlAt">${bike?'Bike route':'Trail'}${tlIn(t)?' in '+esc(tlIn(t)):''}${t.at2?(tlIn(t)?', ':' ')+'near '+esc(t.at2):''}</p>
+   <div class="facts"><div><b>${t.segs.length?miT(t.mi):'…'}</b><span class="dim">${t.full||t.lone?'miles mapped':'miles mapped nearby'}</span></div>${t.el?.main?`<div><b>${ftN(t.el.up)}</b><span class="dim">feet of climbing</span></div>`:''}</div>
+   <div class="kin">${[S[0]?[S[0][1]>t.mi*.9?TSF[S[0][0]][0]:'Mostly '+TSF[S[0][0]][0].toLowerCase(),bike?BIKEI:BOOTI]:0,bk==='Yes'?['Bikes allowed',BIKEI]:0,bk==='No'?['No bikes',BIKEI]:0,bike&&t.foot?['Walkers too',BOOTI]:0,t.horse>.5?['Horses allowed',HORSEI]:0].filter(Boolean).map(([a,i])=>`<span>${ico(i)}${a}</span>`).join('')}</div>
+   <div id="tlX">${tlInfo(t).match(/<div class="stock shut">.*?<\/div>/s)?.[0]||''}</div>${tlOrange(t)}
+   <div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(end)}">${GO}Directions</a><button class="btn" id="tlZ">Show the whole trail</button></div>
+   <div id="tlE">${tlElev(t)}</div><div id="tlI">${tlInfo(t).replace(/^.*?(?=<h3>)/s,'')}</div>
+   ${S.length>1?`<h3>Surface</h3><p>${S.map(([k,m])=>`${TSF[k][0]} ${miT(m)} mi`).join(', ')}.</p>`:''}
+   <p class="dim">Directions go to the closest end of the trail, which may not have parking. ${t.src==='u'?'Trail line from the USGS. Check signs at the trailhead for closures.':TL_SRC}</p>`);
+  if(!keep)body.scrollTop=0;$('tlZ').onclick=()=>seeTrail(t);tlLine(t);if(!t.lone){starOn('trail',t);logOn('trail',t)}
+  if(keep)return;const again=()=>{if(tlNow===t&&$('tlZ')){const y=body.scrollTop;showTrail(t,null,true);body.scrollTop=y}};
+  tlWhole(t).catch(()=>{}).then(async()=>{const was=t.stub;again();if(was===undefined||t.full)if(tlNow===t&&t.see){t.see=false;seeTrail(t)}await Promise.allSettled([tlClimb(t),tlMore(t),t.at2?0:tlPlace(t.p).then(r=>{if(r?.c)t.at2=r.c+(TXN[r.s]?', '+TXN[r.s]:r.s?', '+r.s:'')})]);again()})}
+function tlLine(t){wLine.clearLayers();if(!t.segs.length)return;wLine.addTo(map);const g=t.segs.map(s=>s.g);L.polyline(g,{color:'#fff',weight:9,opacity:.9,interactive:false}).addTo(wLine);const q={};for(const s of t.segs)(q[MODE==='bike'?s.s:'']||=[]).push(s.g);for(const[k,l]of Object.entries(q))L.polyline(l,{color:tlCol(k),weight:5,interactive:false}).addTo(wLine)}
+function seeTrail(t){if(!on.trail){on.trail=true;store.set('layers',on)}follow=false;if(!t.segs.length)t.see=true;map.fitBounds(t.b.getNorthEast().equals(t.b.getSouthWest())?L.latLng(t.p).toBounds(2000):t.b,{...sheetPad(),maxZoom:16})}
+
+/* ---------- Search ---------- */
+const TBOX={OH:[-84.83,38.38,-80.5,42],PA:[-80.55,39.7,-74.7,42.3],WV:[-82.7,37.15,-77.7,40.65],NY:[-79.8,40.5,-71.8,45.05]};
+async function tlUs(nm){const f=(await query(USTR+'/0/query',{where:`UPPER(name) LIKE '%${nm.toUpperCase().replace(/'/g,"''")}%' AND ${MODE==='bike'?'bicycle':'hikerpedestrian'} IN ('Y','Yes')`,outFields:'objectid,name,bicycle,hikerpedestrian,packsaddle,trailsurface',geometryPrecision:'4',maxAllowableOffset:'0.002',geometry:'-84.9,37.1,-71.8,45.1',geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects'}));
+  const raw=new Map();const S=f.flatMap(x=>{const l=segOf(x,1).map(segFix);for(const s of l)raw.set(nkT(s.n),x.attributes.name);return l}).filter(s=>s.n&&!/sidewalk/i.test(s.n)&&Object.values(TBOX).some(b=>bbHit(b,s.bb,0)));
+  return tlGroup(S,.3).filter(t=>t.mi>.1).map(t=>({...t,src:'u',raw:raw.get(t.nk),m:MODE,rough:true}))}
+async function tlOsm(nm,c){const T=nm.replace(/(^|[\s\-(])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/'/g,"''"),f=await query(OSMH,{where:`name LIKE '%${T}%' AND highway IN ('path','footway','track','bridleway','cycleway') AND ${TL_OK}`,outFields:TL_F,geometryPrecision:'5',maxAllowableOffset:'0.0002',...env(L.latLngBounds([c.lat-.55,c.lng-.75],[c.lat+.55,c.lng+.75]))},true);return tlGroup(f.flatMap(x=>segOf(x)).map(segFix).filter(s=>s.n&&tlOk(s)))}
+function trailFind(){const raw=$('find').value.trim(),q0=raw.toLowerCase(),h=$('hits'),n=++findN;clearTimeout(findT);findWait=findGo=false;if(!q0){h.hidden=true;return}
+  const sm=q0.match(/^(.*\S)[\s,]+(ohio|oh|pennsylvania|penna|pa|west virginia|wv|new york|ny)$/),nm=sm?sm[1].replace(/,$/,''):q0,inS=sm&&{w:'WV',n:'NY',p:'PA',o:'OH'}[sm[2][0]],c=map.getCenter(),ws=nkT(nm).split(' '),hit=t=>ws.every(w=>t.nk.includes(w))&&(!inS||bbHit(TBOX[inS],t.bb,0));
+  const house=HOUSE.test(raw),row=(t,k,at,ic,mi)=>`<button class="row" ${at}>${ic||`<span class="pin">${PINI}</span>`}<span class="g"><b>${esc(t)}</b><span class="dim">${esc(k)}</span></span>${mi!=null?`<span class="mi">${far(mi)}</span>`:''}</button>`;
+  let T=TRL.filter(hit),P=[],W=[],A=q0.length>2&&!house?AREAS.filter(o=>nkT(o.name).includes(nkT(nm))&&(!inS||o.state===inS)).map(o=>[map.distance(c,o.bounds.getCenter())/MI,o]).sort((a,b)=>a[0]-b[0]).slice(0,3):[];
+  const sort=()=>{T=T.map(t=>[t,tlFar(c,t)]).sort((a,b)=>(a[0].nk.startsWith(ws[0])?0:1)-(b[0].nk.startsWith(ws[0])?0:1)||a[1]-b[1])},draw=()=>{const l=T.slice(0,9);
+    h.innerHTML=(house?W:[]).map((x,i)=>row(abbr(x.text),'Show this property',`data-g="${i}"`)).join('')+l.map(([t,d],i)=>row(t.n,tlSub(t)+(t.pl2?'. '+t.pl2:tlIn(t)?'. '+tlIn(t):''),`data-t="${i}"`,tlIco(t),d)).join('')+A.map(([d,o],i)=>row(o.name,'Trails in and around it',`data-l="${i}"`,'',d)).join('')+P.map((x,i)=>row(x.text.split(',')[0],abbr(x.text.split(',').slice(1).join(',')).trim(),`data-p="${i}"`)).join('')+(house?[]:W).map((x,i)=>row(abbr(x.text),'Trails near here',`data-g="${i}"`)).join('')
+      ||`<p class="dim">${findWait?'Looking':off()?'Nothing saved by that name. Most searches need signal.':'No trail, park or town by that name in these four states.'}</p>`;h.hidden=false;
+    const go=(k,f)=>h.querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>f(+b.dataset[k]));
+    go('t',i=>{pickDone();const t=l[i][0];if(t.rough){const u={...t,segs:[],stub:true,rough:false};showTrail(u);seeTrail(u)}else{showTrail(t);seeTrail(t)}});go('l',i=>{pickDone();const o=A[i][1],ll=o.bounds.getCenter();showTown(o.name,ll)});go('g',i=>address(W[i].text,W[i].magicKey));go('p',i=>tlGoTo(P[i],nm))};
+  const mix=l=>{for(const t of l)if(hit(t)&&!T.some(([x])=>x.nk===t.nk&&(bbHit(x.bb,t.bb,.3))))T.push([t,0]);T=T.map(x=>x[0]);sort()};sort();findWait=q0.length>2;draw();if(!findWait)return;
+  findT=setTimeout(async()=>{const live=()=>n===findN&&$('find').value.trim()===raw,add=p=>p.then(l=>{if(live()){mix(l);draw()}}),st=x=>new RegExp(', ('+(inS||'OH|PA|WV|NY')+')\\b').test(x.text),loc={location:c.lng.toFixed(2)+','+c.lat.toFixed(2)};
+    await Promise.allSettled([...(house||nm.length<4?[]:[add(tlOsm(nm,c)),add(tlUs(nm)),geo('suggest',{text:raw,maxSuggestions:'10',category:'POI',...loc}).then(r=>{if(!live())return;const seen=new Set();P=(r.suggestions||[]).filter(x=>!x.isCollection&&st(x)&&/trail|path|greenway|bikeway|towpath|park\b|preserve|forest|gorge|falls|nature|metro/i.test(x.text.split(',')[0])&&!/inn|hotel|suites|apart|church|school|dental|parking|rv /i.test(x.text.split(',')[0])).filter(x=>{const k=nkT(x.text.split(',')[0]);return!seen.has(k)&&seen.add(k)}).slice(0,4);draw()})]),
+      geo('suggest',{text:raw,maxSuggestions:house?'5':'8',category:house?'Address':'City,Postal',...loc}).then(r=>{if(!live())return;W=(r.suggestions||[]).filter(x=>!x.isCollection&&(house||st(x))).slice(0,3);draw()})]);
+    if(live()){findWait=false;draw();Promise.allSettled(T.slice(0,7).map(([t])=>t).filter(t=>!t.pl2&&!tlIn(t)).map(t=>tlPlace(t.p).then(r=>{if(r)t.pl2=[r.c,r.s].filter(Boolean).join(', ')}))).then(()=>{if(live()&&!h.hidden){T=T.filter(([t])=>!t.rough||!t.pl2||/\b(OH|PA|WV|NY)$/.test(t.pl2));draw()}})}
+    if(n===findN){findWait=false;if(findGo){findGo=false;h.querySelector('button')?.click()}}},320)}
+/* A trailhead or park from the place finder: open the trail of that name there, or list what is around it */
+async function tlGoTo(x,nm){pickDone();const n=++findN;follow=false;say('Looking that up');let ll;try{const d=await geo('findAddressCandidates',{SingleLine:x.text,magicKey:x.magicKey,maxLocations:'1'}),o=d.candidates?.[0]?.location;ll=o&&L.latLng(o.y,o.x)}catch{}
+  if(n!==findN)return;if(!ll){flash("Couldn't find that place. Try again.");return}map.setView(ll,14);await tlLoad(ll.toBounds(4000));if(n!==findN||!TM)return;tlBuild();hush();const name=x.text.split(',')[0],k=nkT(name),t=TRL.filter(t=>t.nk===k||t.nk.includes(k)||k.includes(t.nk)&&t.nk.length>6).map(t=>[tlFar(ll,t),t]).filter(x=>x[0]<2).sort((a,b)=>a[0]-b[0])[0]?.[1];
+  if(t){showTrail(t);seeTrail(t)}else showTown(name,ll)}
+
+/* ---------- Before you go ---------- */
+function trailRules(){const a=(u,t)=>`<a class="row" target="_blank" rel="noopener" href="${u}"><span class="g"><b>${t}</b></span>${ico('<path d="M9 6l6 6-6 6"/>')}</a>`,bike=MODE==='bike';
+  open(`<div class="head"><h2>Before you ${TMW()}</h2>${X}</div>
+   <p class="flag">Many of these trails cross hunting land. Wear orange from September through February and in spring turkey season, mid-April through May. Put some on your dog too.</p>
+   <h3>Pennsylvania</h3><p>${bike?'Game lands: ride only marked routes. They are closed to bikes October 1 to January 31 and April 20 to May 31, Sundays too.':'Game lands: from October 1 to January 31 and April 20 to May 31, everyone must wear an orange hat, or 250 square inches of orange on the head, chest and back.'}</p>
+   ${bike?'<p>State forests: most trails and roads are open to bikes. Natural areas, trails marked closed, and hiking trails with yellow or orange blazes are not. Riders under 12 need a helmet.</p>':''}${bike?a('https://www.pa.gov/agencies/dcnr/recreation/what-to-do/mountain-biking.html','Mountain biking on state land'):''}${a(PGC_U,'Game lands rules')}
+   <h3>New York</h3><p>The state asks hikers and riders to wear blaze orange or pink in fall and winter.</p>${a('https://dec.ny.gov/news/press-releases/2024/10/dec-reminds-outdoor-enthusiasts-to-share-the-woods-safely-this-season','Sharing the woods')}
+   <h3>West Virginia</h3>${a(bike?'https://wvdnr.gov/follow-the-rules-of-the-trail/':'https://wvstateparks.com','State parks and trail news')}
+   <h3>Ohio</h3>${a('https://ohiodnr.gov/go-and-do/plan-a-visit/find-a-property','State parks, forests and preserves')}
+   <h3>About the map</h3><p>${bike?'A line shows here when the map data says bikes are allowed. Signs win if they disagree. The Appalachian Trail and federal wilderness areas are for walking only.':'Named trails are bright, and unnamed paths are pale. Some paths are made by people or deer and are not official, so check signs.'}</p>`)}
+
+/* ---------- Hook into the rest ---------- */
+FKIND.trail={id:o=>{const f=FAVS.find(f=>f.t==='trail'&&f.n===o.n&&f.w&&bbHit(f.w.slice(0,4),o.bb,.02));return f?f.k:o.nk+'|'+o.p.map(v=>v.toFixed(3)).join()},all:()=>TRL,p:o=>o.p,at:o=>o.segs?.length?tlSub(o):o.m==='bike'?'Bike route':'Trail',ico:o=>tlIco(o,HIKE_C),go:o=>{if(o.m&&o.m!==MODE)goMode(o.m);showTrail(o);seeTrail(o)},
+ mk:f=>f.w&&{n:f.n,nk:nkT(f.n),key:f.k,p:f.p,bb:f.w.slice(0,4),b:bnds(f.w),mi:f.w[4],m:f.w[5],src:f.w[6]||'',raw:f.w[7],segs:[],sf:{},stub:true},sv:o=>[...o.bb.map(v=>+v.toFixed(4)),+o.mi.toFixed(2),MODE,o.src||'',o.raw]};
+{const hl=P.land,hi=P.info,hy=P.layers,hn=near,hf=$('find').oninput,ht=showTown,hs=P.species;
+ P.land=()=>TM?trailNear():hl();P.info=()=>TM?trailRules():hi();P.species=()=>TM?show('land'):hs();
+ P.layers=()=>{hy();const H=[...body.querySelectorAll('h3')],g=t=>H.find(h=>h.textContent===t),cut=k=>body.querySelector(`[data-l=${k}]`)?.closest('.row').remove();
+   if(!TM){cut('trail');g('Trails')?.remove();return}for(const k of['bird','field','dove','park'])cut(k);for(const t of['Pheasants','Doves','Ohio extras'])g(t)?.remove();
+   const f=g('Trails'),l=g('Public land');if(f&&l)l.before(f,f.nextElementSibling);f?.nextElementSibling.insertAdjacentHTML('afterend',tlKey())};
+ near=()=>{if(!TM)return hn();const el=$('near');if(!sheet.hidden&&innerWidth<860)return;const p=me||map.getCenter(),l=TRL.filter(t=>t.mi>=.3).map(t=>[tlFar(p,t),t]).sort((a,b)=>a[0]-b[0]).slice(0,8);
+   el.innerHTML=(me?'':`<button class="me">${ico('<circle cx="12" cy="12" r="6"/><path d="M12 2.500V6M12 18v3.500M2.500 12H6M18 12h3.500"/>')}<span><b>Find ${MODE==='bike'?'rides':'trails'} near me</b></span></button>`)+l.map(([d,t],i)=>`<button data-i="${i}">${tlIco(t)}<span><b>${esc(t.n)}</b><span class="dim">${tlSub(t)}<br>${d<.05?'Right here':far(d)+(me?' away':' from center')}</span></span></button>`).join('');
+   el.scrollLeft=0;el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const t=l[b.dataset.i][1];showTrail(t);seeTrail(t)});const m=el.querySelector('.me');if(m)m.onclick=()=>$('gps').click()};
+ $('find').oninput=e=>TM?trailFind():hf(e);
+ showTown=(n,ll)=>{if(!TM)return ht(n,ll);town={n,ll};F.from='town';show('land');body.scrollTop=0;picked?.remove();picked=L.featureGroup([L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false})]).addTo(map);map.fitBounds(ll.toBounds(9*MI),{paddingTopLeft:innerWidth<860?[10,120]:[440,20],paddingBottomRight:innerWidth<860?[10,innerHeight*.56]:[90,140]})}}
+
+let tm;map.on('moveend',()=>{const c=map.getCenter();store.set('view',{c:[c.lat,c.lng],z:map.getZoom()});paint();clearTimeout(tm);tm=setTimeout(()=>{detail();parking();wind();near();parcels();fields();troutDetail();tlView();if((panel==='land'||panel==='species')&&F.from==='map')show(panel)},450)});
 Promise.all(SRC.map(s=>load(s))).then(()=>{detail();parking()});
-tidyMode();fishUI();if(FM||on.water)access();birds();trout();txGo();if(on.steel)steel();drawSteel();dove();wind();parking();parcels();fields();
+tidyMode();fishUI();tlView();if(FM||on.water)access();birds();trout();txGo();if(on.steel)steel();drawSteel();dove();wind();parking();parcels();fields();
 }
 </script>
 </body>
