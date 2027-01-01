@@ -50,3 +50,9 @@ Lettering is National Park (SIL Open Font License 1.1). The map runs on Leaflet 
 - Trips are saved in the browser (`hunt.trips`), not in this repo or on a server.
 - Weather for the day comes from Open-Meteo and stream flow from USGS daily values. Both fill in later if there was no signal.
 - Back up writes one GPX file with pins and trips. Restore adds what is missing and never deletes.
+
+## Doves
+
+- Fields load live from Ohio DNR (`DoveHunting_Viewer`) and the PA Game Commission (`Managed_Dove_Fields`).
+- Season dates (`DVOPEN`) and Ohio permit hunts (`DVOH`) are for 2026-27 and need a yearly check, around August.
+- West Virginia names its dove areas but does not map the fields. New York has no dove season.

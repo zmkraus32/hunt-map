@@ -860,6 +860,11 @@ textarea.txt{height:auto;padding:10px 12px;font:inherit;font-size:17px;color:inh
 #lC{margin-top:10px}.tips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.tips button{min-height:44px;padding:4px 14px;border-radius:12px;background:var(--wood);font-weight:600;font-size:15px;text-align:left}
 .tot{margin:4px 0}.nt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.why{display:block}.been{font-weight:600}
 .kinds.four{margin-top:10px}
+.spec{grid-template-columns:repeat(4,1fr);gap:6px}.spec button{font-size:14px;min-height:64px}
+.kinds.four{grid-template-columns:repeat(3,minmax(0,1fr))}.kinds.four button{min-height:58px}
+.dv{display:grid;place-items:center;border-radius:13px;background:#2fd08a;color:#04281a;border:2px solid #fff;font-weight:800;font-size:13px;box-shadow:0 1px 4px #0007}.dv.pm{background:#d0127a;color:#fff}.far .dv{font-size:0;clip-path:circle(6px)}
+.lv.pmt{background:#d0127a;color:#fff}.rel a{color:inherit;font-weight:700}
+.row .g .dim{display:block}
 </style>
 </head>
 <body>
@@ -1055,7 +1060,7 @@ let theme=store.get('theme','auto');const dark=matchMedia('(prefers-color-scheme
 const night=()=>theme==='night'||(theme==='auto'&&dark.matches);
 function setTheme(t){theme=t;store.set('theme',t);document.documentElement.toggleAttribute('data-night',night());document.querySelector('meta[name=theme-color]').content=night()?'#14231c':'#ffffff'}
 setTheme(theme);dark.addEventListener('change',()=>setTheme(theme));
-const on=Object.assign(Object.fromEntries(SRC.map(s=>[s.id,true])),{park:true,bird:true,field:true,trout:false,steel:false,parcel:false},store.get('layers',{}));
+const on=Object.assign(Object.fromEntries(SRC.map(s=>[s.id,true])),{park:true,bird:true,field:true,trout:false,steel:false,dove:false,parcel:false},store.get('layers',{}));
 let AREAS=[],picked=null;
 const pinLayer=L.layerGroup().addTo(map),parkLayer=L.layerGroup(),zoneLayer=L.layerGroup(),nyzLayer=L.layerGroup(),lotLayer=L.layerGroup(),nameLayer=L.layerGroup(),birdLayer=L.layerGroup();
 const toLL=rings=>rings.map(r=>r.map(p=>[p[1],p[0]]));
@@ -1118,7 +1123,7 @@ function paint(){
   on.nypark&&z>=10?nyzLayer.addTo(map):nyzLayer.remove();for(const y of[zoneLayer,nyzLayer])if(map.hasLayer(y))y.eachLayer(l=>l.bringToFront());if(lots)lotLayer.eachLayer(l=>{l.setStyle(lotStyle());l.bringToFront()});
   if(on.field&&z>=FIELD_ZOOM){fieldLayer.addTo(map);fieldLayer.eachLayer(l=>l.bringToFront());for(const y of[zoneLayer,nyzLayer])if(map.hasLayer(y))y.eachLayer(l=>l.bringToFront())}else fieldLayer.remove();
   $('lots').classList.toggle('on',!!on.parcel);$('lots').setAttribute('aria-pressed',!!on.parcel);
-  paintTrout(z);paintSteel(z);
+  paintTrout(z);paintSteel(z);paintDove(z);
   picked?.bringToFront?.();halo?.bringToFront();dot?.bringToFront();
   on.park&&z>=13?parkLayer.addTo(map):parkLayer.remove();
   paintBirds()}
@@ -1271,11 +1276,11 @@ function showArea(o,p){
   open(`<div class="board" style="--c:${s.color}">${shape(o)}<div><h2>${esc(o.name)}</h2><p>${esc(s.label)}</p></div>${X}</div>
    <div class="facts"><div><b>${num(o.acres)}</b><span class="dim">acres</span></div>${from?`<div><b>${mi<.05?'Inside':far(mi)}</b><span class="dim">${mi<.05?(F.from==='town'&&town?'the town center is on this land':me?'you are on this land':'home is on this land'):from[1]}</span></div>`:''}</div>
    ${flag?`<p class="flag">${esc(flag)}</p>`:''}${s.note?`<p>${esc(s.note)}</p>`:''}
-   <div class="acts">${p?`<a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Drop pin here</button>`:'<button class="btn go" id="aZoom">Zoom to area</button>'}${birdsAt(o)?'<button class="btn" id="aBird">Pheasant dates</button>':''}${troutIn(o).length?'<button class="btn" id="aFish">Trout waters</button>':''}<button class="btn" id="aSave">${ico(DL)}${packOf(o)?.done?'Saved offline':'Save offline'}</button>
+   <div class="acts">${p?`<a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Drop pin here</button>`:'<button class="btn go" id="aZoom">Zoom to area</button>'}${birdsAt(o)?'<button class="btn" id="aBird">Pheasant dates</button>':''}${dvsAt(o)?'<button class="btn" id="aDove">Dove fields</button>':''}${troutIn(o).length?'<button class="btn" id="aFish">Trout waters</button>':''}<button class="btn" id="aSave">${ico(DL)}${packOf(o)?.done?'Saved offline':'Save offline'}</button>
    <a class="btn" target="_blank" rel="noopener" href="${esc(link[1])}">${esc(link[0])}</a></div>
    ${p?`<p class="dim">Directions go to the spot you tapped: ${spot(p)}</p>`:'<p class="dim">Tap the spot you want on the map to get directions there.</p>'}`);
   body.scrollTop=0;
-  if($('aZoom'))$('aZoom').onclick=()=>fit(o);$('aSave').onclick=()=>saveArea(o);if($('aFish'))$('aFish').onclick=()=>{const w=troutIn(o);if(w.length===1){showTrout(w[0]);seeTrout(w[0]);return}F.from='map';F.tk=F.tw='all';spSet('trout');fit(o);show('species')};if($('aBird'))$('aBird').onclick=()=>showBird(birdsAt(o));
+  if($('aZoom'))$('aZoom').onclick=()=>fit(o);$('aSave').onclick=()=>saveArea(o);if($('aDove'))$('aDove').onclick=()=>{const s=dvsAt(o);showDove(s);seeDove(s)};if($('aFish'))$('aFish').onclick=()=>{const w=troutIn(o);if(w.length===1){showTrout(w[0]);seeTrout(w[0]);return}F.from='map';F.tk=F.tw='all';spSet('trout');fit(o);show('species')};if($('aBird'))$('aBird').onclick=()=>showBird(birdsAt(o));
   if(p)$('aPin').onclick=()=>editPin({p})}
 function showSpot(n,t,p,u){panel=null;mark();picked?.remove();picked=null;
   open(`<div class="head"><h2>${esc(n)}</h2>${X}</div><p>${esc(t)}</p><div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Save as pin</button>${u?`<a class="btn" target="_blank" rel="noopener" href="${esc(u[1])}">${esc(u[0])}</a>`:''}</div><p class="dim">${spot(p)}</p>`);
@@ -1311,6 +1316,7 @@ const P={
    <h3>Public land</h3>
    ${SRC.map(s=>row(s.id,s.color,esc(s.label),s.state_==='failed'?"Couldn't load: "+esc(s.err):s.by?s.by.size+(s.by.size===1?' area':' areas'):'Loading')).join('')}
    <h3>Pheasants</h3>${row('bird','#7a1f12','Stocking sites','Pennsylvania and Ohio')+row('field','#f5b800','Pheasant fields','Shows once you zoom in. Pink ones need an Ohio permit')}
+   <h3>Doves</h3>${row('dove','#2fd08a','Dove fields','Ohio and Pennsylvania. Pink ones need an Ohio permit')}
    <h3>Trout</h3>${row('trout','#16c5ff','Stocked streams and lakes','Pennsylvania. Purple streams have special rules')}
    ${row('steel','#ff7ab8','Steelhead streams','Ohio, Pennsylvania and New York')}
    <h3>Ohio extras</h3>${row('park','#1558b0','Parking lots','Shows once you zoom in')}
@@ -1363,15 +1369,17 @@ $('find').oninput=()=>{const raw=$('find').value.trim(),q=raw.toLowerCase(),h=$(
   const row=(t,k,at)=>`<button class="row" ${at}><span class="pin">${PINI}</span><span class="g"><b>${esc(t)}</b><span class="dim">${k}</span></span></button>`;
   const fw=q.length>3?[...TROUT,...LAKES].filter(o=>w.every(x=>o.n.toLowerCase().includes(x))).map(o=>[map.distance(map.getCenter(),o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]):[];
   const fs=q.length>3?STEEL.filter(o=>w.every(x=>(o.n+(x==='steelhead'?' steelhead':'')).toLowerCase().includes(x))).map(o=>[map.distance(map.getCenter(),o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]):[];
+  const fd=/\bdov/.test(q)?(dvNames(),DOVES).filter(o=>w.every(x=>(o.n+' doves dove fields').toLowerCase().includes(x))).map(o=>[map.distance(map.getCenter(),o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,6).map(x=>x[1]):[];
   const house=HOUSE.test(raw),place=!house&&(/^\d{5}$/.test(raw)||/^[a-z][a-z .'-]{2,}/i.test(raw));
   const draw=sug=>{
-    const A=(sug||[]).map((x,i)=>row(abbr(x.text),house?'Show this property':'Hunting land near here',`data-g="${i}"`)).join(''),B=m.map((o,i)=>listRow(o,i,o.state)).join('')+fw.map((o,i)=>row(o.n+(o.sec>0?', section '+o.sec:''),'Trout '+(o.lake?'lake':'stream')+(o.co?', '+esc(o.co):''),`data-w="${i}"`)).join('')+fs.map((o,i)=>row(o.n,'Steelhead stream, '+STN[o.st],`data-z="${i}"`)).join('');
+    const A=(sug||[]).map((x,i)=>row(abbr(x.text),house?'Show this property':'Hunting land near here',`data-g="${i}"`)).join(''),B=m.map((o,i)=>listRow(o,i,o.state)).join('')+fw.map((o,i)=>row(o.n+(o.sec>0?', section '+o.sec:''),'Trout '+(o.lake?'lake':'stream')+(o.co?', '+esc(o.co):''),`data-w="${i}"`)).join('')+fs.map((o,i)=>row(o.n,'Steelhead stream, '+STN[o.st],`data-z="${i}"`)).join('')+fd.map((o,i)=>row(o.n,'Dove fields, '+DVST[o.st],`data-v="${i}"`)).join('');
     // land whose name starts with the typed text goes first, unless a town has exactly that name
     const landFirst=!house&&m.some(o=>o.name.toLowerCase().startsWith(q))&&!sug?.some(x=>x.text.toLowerCase().split(',')[0]===q);
     h.innerHTML=(landFirst?B+A:A+B)
-      +(!sug?.length&&(house||place&&!m.length&&!fw.length&&!fs.length)?row(raw,house?'Look up this address':'Look up this place','data-a'):'')||'<p class="dim">No land by that name. Try a town, a forest, or a game lands number.</p>';
+      +(!sug?.length&&(house||place&&!m.length&&!fw.length&&!fs.length&&!fd.length)?row(raw,house?'Look up this address':'Look up this place','data-a'):'')||'<p class="dim">No land by that name. Try a town, a forest, or a game lands number.</p>';
     h.hidden=false;
     h.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{pickDone();const o=m[b.dataset.i];if(!on[o.src.id]){on[o.src.id]=true;store.set('layers',on);paint()}go(o)});
+    h.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{pickDone();const o=fd[b.dataset.v];showDove(o);seeDove(o)});
     h.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{pickDone();if(stState==='idle')steel();const o=fs[b.dataset.z];showSteel(o);seeSteel(o)});
     h.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{pickDone();const o=fw[b.dataset.w];showTrout(o);seeTrout(o)});
     h.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>address(sug[b.dataset.g].text,sug[b.dataset.g].magicKey));
@@ -1630,9 +1638,10 @@ function troutPanel(){
 const STEELI='<path d="M3 15.500C4 8.500 9.500 3.500 17.500 3.500c1.300 0 2.500.200 3.500.500-.300 5.500-4 10.500-10.500 11.700L9 19l-2.200-3.300zM17 7h.010M13.500 5c.200 2 1.300 3.600 3.300 4.500M13 20.500c1.300-1 2.700-1 4 0s2.700 1 4 0"/>';
 const PAWI='<ellipse cx="6" cy="11" rx="1.800" ry="2.300"/><ellipse cx="9.700" cy="6.500" rx="1.800" ry="2.500"/><ellipse cx="14.300" cy="6.500" rx="1.800" ry="2.500"/><ellipse cx="18" cy="11" rx="1.800" ry="2.300"/><path d="M12 12c-2.500 0-5 3-5 5.300 0 1.700 1.200 2.500 2.500 2.500 1 0 1.600-.500 2.500-.500s1.500.500 2.500.500c1.300 0 2.500-.800 2.500-2.500C17 15 14.500 12 12 12z"/>';
 F.sp??='bird';const BIRDI='<path d="M2.500 19.500 9 13.500M3 15l5-1.500M21.500 6.500 18.800 5.300A2.600 2.600 0 0 0 14.200 6.600c0 2.400-1.700 3.200-3.400 4.200-1.500.9-2.300 1.900-2.300 3.200 0 2.300 1.900 3.500 4.500 3.500 3.700 0 6-2.800 6-6.300V8zM12.500 17.500V21M15 17.200V21"/>';
-const SPEC={bird:['Pheasants',BIRDI,()=>birdPanel()],trout:['Trout',FISHI,()=>troutPanel()],steel:['Steelhead',STEELI,()=>steelPanel()]};
+const DOVEI='<path d="M21.500 7.500 19 6.300a2.700 2.700 0 0 0-5 .900c-.300 2-2 2.800-4 3.800-2.500 1.300-4.500 3.500-7.500 8 3.500-.300 5.500-1 7-2 1 .700 2.300 1 3.500 1 3.800 0 6.300-3 6.300-7zM10 11c1.500 2.500 3.500 3.500 6 3M12 18v3M14.500 17.700V21M16.800 6.800h.010"/>';
+const SPEC={bird:['Pheasants',BIRDI,()=>birdPanel()],dove:['Doves',DOVEI,()=>dovePanel()],trout:['Trout',FISHI,()=>troutPanel()],steel:['Steelhead',STEELI,()=>steelPanel()]};
 const spPick=()=>`<div class="spec" role="group" aria-label="Species">${Object.entries(SPEC).map(([k,v])=>`<button data-sp="${k}" class="${F.sp===k?'on':''}" aria-pressed="${F.sp===k}">${ico(v[1])}${v[0]}</button>`).join('')}</div>`;
-function spSet(k){F.sp=k;store.set('filter',F);on.bird=on.field=k==='bird';on.trout=k==='trout';on.steel=k==='steel';store.set('layers',on);spIcon();paint();fields();if(k==='trout'){if(trState!=='ok')trout();troutDetail()}if(k==='steel'){steel();flows()}}
+function spSet(k){F.sp=k;store.set('filter',F);on.bird=on.field=k==='bird';on.trout=k==='trout';on.steel=k==='steel';on.dove=k==='dove';store.set('layers',on);spIcon();paint();fields();if(k==='trout'){if(trState!=='ok')trout();troutDetail()}if(k==='steel'){steel();flows()}if(k==='dove'&&dvState!=='ok')dove()}
 function spWire(){body.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{const k=b.dataset.sp;spSet(F.sp===k?'':k);show('species')});body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{F[b.dataset.k]=b.dataset.v;store.set('filter',F);show('species')})}
 const spIcon=()=>{document.querySelector('nav [data-p=species] svg').innerHTML=(SPEC[F.sp]||[0,PAWI])[1]};
 function fromPoint(){const home=store.get('home',null);if(F.from==='town'&&!town||F.from==='me'&&!me||F.from==='home'&&!home)F.from='map';return F.from==='town'?town.ll:F.from==='me'?me:F.from==='home'?L.latLng(home):map.getCenter()}
@@ -1860,6 +1869,97 @@ function steelPanel(){
   spWire();body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const o=all[b.dataset.i][1];showSteel(o);seeSteel(o)});
   if($('sRetry'))$('sRetry').onclick=()=>{stState='idle';steel(true);show('species')}}
 
+/* ---------- Doves ----------
+   Fields: Ohio DNR and PA Game Commission maps, live. Permit hunts: ODNR 2026 controlled hunt list, odds from 2025.
+   West Virginia names areas but maps no fields. New York has no dove season. */
+const DOVEOH='https://gis.ohiodnr.gov/arcgis/rest/services/DOW_Services/DoveHunting_Viewer/MapServer/2/query',DOVEPA='https://services1.arcgis.com/k8yxvICm95iIFicb/arcgis/rest/services/Managed_Dove_Fields_(Public_View)/FeatureServer/0/query';
+const DVC='#2fd08a',DVP='#d0127a',DVST={OH:'Ohio',PA:'Pennsylvania',WV:'West Virginia'};
+const DVOPEN={OH:[['2026-09-01','2026-11-08'],['2026-12-12','2027-01-01']],PA:[['2026-09-01','2026-11-27'],['2026-12-18','2027-01-02']],WV:[['2026-09-01','2026-10-11'],['2026-11-02','2026-11-15'],['2026-12-07','2027-01-10']]};
+const DVRULE={OH:['Sunrise to sunset.','Hunting license and HIP certification.'],PA:['Half an hour before sunrise to sunset. No Sundays.','Hunting license and Migratory Game Bird License.'],WV:['Half an hour before sunrise to sunset. On opening day, noon to sunset.','Hunting license and HIP registration.']};
+const DVLINK={OH:'https://odnr.maps.arcgis.com/apps/webappviewer/index.html?id=af6a5132fa03469ea3bbc787067ea45e',PA:'https://storymaps.arcgis.com/stories/e7379b39dd4e42189d0f9d757f431415',WV:'https://wvdnr.gov/wp-content/uploads/2026/08/Pub_Regs_MigBird2026_DNR_WILD_Rdr_Sprds_ADA.pdf'};
+const DVLOT='https://ohiodnr.gov/buy-and-apply/hunting-fishing-boating/hunting-resources/controlled-hunting-trapping',DVPK='https://dam.assets.ohio.gov/image/upload/ohiodnr.gov/documents/wildlife/controlled-access/2026/dove/';
+/* ODNR land code: name, then permit hunts as [who, rules packet, 2025 applicants, 2025 permits] */
+const DVOH={EastForkWA:'East Fork Wildlife Area',WstBrnchWA:'West Branch Wildlife Area',WstBrnchSP:'West Branch State Park',TriValleyWA:'Tri-Valley Wildlife Area',BerlinLakWA:'Berlin Lake Wildlife Area',KlldrPlnsWA:'Killdeer Plains Wildlife Area',ResthavenWA:'Resthaven Wildlife Area',BgslndWA:'Big Island Wildlife Area',HghlndtwnWA:'Highlandtown Wildlife Area',SaltForkSP:'Salt Fork State Park',DelawareWA:'Delaware Wildlife Area',PckrlCrkWA:'Pickerel Creek Wildlife Area',LkLaSuAnWA:'Lake La Su An Wildlife Area',ClarkLakeWA:'Clark Lake Wildlife Area',WoodburyWA:'Woodbury Wildlife Area',WllrdMrshWA:'Willard Marsh Wildlife Area',PntCrkLkWA:'Paint Creek Lake Wildlife Area',OxbowLakeWA:'Oxbow Lake Wildlife Area',CooprHllwWA:'Cooper Hollow Wildlife Area',DillonWA:'Dillon Wildlife Area',WldlfPA30WA:'Sandusky County Wildlife Area 3',DarkeWA:'Darke Wildlife Area',RossLakeWA:'Ross Lake Wildlife Area',PaterWA:'Pater Wildlife Area',MosqtoCrkWA:'Mosquito Creek Wildlife Area',WldlfPA64WA:'Seneca County Wildlife Area 4',WldlfPA3WA:'Wood County Wildlife Area 1',DG_ECBotWA:'Bott Wildlife Area',WyandotWA:'Wyandot Wildlife Area',KllbckMrhWA:'Killbuck Marsh Wildlife Area',
+ FallsvllWA:['Fallsville Wildlife Area',['','2582-FALLSVILLE_WILDLIFE__AREA_DOVE',1026,114]],IndnCreekWA:['Indian Creek Wildlife Area',['','2583-INDIAN_CREEK_WILDLIFE_AREA_DOVE']],RushRunWA:['Rush Run Wildlife Area',['','2584-RUSH_RUN_WILDLIFE_AREA_DOVE',843,82]],SprngVllyWA:['Spring Valley Wildlife Area',['','2585-SPRING_VALLEY_WILDLIFE_AREA_DOVE',1227,102]],
+ CsrCrkLkWA:['Caesar Creek Wildlife Area',['mentor','2589-CAESAR_CREEK_WA_MENTOR_DOVE',643,20]],StMarysFH:['St. Marys Fish Hatchery',['mentor','2587-ST_MARYS_FISH_HATCHERY_MENTOR_DOVE',484,22]],UrbanaWA:['Urbana Wildlife Area',['mentor','2600-URBANA_WA_MENTOR_DOVE_HUNT',358,22],['youth','2601-URBANA_WA_YOUTH_DOVE_HUNT',48,32]],
+ KoksingLkWA:['Kokosing Lake Wildlife Area',['','2602-KOKOSING_WA_DOVE_HUNT',472,28]],CldCrkNCrdWA:['Coldwater Creek Nature and Wildlife Corridor',['','2603-COLDWATER_CREEK_NATURE_CORRIDOR_DOVE',470,22]],HebronFH:['Hebron Fish Hatchery',['','2604-HEBRON_HATCHERY_DOVE_HUNT',587,12]],TrmpWldHbHP:['Charles O. Trump Wildlife Area',['','2578-CHARLES_O._TRUMP_WA_DOVE_HUNT',509,18]],
+ WldlfPA39WA:['Pickaway County Wildlife Area 9',['','2579-PICKAWAY_COUNTY_WA_9_DOVE_HUNT',565,36]],DeerCreekWA:['Deer Creek Wildlife Area',['','2766-DEER_CREEK_SP_DOVE_HUNT',877,18]]};
+const DVWV=[['Stonewall Jackson WMA',/stonewall/i,[38.93,-80.5],'Two marked dove fields are permit only on September 1 and 2, from assigned posts. Apply by August 1 at WVdnr.gov.',1],['South Branch WMA',/south branch/i,[39.2,-78.87],'Kept up for doves. The September 1 and 2 permit ended in 2026, so no drawing is needed.'],
+ ['McClintic WMA',/mcclintic/i,[38.92,-82.07],'One of the best known public dove spots in the state.'],['Green Bottom WMA',/green bottom/i,[38.58,-82.25],'One of the best known public dove spots in the state. Expect a crowd on opening day.'],['Hillcrest WMA',/hillcrest/i,[40.57,-80.54],'Named by state biologists as a top dove area. Close to Beaver County.'],['Pleasant Creek WMA',/pleasant creek/i,[39.26,-80.03],'Named by state biologists as a top dove area.']];
+
+const crops=s=>{s=String(s||'').replace(/\be\w*tian wheat/gi,'EW');return[[/sunflower/i,'sunflower'],[/wheat/i,'wheat'],[/millet/i,'millet'],[/corn\b/i,'corn'],[/sorghum|milo\b/i,'sorghum'],[/EW/,'Egyptian wheat'],[/sudan/i,'sudan grass'],[/buckwheat/i,'buckwheat'],[/soybean/i,'soybeans']].filter(([r])=>r.test(r.source==='wheat'?s.replace(/buckwheat/gi,''):s)).map(x=>x[1])};
+const dvField=n=>{n=String(n||'').replace(/ (future |perm).*$/i,'').trim();return!n?'':/^[A-Z]{0,2}[-:]?\d*[a-z]?([-:]\d+)?$/.test(n)?'Field '+n:n};
+let DOVES=[],dvState='idle',dvY=-1,dvMarks=[];const dvLayer=L.layerGroup(),dvFields=L.layerGroup(),DOVE_ZOOM=11;
+const dvPerm=s=>s.wv?s.wv===1:s.f.length&&s.f.every(f=>f.c),dvSome=s=>s.wv?s.wv===1:s.lot.length>0||s.f.some(f=>f.c),dvAc=s=>s.f.reduce((a,f)=>a+(f.ac||0),0);
+function dvBuild(d){
+  const by=new Map(),put=(k,s,f)=>{const x=by.get(k)||{key:k,f:[],...s};x.f.push(f);by.set(k,x)};
+  for(const[n,l,ac,note,g]of d.oh){const D=DVOH[l],[nm,...lot]=Array.isArray(D)?D:[D];put('OH|'+(l||g[0][0].map(x=>x.toFixed(1)).join()),{st:'OH',n:nm||'Ohio dove field',gen:!nm,lot},{n:dvField(n),ac,c:/^\s*controlled/i.test(note||''),cr:crops(note),bad:/failed/i.test(note||''),g})}
+  for(const[n,ac,desc,g]of d.pa){const m=/^(?:SGL|Area)?\s*#?(\d{2,4})$/i.exec((n||'').trim())||/\bSGL\s*#?(\d{2,3})\b/i.exec(desc||'')||/State Game ?lands?\s*(?:#|No\.?|Number)?\s*(\d{2,3})\b/i.exec(desc||''),k=m&&(+m[1]>=2000?+m[1]-2000:+m[1]),own=n&&!m&&!/dove field \d|^\d/i.test(n)?n.replace(/ dove fields?$/i,'').trim():'';
+    put('PA|'+(k||own||g[0][0].map(x=>x.toFixed(1)).join()),{st:'PA',n:k?k<400?'State Game Lands '+k:'Game Commission area '+k:own||'Managed dove field',gen:!k||k>=400,lot:[]},{n:'',ac,c:false,cr:crops(desc),desc,g})}
+  DOVES=[...by.values()];
+  for(const s of DOVES){s.f.sort((a,b)=>(b.ac||0)-(a.ac||0));s.f.forEach((f,i)=>{f.b=L.latLngBounds(toLL(f.g).flat());f.n||=s.f.length>1?'Field '+(i+1):'Dove field'});const c=s.f[0].b.getCenter();s.p=[c.lat,c.lng];s.b=L.latLngBounds(s.f.flatMap(f=>[f.b.getSouthWest(),f.b.getNorthEast()]))}
+  DOVES.push(...DVWV.map(([n,re,p,t,c])=>({key:'WV|'+n,st:'WV',n,re,p,t,wv:c?1:2,f:[],lot:[],gen:true})));dvY=-1;drawDoves()}
+/* Names and West Virginia's spots come from the land boundaries, which load on their own time */
+function dvNames(){if(dvY===AREAS.length||!DOVES.length)return;dvY=AREAS.length;for(const s of DOVES)if(s.gen){const a=s.re?AREAS.find(o=>o.state==='WV'&&s.re.test(o.name)):landOf(s);if(!a)continue;s.gen=false;s.n=a.name;if(s.re){const c=a.bounds.getCenter();s.p=[c.lat,c.lng];s.b=a.bounds}}drawDoves()}
+async function dove(force){if(dvState==='loading')return;dvState='loading';
+  const redraw=()=>{if(panel==='species'&&F.sp==='dove')show('species');else redrawFavs()};
+  try{const c=await idb.get('dove').catch(()=>null);let d=c?.d;if(d&&!DOVES.length){dvBuild(d);redraw()}
+    if(force||!d||Date.now()-c.t>FRESH_DAYS*864e5){const ok=x=>x.geometry?.rings?.length,o={maxAllowableOffset:'0.00002'},
+      R=await Promise.all([query(DOVEOH,{where:'1=1',outFields:'Name,Lands_Name,Acres,NOTES',...o}).then(f=>f.filter(ok).map(({attributes:a,geometry:g})=>[a.Name,a.Lands_Name,a.Acres,a.NOTES,g.rings]),()=>null),
+        query(DOVEPA,{where:"Active='Y'",outFields:'Project_Name,Project_Area,Description',...o},true).then(f=>f.filter(ok).map(({attributes:a,geometry:g})=>[a.Project_Name,a.Project_Area,a.Description,g.rings]),()=>null)]);
+      const full=R[0]?.length&&R[1]?.length;d={oh:R[0]?.length?R[0]:d?.oh||[],pa:R[1]?.length?R[1]:d?.pa||[]};
+      if(R[0]||R[1]||!DOVES.length)dvBuild(d);if(full)idb.set('dove',{t:Date.now(),d});dvState=full?'ok':d.oh.length&&d.pa.length?'ok':'failed'}else dvState='ok'}
+  catch{dvState='failed';if(!DOVES.length)dvBuild({oh:[],pa:[]})}
+  redraw()}
+function drawDoves(){dvLayer.clearLayers();dvFields.clearLayers();
+  for(const s of DOVES){L.marker(s.p,{icon:L.divIcon({className:'dv'+(dvPerm(s)&&!s.wv?' pm':''),html:s.f.length||'',iconSize:[30,26]}),title:s.n+', dove fields',zIndexOffset:200}).on('click',()=>{if(!mode)showDove(s)}).addTo(dvLayer);
+    for(const f of s.f){const c=f.c?DVP:DVC;L.polygon(toLL(f.g),{color:c,weight:2.500,fillColor:c,fillOpacity:.4}).on('click',e=>{if(mode)return;L.DomEvent.stopPropagation(e);$('hits').hidden=true;showDove(s,f,e.latlng)}).addTo(dvFields)}}
+  paintDove(map.getZoom())}
+function paintDove(z){if(!on.dove){dvLayer.remove();dvFields.remove();return}dvNames();dvLayer.addTo(map);z>=DOVE_ZOOM?dvFields.addTo(map):dvFields.remove();if(z>=DOVE_ZOOM)dvFields.eachLayer(l=>l.bringToFront())}
+/* Is it open? w is the open stretch, n the next one */
+function dvDay(st,t){const W=DVOPEN[st],w=W.find(([a,b])=>t>=a&&t<=b),n=W.find(([a])=>a>t),sun=st==='PA'&&new Date(t+'T12:00').getDay()===0;
+  return{o:!!w&&!sun,sun:!!w&&sun,w,n,h:w?sun?'No dove hunting on Sundays':t===w[1]?'Today is the last day'+(n?' until '+md(n[0]):' of the season'):'Open through '+md(w[1]):n?'Opens '+md(n[0]):'Season is over'}}
+const dvCard=st=>{const d=dvDay(st,today()),h=d.h[0].toLowerCase()+d.h.slice(1);return`<div class="stock ${d.o?'keep':'shut'}"><b>${DVST[st]}: ${h}</b><span>${DVOPEN[st].map(w=>span([0,...w])).join(', ')}. 15 a day. ${DVRULE[st][0]}${!d.w&&!d.n?' New dates usually come out in summer.':''}</span></div>`};
+const dvTag=s=>s.wv?s.wv===1?'Permit on Sept. 1 and 2':'':dvPerm(s)?'Permit only':dvSome(s)?'Some permit fields':'No permit';
+const dvSub=s=>s.wv?'Fields are not mapped':`${s.f.length} ${s.f.length===1?'field':'fields'}${dvAc(s)?', '+num(dvAc(s))+' acres':''}`;
+const dvsAt=o=>{dvNames();return DOVES.find(s=>s.st===o.state&&s.n===o.name)||(o.acres<60000&&DOVES.find(s=>s.st===o.state&&!s.re&&o.bounds.contains(s.p)&&inside(L.latLng(s.p),o.rings)))};
+
+function showDove(s,f,ll){
+  panel=null;mark();picked?.remove();picked=L.circleMarker(ll||s.p,{radius:ll?8:20,color:ll?'#fff':'#ff5a00',weight:ll?3:4,fillColor:'#ff5a00',fillOpacity:ll?1:0,interactive:false}).addTo(map);
+  const p=ll?[ll.lat,ll.lng]:s.p,land=s.re?AREAS.find(o=>o.state==='WV'&&o.name===s.n):landOf(s),d=dvDay(s.st,today()),L1=f=>[f.ac?(+f.ac).toFixed(f.ac<10?1:0)+' acres':'',f.bad?'Crop failed':f.cr.join(', ').replace(/^./,c=>c.toUpperCase())].filter(Boolean).join('. ');
+  open(`<div class="head"><h2>${esc(s.n)}</h2>${X}</div><p class="at">${DVST[s.st]} ${s.wv?'dove area':'dove fields'}</p>
+   ${s.wv?`<p>${esc(s.t)}</p>`:`<div class="facts"><div><b>${s.f.length}</b><span class="dim">dove ${s.f.length===1?'field':'fields'}</span></div>${dvAc(s)?`<div><b>${num(dvAc(s))}</b><span class="dim">acres planted</span></div>`:''}</div>`}
+   <div class="stock ${d.o?'keep':'shut'}"><b>${d.h}</b><span>${DVOPEN[s.st].map(w=>span([0,...w])).join(', ')}.</span></div>
+   ${f?`<p class="fieldnote"><i style="--c:${f.c?DVP:DVC}"></i>${esc(f.n)}. ${esc(L1(f))}. ${f.c?'Permit field.':s.st==='OH'?'No permit needed.':''}</p>`:''}
+   ${s.st==='OH'&&dvSome(s)?`<p class="flag">${dvPerm(s)?'The fields here':'Some fields here'} are permit only on September 1 and 2. In past years they opened to everyone after that, but the 2026 rules don't say. Check the signs or call 1-800-945-3543.</p>`:''}
+   <div class="acts"><a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a>${s.b?`<button class="btn" id="dZoom">${s.wv?'Show the area':'Show the fields'}</button>`:''}${land?'<button class="btn" id="dLand">About this land</button>':''}</div>
+   ${s.lot.length?`<h3>Permit drawing</h3><p>Apply July 1 to 31. It costs $3 a hunt. A permit covers you and one partner for one day, September 1 or 2, at a numbered stake.</p><dl class="rel">${s.lot.map(([w,k,a,b])=>`<div><dt><b>${w==='mentor'?'Mentor hunt':w==='youth'?'Youth hunt':'Open to everyone'}</b><span class="dim"><a target="_blank" rel="noopener" href="${DVPK}${k}.pdf">2026 rules</a></span></dt><dd>${a?`${num(b)} permits<br>${num(a)} applied`:'No 2025 drawing'}</dd></div>`).join('')}</dl><p class="dim">Counts are from the 2025 drawing.${s.lot.some(x=>x[0]==='mentor')?' On a mentor hunt, one of you must be new to dove hunting in the last five years.':''}</p>`:''}
+   ${s.f.length?`<h3>Fields</h3>${s.f.map((f,i)=>`<button class="row" data-i="${i}"><span class="sw" style="border-color:${f.c?DVP:DVC};background:${f.c?DVP:DVC}55"></span><span class="g"><b>${esc(f.n)}</b><span class="dim">${esc(L1(f)||'Crop not listed')}${f.c?'. Permit':''}</span>${f.desc?`<span class="dim">${esc(f.desc)}</span>`:''}</span></button>`).join('')}`:''}
+   <h3>Rules</h3><dl class="rel"><div><dt><b>Hours</b></dt><dd>${DVRULE[s.st][0]}</dd></div><div><dt><b>Limit</b></dt><dd>15 a day, 45 in possession</dd></div><div><dt><b>You need</b></dt><dd>${DVRULE[s.st][1]}</dd></div></dl>
+   <p class="dim">Your shotgun can hold no more than three shells. ${s.st==='OH'?'Lead shot is legal for doves in Ohio. ':''}Crops are as the state lists them and can change. Check posted signs.</p>
+   <div class="acts"><a class="btn" target="_blank" rel="noopener" href="${DVLINK[s.st]}">${s.wv?'State rules':'Official map'}</a><button class="btn" id="aPin">Drop pin here</button></div>`);
+  body.scrollTop=0;$('aPin').onclick=()=>editPin({p,name:s.n,kind:'bird'});if($('dZoom'))$('dZoom').onclick=()=>seeDove(s);if(land)$('dLand').onclick=()=>go(land);
+  body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const f=s.f[b.dataset.i];seeDove(s,f.b);showDove(s,f,f.b.getCenter())})}
+function seeDove(s,b){if(!on.dove){on.dove=true;store.set('layers',on)}follow=false;b||=s.b;const m=innerWidth<860;
+  if(b)map.fitBounds(b,{paddingTopLeft:m?[20,80]:[440,90],paddingBottomRight:m?[70,innerHeight*.56]:[90,140],maxZoom:16});else{map.setView(s.p,13);if(m)map.panBy([0,innerHeight*.22],{animate:false})}paint()}
+
+function dovePanel(){
+  if(dvState==='idle')dove();dvNames();F.ds??='all';F.dp??='all';const p=fromPoint(),t=today();
+  const all=DOVES.filter(s=>(F.ds==='all'||s.st===F.ds)&&(F.dp==='all'||(F.dp==='pm'?dvSome(s):!dvPerm(s)))).map(s=>[map.distance(p,s.p)/MI,s]).sort((a,b)=>a[0]-b[0]),sts=['OH','PA','WV'].filter(k=>F.ds==='all'||F.ds===k);
+  open(`<div class="head"><h2>${F.from==='town'?'Doves near '+esc(town.n):'Doves'}</h2>${X}</div>${spPick()}
+   ${sts.map(dvCard).join('')}
+   ${F.ds==='all'?'<p class="dim">New York has no dove season. Mourning doves are protected there.</p>':''}
+   <h3>Dove fields</h3>${fromSeg()}${seg('ds',[['all','All'],['OH','Ohio'],['PA','Pa.'],['WV','W.Va.']],F.ds)}${seg('dp',[['all','All fields'],['no','No permit'],['pm','Permit draw']],F.dp)}
+   <p class="dim">${dvState==='loading'?'Loading the state maps. ':dvState==='failed'?"Couldn't load every state map. ":''}${all.length?num(all.length)+(all.length===1?' place':' places')+', closest first.':dvState==='loading'?'':'No places match.'}</p>
+   ${dvState==='failed'?'<div class="acts"><button class="btn" id="dRetry">Try again</button></div>':''}
+   ${all.map(([d,s],i)=>`<button class="row" data-i="${i}"><span class="fdot" style="--c:${DVC}">${ico(DOVEI)}</span><span class="g"><b>${esc(s.n)}</b><span class="dim">${[dvSub(s),DVST[s.st]].join('. ')}</span>${dvTag(s)&&s.st!=='PA'?`<span class="lv ${dvPerm(s)&&!s.wv?'pmt':dvSome(s)?'lo':'nm'}">${dvTag(s)}</span>`:''}</span><span class="mi">${far(d)}</span></button>`).join('')}
+   <div class="key"><span><i style="--c:${DVC}"></i>Dove field</span><span><i style="--c:${DVP}"></i>Ohio permit field</span></div>
+   <h3>Permit drawings</h3><p><b>Ohio:</b> 14 hunts for September 1 and 2. Apply July 1 to 31, $3 each.</p><p><b>West Virginia:</b> Stonewall Jackson WMA, September 1 and 2. Apply by August 1.</p><p><b>Pennsylvania:</b> the managed fields need no drawing. The Controlled Area at Middle Creek, in Lancaster and Lebanon counties, does. Call 717-733-1512 for dates.</p>
+   <div class="acts"><a class="btn" target="_blank" rel="noopener" href="${DVLOT}">Ohio drawings</a><a class="btn" target="_blank" rel="noopener" href="https://wvdnr.gov/hunting/hunting-regulations/">West Virginia rules</a></div>
+   <p class="dim">Dates are for 2026–27. Fields come from the Ohio DNR and the Pennsylvania Game Commission. West Virginia names these areas for doves but does not map the fields.</p>`);
+  spWire();body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const s=all[b.dataset.i][1];showDove(s);seeDove(s)});
+  if($('dRetry'))$('dRetry').onclick=()=>{dove(true);show('species')}}
+
 /* ---------- Favorites ----------
    Star a stream, lake, pheasant site or hunting area, then see on one screen which are worth a trip and on which day.
    Saved in this browser only. Weather from Open-Meteo, water from USGS, rules and dates from the sections above. */
@@ -1870,6 +1970,7 @@ const PHOPEN={PA:[['2026-10-24','2026-12-24'],['2026-12-26','2027-02-28']],OH:[[
 const FKIND={trout:{id:o=>o.lake?'L:'+o.n+'|'+o.co:'T:'+o.key,all:()=>[...TROUT,...LAKES],p:o=>o.p,at:o=>(o.lake?'Trout lake':'Trout stream')+(o.sec?', section '+o.sec:''),ico:o=>`<span class="fdot" style="--c:${o?.lake?'#16a5d8':'#16c5ff'}">${ico(FISHI)}</span>`,go:o=>{showTrout(o);seeTrout(o)}},
  steel:{id:o=>o.key,all:()=>STEEL,p:o=>o.p,at:o=>'Steelhead, '+STN[o.st],ico:()=>`<span class="fdot" style="--c:#ff7ab8">${ico(STEELI)}</span>`,go:o=>{showSteel(o);seeSteel(o)}},
  bird:{id:o=>o.st+'|'+o.n,all:()=>SITES,p:o=>o.p,at:o=>'Pheasants, '+(o.st==='PA'?'Pennsylvania':'Ohio'),ico:()=>`<span class="fdot" style="--c:#f5b800">${ico(BIRDI)}</span>`,go:o=>{if(!on.bird){on.bird=true;store.set('layers',on)}showBird(o);seeFields(o)}},
+ dove:{id:o=>o.key,all:()=>(dvNames(),DOVES),p:o=>o.p,at:o=>'Doves, '+DVST[o.st],ico:()=>`<span class="fdot" style="--c:${DVC}">${ico(DOVEI)}</span>`,go:o=>{showDove(o);seeDove(o)}},
  land:{id:o=>o.state+'|'+o.src.id+'|'+o.name,all:()=>AREAS,p:o=>{const c=o.bounds.getCenter();return[c.lat,c.lng]},at:o=>num(o.acres)+' acres, '+ST[o.state],ico:o=>o?`<span class="fshape">${shape(o)}</span>`:`<span class="fdot" style="--c:#7ea05a">${ico('<path d="M3 19 9 8l4 6 2.500-4L21 19z"/>')}</span>`,go:o=>go(o)}};
 /* Find the live record. If the state renumbers a stream, fall back to the same name close by. */
 const favObj=f=>{const K=FKIND[f.t],l=K.all();return l.find(o=>K.id(o)===f.k)||l.map(o=>[o,(o.name||o.n)===f.n?map.distance(K.p(o),f.p):1e9]).filter(x=>x[1]<5000).sort((a,b)=>a[1]-b[1])[0]?.[0]||null};
@@ -1879,7 +1980,7 @@ function setFav(t,o){const K=FKIND[t],k=K.id(o),had=isFav(t,o);FAVS=had?FAVS.fil
 /* The star sits beside the close button on every card that can be a favorite */
 function starOn(t,o){const x=body.querySelector('.x');if(!x)return;const b=document.createElement('button'),set=()=>{const f=isFav(t,o);b.className='star'+(f?' on':'');b.setAttribute('aria-pressed',f);b.setAttribute('aria-label',f?'Remove from favorites':'Add to favorites')};
   b.innerHTML=ico(STARI);b.onclick=()=>{setFav(t,o);set()};set();x.before(b)}
-{const T=showTrout,S=showSteel,B=showBird,A=showArea;
+{const T=showTrout,S=showSteel,B=showBird,A=showArea,D=showDove;showDove=(s,f,ll)=>{D(s,f,ll);starOn('dove',s)};
  showTrout=(o,ll)=>{T(o,ll);starOn('trout',o)};showSteel=(o,ll)=>{S(o,ll);starOn('steel',o)};showBird=(s,f,ll)=>{B(s,f,ll);starOn('bird',s)};showArea=(o,p)=>{A(o,p);starOn('land',o)}}
 
 const favDate=()=>shift(today(),fDay),wxKey=p=>(+p[0]).toFixed(1)+','+(+p[1]).toFixed(1);
@@ -1903,16 +2004,18 @@ function favCall(f,o,t){const S=[],add=(n,w)=>S.push([n,w]),x=wxDay(f.p,t);let i
     if(!w)add(0,t>W[W.length-1][1]?'Season is over':t<W[0][0]?'Season opens '+md(W[0][0]):'Season is closed that day');
     else{const i=R.findLastIndex((r,i)=>r[1]<=t&&goes(o,i)),r=R[i];if(!r)add(1,'No birds released yet');else{const d=Math.round((new Date(t+'T12:00')-new Date(r[2]+'T12:00'))/864e5);d<=0?add(2,'Birds going out '+span(r)):d<=7?add(2,'Birds released '+span(r)):add(1,'Last birds went out '+span(r))}}
     if(o.permit)info=o.open?'Some fields need a permit':'Permit only'}
+  if(f.t==='dove'){const d=dvDay(o.st,t);if(!d.o)add(0,d.h);else{if(t.slice(5)>='09-01'&&t.slice(5)<='09-02'&&dvPerm(o))add(1,'Permit holders only today');else add(2,t===d.w[1]?d.n?'Last day until '+md(d.n[0]):'Last day of the season':'Season is open');if(t.slice(5)<='09-02'&&t.slice(5)>='09-01'&&dvSome(o)&&!dvPerm(o))info='Some fields are permit only'}}
   if(x&&!S.some(s=>s[0]===0)){if(x.c>=95)add(0,'Storms are likely');else if(x.g>=45)add(0,'Gusts to '+Math.round(x.g)+' mph');else if(x.w>=22)add(1,'Windy, up to '+Math.round(x.w)+' mph');else if(x.pr>=70&&x.c>=51)add(1,SKY(x.c)+' is likely');else if(x.hi<15)add(1,'Bitter cold');else if(f.t==='land')add(2,'Weather looks fine')}
   if(f.t==='land')info='Check what is in season'
   if(!S.length)return{n:null,why:'',info};const n=Math.min(...S.map(s=>s[0])),R=S.filter(s=>s[0]===n);
   const why=n===2?(R.find(s=>/^Flow|^Birds|^Weather/.test(s[1]))||R[0])[1]:R.slice(0,2).map(s=>s[1]).join('. ');return{n,why,info}}
 const FTAG=[['Skip','no'],['Fair','lo'],['Good','ok']];
-const wxLine=(f,t)=>{const x=wxDay(f.p,t);if(!x)return'';return`${SKY(x.c)}, ${Math.round(x.lo)} to ${Math.round(x.hi)}°F. ${x.c>=51||x.pr>=30?Math.round(x.pr)+'% chance of '+(x.c>=70&&x.c<80||x.c>=85&&x.c<90?'snow':'rain')+'. ':''}Wind ${dn(x.d)} to ${Math.round(x.w)} mph.${f.t==='bird'||f.t==='land'?` Sunrise ${clk(x.up)}, sunset ${clk(x.dn)}.`:''}`};
+const wxLine=(f,t)=>{const x=wxDay(f.p,t);if(!x)return'';return`${SKY(x.c)}, ${Math.round(x.lo)} to ${Math.round(x.hi)}°F. ${x.c>=51||x.pr>=30?Math.round(x.pr)+'% chance of '+(x.c>=70&&x.c<80||x.c>=85&&x.c<90?'snow':'rain')+'. ':''}Wind ${dn(x.d)} to ${Math.round(x.w)} mph.${f.t==='bird'||f.t==='land'||f.t==='dove'?` Sunrise ${clk(x.up)}, sunset ${clk(x.dn)}.`:''}`};
 
 function favPanel(tabs){const t=favDate(),home=store.get('home',null),from=me||home&&L.latLng(home);
   /* Pull in whatever the starred places need */
   if(FAVS.some(f=>f.t==='steel')&&stState==='idle')steel()?.then?.(redrawFavs,()=>{});
+  if(FAVS.some(f=>f.t==='dove')&&dvState==='idle')dove();
   if(FAVS.some(f=>f.t==='trout'&&f.k[0]==='T')){if(!TROUT.length&&trBusy)trBusy.then(redrawFavs,()=>{});GAUGES?gMatch():gauges()?.then?.(redrawFavs,()=>{})}
   const L2=FAVS.map(f=>{const o=favObj(f);return{f,o,c:o?favCall(f,o,t):{n:null,why:'',info:''},d:from?from.distanceTo(f.p)/MI:null}}).sort((a,b)=>(b.c.n??-1)-(a.c.n??-1)||(a.d??0)-(b.d??0)||a.f.a-b.f.a);
   water(L2.map(x=>x.o?.ga).filter(Boolean));favWeather();
@@ -1939,7 +2042,7 @@ const DEERI='<path d="M9 12.500c0 5 1.200 8.500 3 8.500s3-3.500 3-8.500zM9 12.50
  RABI='<path d="M9.500 11C7.500 8 7 4 8.500 3.300 10 2.700 11.300 6 11.500 10M14.500 11c2-3 2.500-7 1-7.700-1.500-.600-2.800 2.700-3 6.700M12 10c3.200 0 5.500 2.400 5.500 5.500S15.200 21 12 21s-5.500-2.400-5.500-5.500S8.800 10 12 10zM10 15h.010M14 15h.010"/>',
  DUCKI='<path d="M8.500 5.500a2.800 2.800 0 0 1 5.500.700c0 1.800-1 2.500-1 4 0 1.300 1.500 1.800 3.500 1.800 2 0 3.500-.800 4.500-2 .5 5-2.500 8.500-8 8.500-5 0-8-2.500-8-5.500 0-2.500 3.500-3 3.500-5.500L4.500 7zM11 6h.010"/>';
 /* name, icon, color, what the two counters are called, and whether it is a fish */
-const LK={bird:['Pheasant',BIRDI,'#f5b800','Flushed','Bagged'],trout:['Trout',FISHI,'#16c5ff','Caught','Kept',1],steel:['Steelhead',STEELI,'#ff7ab8','Caught','Kept',1],deer:['Deer',DEERI,'#d9a066','Seen','Taken'],
+const LK={bird:['Pheasant',BIRDI,'#f5b800','Flushed','Bagged'],dove:['Dove',DOVEI,'#2fd08a','Shots','Bagged'],trout:['Trout',FISHI,'#16c5ff','Caught','Kept',1],steel:['Steelhead',STEELI,'#ff7ab8','Caught','Kept',1],deer:['Deer',DEERI,'#d9a066','Seen','Taken'],
  turkey:['Turkey',TURKI,'#e08a5a','Seen','Taken'],small:['Small game',RABI,'#c3b091','Seen','Bagged'],duck:['Waterfowl',DUCKI,'#7cc7a2','Seen','Bagged'],other:['Other',PAWI,'#b9c4bc','Seen','Taken']};
 const lgIco=s=>`<span class="fdot" style="--c:${LK[s][2]}">${ico(LK[s][1])}</span>`,cnt=(v,m)=>Math.min(m,Math.max(0,+v||0)),isDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&!isNaN(new Date(d+'T12:00'));
 /* Everything read back from storage or a file goes through here */
@@ -1951,7 +2054,7 @@ let TRIPS=[store.get('trips',[])].flat().map(trip).filter(Boolean),lgAll=false,l
 const byDay=(a,b)=>b.d.localeCompare(a.d)||b.a-a.a;
 function saveTrips(){TRIPS.sort(byDay);const y=store.set('trips',TRIPS);if(!y)flash("This browser wouldn't save the trip. Back up now.");return y}
 const isLog=()=>panel==='pins'&&savedTab()==='log';
-const lgRes=t=>{const[,,,a,b,fish]=LK[t.sp],A=a.toLowerCase(),B=b.toLowerCase();return!t.seen&&!t.got?'None '+A:fish?`${t.seen} ${A}${t.got?`, ${t.got} ${B}`:''}`:`${t.seen} ${A}, ${t.got||'none'} ${B}`};
+const lgRes=t=>{const[,,,a,b,fish]=LK[t.sp],A=a.toLowerCase(),B=b.toLowerCase();return!t.seen&&!t.got?(t.sp==='dove'?'No ':'None ')+A:fish?`${t.seen} ${A}${t.got?`, ${t.got} ${B}`:''}`:`${t.seen} ${A}, ${t.got||'none'} ${B}`};
 const lgHrs=h=>h?`${h} ${h===1?'hour':'hours'}`:'';
 const lgDay=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',...(d.slice(0,4)===today().slice(0,4)?{}:{year:'numeric'})});
 const lgCond=t=>[t.wx?`${[SKY(t.wx.c),t.wx.lo!=null?`${Math.round(t.wx.lo)} to ${Math.round(t.wx.hi)}°F`:''].filter(Boolean).join(', ')}${t.wx.w!=null?`, wind ${t.wx.d!=null?dn(t.wx.d)+' ':''}to ${Math.round(t.wx.w)} mph`:''}.`:'',
@@ -1978,7 +2081,7 @@ const lgHere=(t,o)=>{const k=FKIND[t].id(o),n=o.name||o.n,p=FKIND[t].p(o);return
 function logOn(t,o){const A=body.querySelector('.acts');if(!A)return;const b=document.createElement('button'),L2=lgHere(t,o);b.className='btn';b.id='logT';b.textContent='Log a trip';
   b.onclick=()=>logForm({sp:t==='land'?null:t,n:o.name||o.n,p:FKIND[t].p(o).map(x=>+x.toFixed(5)),r:{t,k:FKIND[t].id(o)},g:o.ga||''});A.append(b);
   if(L2.length)A.insertAdjacentHTML('beforebegin',`<p class="been">You have ${L2.length===1?'1 trip':L2.length+' trips'} here. ${L2.length===1?'It was':'The last was'} ${lgDay(L2[0].d)}: ${LK[L2[0].sp][0].toLowerCase()}, ${lgRes(L2[0]).toLowerCase()}.</p>`)}
-{const T=showTrout,S=showSteel,B=showBird,A=showArea;
+{const T=showTrout,S=showSteel,B=showBird,A=showArea,D=showDove;showDove=(s,f,ll)=>{D(s,f,ll);logOn('dove',s)};
  showTrout=(o,ll)=>{T(o,ll);logOn('trout',o)};showSteel=(o,ll)=>{S(o,ll);logOn('steel',o)};showBird=(s,f,ll)=>{B(s,f,ll);logOn('bird',s)};showArea=(o,p)=>{A(o,p);logOn('land',o)}}
 
 /* Add or change a trip. A half-written new trip is kept until it is saved or thrown out. */
@@ -2004,12 +2107,12 @@ function logForm(x,old){const lg=old?{...old}:{...trip({d:today(),sp:TRIPS[0]?.s
       if(me)R.unshift(['Where I am',()=>{const a=AREAS.find(o=>o.bounds.contains(me)&&inside(me,o.rings));a?setObj('land',a):place(spot([me.lat,me.lng]),[me.lat,me.lng])}]);
       html=R.length?`<div class="tips">${R.map((r,i)=>`<button data-q="${i}">${esc(r[0])}</button>`).join('')}</div>`:''}
     else{const c=me||map.getCenter(),add=(n,s,p,f)=>{const i=n.toLowerCase().indexOf(q);if(i>=0)R.push([n,f,s,i?1:0,map.distance(c,p)])};
-      for(const t of['steel','trout','bird','land'])for(const o of FKIND[t].all())add(o.name||o.n,FKIND[t].at(o),FKIND[t].p(o),()=>setObj(t,o));for(const x of pins)add(x.name,'Your pin',x.p,()=>place(x.name,x.p));
-      const mine=t=>({steel:/^Steelhead/,trout:/^Trout/,bird:/^Pheasants/})[lg.sp]?.test(t)?0:1;
+      for(const t of['steel','trout','bird','dove','land'])for(const o of FKIND[t].all())add(o.name||o.n,FKIND[t].at(o),FKIND[t].p(o),()=>setObj(t,o));for(const x of pins)add(x.name,'Your pin',x.p,()=>place(x.name,x.p));
+      const mine=t=>({steel:/^Steelhead/,trout:/^Trout/,bird:/^Pheasants/,dove:/^Doves/})[lg.sp]?.test(t)?0:1;
       R=R.sort((a,b)=>a[3]-b[3]||mine(a[2])-mine(b[2])||a[4]-b[4]).slice(0,5);
       html=R.map((r,i)=>`<button class="row" data-q="${i}"><span class="g"><b>${esc(r[0])}</b><span class="dim">${esc(r[2])}</span></span><span class="mi">${far(r[4]/MI)}</span></button>`).join('')||'<p class="dim">Not on the map, but you can still save it by name.</p>'}
     B.innerHTML=html;B.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>R[b.dataset.q][1]())}
-  const more=()=>{if(lg.sp==='trout'&&trState!=='ok'&&!off())trout();if(lg.sp==='steel'&&stState==='idle')steel()};
+  const more=()=>{if(lg.sp==='trout'&&trState!=='ok'&&!off())trout();if(lg.sp==='steel'&&stState==='idle')steel();if(lg.sp==='dove'&&dvState==='idle')dove()};
   body.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{lg.sp=b.dataset.t;body.querySelectorAll('[data-t]').forEach(c=>{c.classList.toggle('on',c===b);c.setAttribute('aria-pressed',c===b)});steps();more();tips();keep()});
   $('lN').oninput=()=>{Object.assign(lg,{n:$('lN').value.trim(),p:null,r:null,g:''});tips();keep()};
   $('lD').onchange=()=>{if(isDay($('lD').value))lg.d=$('lD').value;keep()};$('lT').oninput=()=>{lg.note=$('lT').value;keep()};
@@ -2124,7 +2227,7 @@ function saveForm(m){
   const row=(k,t,d,dis)=>`<label class="row"><span class="g"><b>${t}</b><span class="dim">${d}</span></span><input class="tog" type="checkbox" role="switch" data-c="${k}"${c[k]?' checked':''}${dis?' disabled':''}></label>`;
   open(`<div class="head"><h2>Save for offline</h2>${X}</div><label class="lb" for="oN">Name</label><input class="txt" id="oN" maxlength="60" value="${esc(m.name)}">
    ${row('t','Topo map','Hills, creeks, roads and names')}${row('s','Satellite photos','From USGS. A little less sharp than the online ones')}${row('lots','Property lines and owners',lotsOK?'Adds a few minutes in busy areas':'This area is too big. Save a smaller piece to get these',!lotsOK)}
-   <p>Public land, pheasant fields, trout streams, stocking dates and your pins are always included.${m.z<SAVED_Z?' This area is large, so the closest zoom will look a bit soft.':''}</p>
+   <p>Public land, pheasant and dove fields, trout streams, stocking dates and your pins are always included.${m.z<SAVED_Z?' This area is large, so the closest zoom will look a bit soft.':''}</p>
    <p class="dim" id="oS"></p><div class="acts"><button class="btn go" id="oGo">${ico(DL)}Save map</button></div>`);body.scrollTop=0;
   const size=()=>{const k=(c.t?1:0)+(c.s?1:0);$('oS').textContent=k?`About ${mb(n*k*TILE_KB*1000)}. Wi-Fi is best. Keep the map open until it finishes.`:'Pick at least one map.';$('oGo').disabled=!k};size();
   body.querySelectorAll('[data-c]').forEach(e=>e.onchange=()=>{c[e.dataset.c]=e.checked;size()});
@@ -2157,7 +2260,7 @@ P.offline=()=>{drawPacks();const tot=PACKS.reduce((a,m)=>a+(m.bytes||0),0),L2=[.
 const pill=document.createElement('button');pill.id='net';pill.hidden=true;$('top').after(pill);pill.onclick=()=>show('offline');
 function netPill(){const p=job?Math.round(job.n/job.total*100):0;pill.textContent=job?(panel==='offline'?'':'Saving map, '+p+'%'):off()?(forced?'Saved maps only':'No signal, using saved maps'):weak()?'Weak signal':'';pill.hidden=!pill.textContent}
 function netChanged(){misses=0;setBase(baseId);lotB=fieldB=parkB=trB=null;for(const s of SRC)s.detB=null;netPill();drawPacks();
-  if(!off()){for(const s of SRC)if(s.state_==='failed')load(s,true);if(paState!=='ok')birds();if(trState!=='ok')trout();if(on.steel)steel()}detail();troutDetail();parking();parcels();fields();wind()}
+  if(!off()){for(const s of SRC)if(s.state_==='failed')load(s,true);if(paState!=='ok')birds();if(trState!=='ok')trout();if(on.steel)steel();if(dvState!=='ok')dove()}detail();troutDetail();parking();parcels();fields();wind()}
 window.huntSignal=on=>{if(appOff===!on)return;appOff=!on;if(!forced)netChanged()};
 addEventListener('online',()=>{if(!forced)netChanged()});addEventListener('offline',()=>{if(!forced)netChanged()});
 mdb.all('packs').then(p=>{PACKS=p;drawPacks();if(off())netChanged()}).catch(()=>{});netPill();
@@ -2235,7 +2338,7 @@ $('wx').onclick=async()=>{$('hits').hidden=true;await wind();panel=null;mark();p
 
 let tm;map.on('moveend',()=>{const c=map.getCenter();store.set('view',{c:[c.lat,c.lng],z:map.getZoom()});paint();clearTimeout(tm);tm=setTimeout(()=>{detail();parking();wind();near();parcels();fields();troutDetail();if((panel==='land'||panel==='species')&&F.from==='map')show(panel)},450)});
 Promise.all(SRC.map(s=>load(s))).then(()=>{detail();parking()});
-birds();trout();if(on.steel)steel();drawSteel();wind();parking();parcels();fields();
+birds();trout();if(on.steel)steel();drawSteel();dove();wind();parking();parcels();fields();
 }
 </script>
 </body>
