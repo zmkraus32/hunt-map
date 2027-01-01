@@ -880,6 +880,13 @@ body.bmode{--spruce:#4f2a8c;--wood:#ebe2f8}[data-night] body.bmode{--spruce:#d6b
 #bar button[hidden]{display:none}.prof{display:block;width:100%;height:auto;margin:0 0 8px}.prof path{fill:var(--wood)}.prof polyline{fill:none;stroke:var(--spruce);stroke-width:2.5;stroke-linejoin:round}#tlX:empty{display:none}
 #meB{position:relative;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--sheet);color:var(--spruce);box-shadow:0 2px 10px var(--shade)}#meB b{font-size:19px}#meB i{position:absolute;top:1px;right:1px;width:13px;height:13px;border-radius:50%;background:#ff5a00;border:2px solid var(--sheet)}
 .lic{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.lic .g{flex:1;min-width:0}.lic .g>*{display:block}.lic.w1 .dim{color:#b34700;font-weight:700}.lic.w2 .dim{color:#b3261e;font-weight:700}[data-night] .lic.w1 .dim{color:#ffb27a}[data-night] .lic.w2 .dim{color:#ff9d94}.lic+.acts,.lic+.lb{margin-top:14px}select.txt{color:inherit;font-family:inherit}
+.head,.board{touch-action:none}#grab{border:0;padding:0}
+@media(max-width:859px){#sheet.min{height:var(--min);max-height:none}#sheet.min,#sheet.min *{touch-action:none}#sheet.min #body{overflow:hidden;padding-bottom:0}
+#sheet.min h2{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:1.3;margin:0}#sheet.min .head{margin-bottom:0}#sheet.min .head+p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet.min .board{padding-bottom:12px}#sheet.min .board>div{min-width:0}#sheet.min .board .shape{width:44px;height:44px;flex:none}#sheet.min .board p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sheet.min .board .star,#sheet.min .board .x{position:static;margin:0 -4px;align-self:center}#sheet.min .board .star{margin-left:auto;order:1}#sheet.min .board .x{order:2;margin-left:0}
+body.open.min #side{top:auto;bottom:calc(var(--min) + 80px + env(safe-area-inset-bottom))}body.open.min .leaflet-bottom.leaflet-left{bottom:calc(var(--min) + 2px)}body.open.min .leaflet-bottom.leaflet-right{bottom:var(--min)}}
+@media(max-width:859px){body.open.min #note{bottom:calc(var(--min) + 76px + env(safe-area-inset-bottom))}}
+@media(max-width:859px){#sheet.min #body>:first-child~:not(.head+p){visibility:hidden}#sheet.min:has(.board){background:var(--c)}#sheet.min .board{gap:10px}#sheet.min .board h2{font-size:18px}#sheet.min .board .star,#sheet.min .board .x{width:40px;margin:0 -4px}}
 </style>
 </head>
 <body>
@@ -900,7 +907,7 @@ body.bmode{--spruce:#4f2a8c;--wood:#ebe2f8}[data-night] body.bmode{--spruce:#d6b
  <button id="rule" aria-label="Measure distance"><svg class="i" viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21zM8 12l2 2M11 9l2 2M14 6l2 2"/></svg></button>
 </div>
 <div id="near" aria-label="Closest public land"></div>
-<section id="sheet" hidden><div id="grab" aria-hidden="true"></div><div id="body"></div></section>
+<section id="sheet" hidden><button id="grab" aria-controls="body" aria-expanded="true" aria-label="Slide the panel down"></button><div id="body"></div></section>
 <nav id="bar">
  <button data-p="land"><span><svg class="i" viewBox="0 0 24 24"><path d="M3 19 9 8l4 6 2.500-4L21 19z"/><path d="M17 5.500h.01"/></svg></span>Nearby</button>
  <button data-p="species"><span><svg class="i" viewBox="0 0 24 24"><path d="M2.500 19.500 9 13.500M3 15l5-1.500M21.500 6.500 18.800 5.300A2.600 2.600 0 0 0 14.200 6.600c0 2.400-1.700 3.200-3.400 4.200-1.500.9-2.300 1.900-2.300 3.200 0 2.300 1.900 3.500 4.500 3.500 3.700 0 6-2.800 6-6.300V8zM12.500 17.500V21M15 17.200V21"/></svg></span>Species</button>
@@ -1229,17 +1236,34 @@ const X=`<button class="x" aria-label="Close">${ico('<path d="m6 6 12 12M18 6 6 
 const GO=ico('<path d="M12 3 21 12l-9 9-9-9z"/><path d="M9.500 14v-2.500h5M12.500 9.500l2 2-2 2"/>');
 let panel=null,mode=null,me=null;let watch=null,dot,halo,follow=false;
 const sheet=$('sheet'),body=$('body');
-function open(html){body.innerHTML=html;sheet.hidden=false;document.body.classList.add('open');body.querySelectorAll('.x').forEach(b=>b.onclick=close)}
-function close(){sheet.hidden=true;sheet.classList.remove('full');document.body.classList.remove('open');panel=null;mark();picked?.remove();picked=null;near();drawPacks();netPill()}
+function open(html){const was=!sheet.hidden&&sheetNow()==='min'&&body.querySelector('h2')?.textContent;body.innerHTML=html;sheet.hidden=false;if(was!==false){if(was!==body.querySelector('h2')?.textContent||Date.now()-tapAt<700&&!dragged)snap('half');else stripH()}document.body.classList.add('open');body.querySelectorAll('.x').forEach(b=>b.onclick=close)}
+function close(){sheet.hidden=true;sheet.classList.remove('full','min');sheet.style.height=sheet.style.maxHeight='';document.body.classList.remove('open','min');panel=null;mark();picked?.remove();picked=null;near();drawPacks();netPill()}
 const mark=()=>document.querySelectorAll('#bar button').forEach(b=>{const y=b.dataset.p===panel;b.classList.toggle('on',y);b.setAttribute('aria-pressed',y)});
 function show(p){const y=panel===p?body.scrollTop:0;panel=p;mark();picked?.remove();picked=null;P[p]();if(p!=='offline')drawPacks();netPill();body.scrollTop=y}
-document.querySelectorAll('#bar button').forEach(b=>b.onclick=()=>panel===b.dataset.p?close():show(b.dataset.p));
-{ // drag the handle up for a taller sheet, down to shrink or close
-  const g=$('grab');let y0=null;
-  g.onpointerdown=e=>{y0=e.clientY;g.setPointerCapture(e.pointerId)};
-  g.onpointermove=e=>{if(y0!==null)sheet.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`};
-  g.onpointerup=g.onpointercancel=e=>{if(y0===null)return;const d=e.clientY-y0;y0=null;sheet.style.transform='';
-    if(d<-30)sheet.classList.add('full');else if(d>40)sheet.classList.contains('full')?sheet.classList.remove('full'):close();else if(Math.abs(d)<6)sheet.classList.toggle('full')}}
+document.querySelectorAll('#bar button').forEach(b=>b.onclick=()=>panel===b.dataset.p?sheetNow()==='min'?snap('half'):close():show(b.dataset.p));
+/* ---------- The panel slides between three heights on a phone: a strip with just the title, half, and tall ---------- */
+const phone=()=>innerWidth<860,sheetNow=()=>sheet.classList.contains('min')?'min':sheet.classList.contains('full')?'full':'half',shPad=()=>sheetNow()==='min'?200:innerHeight*.56;let tapAt=0,dragged=false;map.on('dragstart zoomstart',()=>{dragged=true});
+addEventListener('pointerdown',e=>{if($('map').contains(e.target)){tapAt=Date.now();dragged=false}},true);
+function stripH(){const a=body.firstElementChild;if(!a)return;const t=sheet.getBoundingClientRect().top,n=a.classList.contains('head')&&a.nextElementSibling;let b=a.getBoundingClientRect().bottom;if(n?.tagName==='P'&&n.textContent.trim())b=Math.max(b,n.getBoundingClientRect().top+22);document.documentElement.style.setProperty('--min',Math.round(Math.min(150,b-t+12))+'px')}
+function snap(to,from){const a=from??sheet.offsetHeight;sheet.style.height=sheet.style.maxHeight='';sheet.classList.toggle('min',to==='min');sheet.classList.toggle('full',to==='full');document.body.classList.toggle('min',to==='min');if(to==='min'){body.scrollTop=0;stripH()}
+  $('grab').setAttribute('aria-expanded',to!=='min');$('grab').setAttribute('aria-label',to==='min'?'Slide the panel up':'Slide the panel down');
+  const b=sheet.offsetHeight;if(phone()&&a!==b&&!matchMedia('(prefers-reduced-motion:reduce)').matches)sheet.animate([{height:a+'px',maxHeight:'none'},{height:b+'px',maxHeight:'none'}],{duration:180,easing:'ease-out'})}
+{ let d=null,skip=0;const g=$('grab'),top=e=>e.target.closest('#grab,.head,.board')||sheetNow()==='min',field=e=>e.target.closest('input,select,textarea');
+  const start=(x,y)=>{d={x,y,h:sheet.offsetHeight,on:false,ly:y,lt:performance.now(),v:0}};
+  const move=(x,y)=>{if(!d)return false;const dy=y-d.y;if(!d.on){if(Math.abs(dy)<7)return false;if(Math.abs(x-d.x)>Math.abs(dy)){d=null;return false}d.on=true;if(sheetNow()==='min'){sheet.classList.remove('min')}}
+    const t=performance.now();if(t>d.lt){d.v=.6*(y-d.ly)/(t-d.lt)+.4*d.v;d.ly=y;d.lt=t}sheet.style.maxHeight='none';sheet.style.height=Math.max(44,Math.min(innerHeight-150,d.h-dy))+'px';return true};
+  const end=ok=>{if(!d)return;const{on,h,y,ly,v}=d,was=document.body.classList.contains('min')?'min':sheetNow();d=null;if(!on)return;skip=Date.now();const now=sheet.offsetHeight,dy=ly-y;if(!ok)return snap(was);
+    const S=['min','half','full'],i=S.indexOf(was);if(dy>30||v>.5){if(was==='min')return close();snap(was==='full'&&now>innerHeight*.3?'half':'min',now)}else if(dy<-30||v<-.5)snap(was==='min'&&now<innerHeight*.66?'half':'full',now);else snap(was,now)};
+  sheet.addEventListener('pointerdown',e=>{if(!phone()||e.button||!top(e)||field(e))return;start(e.clientX,e.clientY)});
+  sheet.addEventListener('pointermove',e=>{if(d&&!d.t&&move(e.clientX,e.clientY)&&!sheet.hasPointerCapture(e.pointerId))sheet.setPointerCapture(e.pointerId)});
+  sheet.addEventListener('pointerup',()=>{if(!d?.t)end(true)});sheet.addEventListener('pointercancel',()=>{if(!d?.t)end(false)});
+  // Pulling down on the text works too, once it is scrolled to the top
+  body.addEventListener('touchstart',e=>{if(!phone()||top(e)||field(e)||e.touches.length>1||body.scrollTop>0)return;start(e.touches[0].clientX,e.touches[0].clientY);d.t=true},{passive:true});
+  body.addEventListener('touchmove',e=>{if(!d?.t)return;const p=e.touches[0];if(!d.on&&p.clientY<d.y-3||e.touches.length>1&&!d.on){d=null;return}if(!d.on&&!e.cancelable){d=null;return}if(move(p.clientX,p.clientY)&&e.cancelable)e.preventDefault()},{passive:false});
+  body.addEventListener('touchend',()=>{if(d?.t)end(true)});body.addEventListener('touchcancel',()=>{if(d?.t)end(false)});
+  // After a slide, the finger lifting is not a tap. A tap on the strip opens it again.
+  sheet.addEventListener('click',e=>{if(Date.now()-skip<350){e.stopPropagation();e.preventDefault();return}if(!phone())return;const m=sheetNow()==='min';if(e.target.closest('#grab'))return snap(m?'half':sheetNow()==='full'?'half':'min');if(m&&!e.target.closest('button,a'))return snap('half');
+    if(e.target.closest('#aZoom,#bZoom,#sZoom,#tZoom,#tlZ,#wZoom'))snap('min')},true)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(mode)setMode(null);else if(!$('hits').hidden)$('hits').hidden=true;else if(!sheet.hidden)close()}});
 let act=null;
 function say(t,b,f){act=f;$('note').innerHTML='<span>'+esc(t)+'</span>'+(b?'<button>'+esc(b)+'</button>':'');$('note').hidden=false;$('near').style.visibility='hidden';const x=$('note').querySelector('button');if(x)x.onclick=()=>act?.()}
@@ -1366,7 +1390,7 @@ const P={
    ${a('https://parks.ny.gov/activities/hunting','Hunting in state parks')}
    <h3>Property lines</h3><p>Search a street address to jump to its lot. Town and address lookups go to Esri, the mapping company, and are not saved here.</p><p>Lots come from county tax records. They are close, not exact, and they are not a survey. Owner names are missing in Summit and Meigs counties, Ohio, in parts of Lucas and Warren, and in several Pennsylvania counties, including Butler and Mercer. Some Pennsylvania counties have no lines at all, and neither do some New York counties, including Allegany and Cattaraugus.</p>`)}
 };
-const fit=o=>{follow=false;$('gps').classList.remove('on');map.fitBounds(o.bounds,{paddingTopLeft:innerWidth<860?[20,80]:[440,90],paddingBottomRight:innerWidth<860?[70,innerHeight*.56]:[90,140],maxZoom:14})};
+const fit=o=>{follow=false;$('gps').classList.remove('on');map.fitBounds(o.bounds,{paddingTopLeft:innerWidth<860?[20,80]:[440,90],paddingBottomRight:innerWidth<860?[70,shPad()]:[90,140],maxZoom:14})};
 function go(o){fit(o);showArea(o)}
 
 /* ---------- Search ---------- */
@@ -1428,7 +1452,7 @@ async function address(text,key){
   const l=own.find(x=>under.includes(x))||own[0]||(exact&&under[0]);
   if(l){const at=inside(ll,l.rings)?ll:(m=>L.latLng(m[1],m[2]))(mid(Object.assign(l,{b:L.latLngBounds(toLL(l.rings).flat())})));
     showLot(l,at,name);
-    map.fitBounds(L.latLngBounds(toLL(l.rings).flat()),{paddingTopLeft:innerWidth<860?[20,80]:[440,90],paddingBottomRight:innerWidth<860?[70,innerHeight*.56]:[90,140],maxZoom:18});return}
+    map.fitBounds(L.latLngBounds(toLL(l.rings).flat()),{paddingTopLeft:innerWidth<860?[20,80]:[440,90],paddingBottomRight:innerWidth<860?[70,shPad()]:[90,140],maxZoom:18});return}
   showSpot(name.split(',')[0],near.length?'This address is placed by street number, so the exact lot is a guess. Tap the lot you want to see its owner and acres.'
     :R.length&&!R.some(Boolean)?"The county property records didn't answer. Try again in a minute."
     :'No property records are online for this spot. Some Pennsylvania and New York counties do not share them.',[ll.lat,ll.lng]);
@@ -1440,7 +1464,7 @@ function showTown(n,ll){
   town={n,ll};F.from='town';F.st='both';show('land');body.scrollTop=0;
   picked?.remove();picked=L.featureGroup([L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false})]).addTo(map);
   const l=closest(ll,AREAS.filter(o=>on[o.src.id]),5),d=Math.min(40,Math.max(4,l.length?l[l.length-1][0]+1:12));
-  map.fitBounds(ll.toBounds(2*d*MI),{paddingTopLeft:innerWidth<860?[10,75]:[440,20],paddingBottomRight:innerWidth<860?[10,innerHeight*.56]:[90,140]})}
+  map.fitBounds(ll.toBounds(2*d*MI),{paddingTopLeft:innerWidth<860?[10,75]:[440,20],paddingBottomRight:innerWidth<860?[10,shPad()]:[90,140]})}
 
 /* ---------- Pheasants ----------
    Dates and counts: PA Game Commission 2026-27 allocation tables and Ohio DNR 2026 release table.
@@ -1517,7 +1541,7 @@ async function seeFields(s){
   if(!on.field){on.field=true;store.set('layers',on)}follow=false;
   let b=landOf(s)?.bounds;const q=s.st==='PA'&&s.sgl?{where:'sgl='+s.sgl}:null;
   if(q)try{const f=await query(FIELDPA,{...q,outFields:'sgl',maxAllowableOffset:'0.001'},true),pts=f.flatMap(x=>x.geometry?toLL(x.geometry.rings).flat():[]);if(pts.length)b=L.latLngBounds(pts)}catch{}
-  if(b)map.fitBounds(b,{paddingTopLeft:innerWidth<860?[20,80]:[440,90],paddingBottomRight:innerWidth<860?[70,innerHeight*.56]:[90,140],maxZoom:15});else map.setView(s.p,14);
+  if(b)map.fitBounds(b,{paddingTopLeft:innerWidth<860?[20,80]:[440,90],paddingBottomRight:innerWidth<860?[70,shPad()]:[90,140],maxZoom:15});else map.setView(s.p,14);
   if(map.getZoom()<FIELD_ZOOM){map.setView(s.p,FIELD_ZOOM+1,{animate:false});if(innerWidth<860)map.panBy([0,innerHeight*.22],{animate:false})}
   fields()}
 
@@ -1628,7 +1652,7 @@ function showTrout(o,ll){
    <p class="dim">Stocked streams can still cross private land. Turn on property lines and watch for posted signs.</p>`);
   body.scrollTop=0;$('tPin').onclick=()=>editPin({p,name:o.n,kind:'fish'});$('tZoom').onclick=()=>seeTrout(o);if(o.ga)runTrend(o)}
 function seeTrout(o){if(!on.trout){on.trout=true;store.set('layers',on);paint()}follow=false;
-  const pd=innerWidth<860?{paddingTopLeft:[20,80],paddingBottomRight:[70,innerHeight*.56]}:{paddingTopLeft:[440,90],paddingBottomRight:[90,140]};
+  const pd=innerWidth<860?{paddingTopLeft:[20,80],paddingBottomRight:[70,shPad()]}:{paddingTopLeft:[440,90],paddingBottomRight:[90,140]};
   map.fitBounds(o.lake?L.latLng(o.p).toBounds(1200):o.bounds,{...pd,maxZoom:15});troutDetail()}
 
 function troutPanel(){
@@ -1850,7 +1874,7 @@ function drawSteel(){steelLayer.clearLayers();steelNear.clearLayers();steelDots.
     const m=L.circleMarker(o.p,{radius:7,color:'#fff',weight:2,fillColor:stCol(o),fillOpacity:1}).on('click',tapSteel(o));m.o=o;m.addTo(steelDots)}
   for(const k of stX?.park||[])L.marker(k.p,{lot:1,icon:L.divIcon({className:'park',html:'P',iconSize:[18,18]}),title:'Fishing parking'}).on('click',()=>{if(!mode)showSpot('Parking, '+k.n,k.t||'Public fishing access, New York DEC',k.p)}).addTo(steelLots);
   paint()}
-function seeSteel(o){if(!on.steel){on.steel=true;store.set('layers',on);paint()}follow=false;const pd=innerWidth<860?{paddingTopLeft:[20,80],paddingBottomRight:[70,innerHeight*.56]}:{paddingTopLeft:[440,90],paddingBottomRight:[90,140]};map.fitBounds(o.bounds,{...pd,maxZoom:14})}
+function seeSteel(o){if(!on.steel){on.steel=true;store.set('layers',on);paint()}follow=false;const pd=innerWidth<860?{paddingTopLeft:[20,80],paddingBottomRight:[70,shPad()]}:{paddingTopLeft:[440,90],paddingBottomRight:[90,140]};map.fitBounds(o.bounds,{...pd,maxZoom:14})}
 const stYear=()=>{const n=stNow();return`<dl class="rel">${STYEAR.map((x,i)=>`<div class="${i===n?'next':''}"><dt><b>${x[2]}</b><span class="dim">${stSpan(x)}${i===n?'. Now':''}</span></dt></div>`).join('')}</dl>`};
 
 function showSteel(o,ll){
@@ -1964,7 +1988,7 @@ function showDove(s,f,ll){
   body.scrollTop=0;$('aPin').onclick=()=>editPin({p,name:s.n,kind:'bird'});if($('dZoom'))$('dZoom').onclick=()=>seeDove(s);if(land)$('dLand').onclick=()=>go(land);
   body.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const f=s.f[b.dataset.i];seeDove(s,f.b);showDove(s,f,f.b.getCenter())})}
 function seeDove(s,b){if(!on.dove){on.dove=true;store.set('layers',on)}follow=false;b||=s.b;const m=innerWidth<860;
-  if(b)map.fitBounds(b,{paddingTopLeft:m?[20,80]:[440,90],paddingBottomRight:m?[70,innerHeight*.56]:[90,140],maxZoom:16});else{map.setView(s.p,13);if(m)map.panBy([0,innerHeight*.22],{animate:false})}paint()}
+  if(b)map.fitBounds(b,{paddingTopLeft:m?[20,80]:[440,90],paddingBottomRight:m?[70,shPad()]:[90,140],maxZoom:16});else{map.setView(s.p,13);if(m)map.panBy([0,innerHeight*.22],{animate:false})}paint()}
 
 function dovePanel(){
   if(dvState==='idle')dove();dvNames();F.ds??='all';F.dp??='all';const p=fromPoint(),t=today();
@@ -2571,7 +2595,7 @@ function showWater(w,bank,ll,keep){
   if(!keep)body.scrollTop=0;$('wZoom').onclick=()=>seeWater(w);if($('wAll'))$('wAll').onclick=()=>{w.all=true;const y=body.scrollTop;showWater(w,bank,ll,true);body.scrollTop=y};
   body.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=acc[b.dataset.a][1];showAccess(a);seeSpot(a.p)});body.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const o=T[b.dataset.t];showTrout(o);seeTrout(o)});body.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const o=S[b.dataset.s];if(stState==='idle')steel();showSteel(o);seeSteel(o)});
   if(w.ga)runTrend(w);waterLine(w)}
-const sheetPad=()=>innerWidth<860?{paddingTopLeft:[20,125],paddingBottomRight:[70,innerHeight*.56]}:{paddingTopLeft:[440,90],paddingBottomRight:[90,140]};
+const sheetPad=()=>innerWidth<860?{paddingTopLeft:[20,125],paddingBottomRight:[70,shPad()]}:{paddingTopLeft:[440,90],paddingBottomRight:[90,140]};
 function wtOn(){if(!on.water){on.water=true;store.set('layers',on);paint()}}
 function seeWater(w){wtOn();follow=false;const b=WLN[w.key]?.b||w.b;map.fitBounds(b.isValid()&&!b.getSouthWest().equals(b.getNorthEast())?b:L.latLng(w.p).toBounds(2500),{...sheetPad(),maxZoom:15})}
 function seeSpot(p){wtOn();follow=false;map.setView(p,Math.max(15,map.getZoom()),{animate:false});if(innerWidth<860)map.panBy([0,innerHeight*.22],{animate:false})}
@@ -2674,7 +2698,7 @@ document.addEventListener('keydown',e=>{if($('modeL').hidden)return;const l=[...
    el.scrollLeft=0;el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const w=l[b.dataset.i][1];showWater(w);seeWater(w)});const m=el.querySelector('.me');if(m)m.onclick=()=>$('gps').click()};
  $('find').oninput=e=>FM?fishFind():hf(e);
  showTown=(n,ll)=>{if(!FM)return ht(n,ll);town={n,ll};F.from='town';show('land');body.scrollTop=0;picked?.remove();picked=L.featureGroup([L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false})]).addTo(map);
-   const l=WTR.map(w=>wtMi(ll,w)).sort((a,b)=>a-b),d=Math.min(30,Math.max(4,(l[5]??11)+1));map.fitBounds(ll.toBounds(2*d*MI),{paddingTopLeft:innerWidth<860?[10,120]:[440,20],paddingBottomRight:innerWidth<860?[10,innerHeight*.56]:[90,140]})}}
+   const l=WTR.map(w=>wtMi(ll,w)).sort((a,b)=>a-b),d=Math.min(30,Math.max(4,(l[5]??11)+1));map.fitBounds(ll.toBounds(2*d*MI),{paddingTopLeft:innerWidth<860?[10,120]:[440,20],paddingBottomRight:innerWidth<860?[10,shPad()]:[90,140]})}}
 
 /* ---------- Hiking and biking ----------
    Trail lines, names, surfaces and who may use them: OpenStreetMap, through Esri's hosted copy, read live a quarter degree at a time and kept for a month.
@@ -2877,11 +2901,11 @@ FKIND.trail={id:o=>{const f=FAVS.find(f=>f.t==='trail'&&f.n===o.n&&f.w&&bbHit(f.
    el.innerHTML=(me?'':`<button class="me">${ico('<circle cx="12" cy="12" r="6"/><path d="M12 2.500V6M12 18v3.500M2.500 12H6M18 12h3.500"/>')}<span><b>Find ${MODE==='bike'?'rides':'trails'} near me</b></span></button>`)+l.map(([d,t],i)=>`<button data-i="${i}">${tlIco(t)}<span><b>${esc(t.n)}</b><span class="dim">${tlSub(t)}<br>${d<.05?'Right here':far(d)+(me?' away':' from center')}</span></span></button>`).join('');
    el.scrollLeft=0;el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const t=l[b.dataset.i][1];showTrail(t);seeTrail(t)});const m=el.querySelector('.me');if(m)m.onclick=()=>$('gps').click()};
  $('find').oninput=e=>TM?trailFind():hf(e);
- showTown=(n,ll)=>{if(!TM)return ht(n,ll);town={n,ll};F.from='town';show('land');body.scrollTop=0;picked?.remove();picked=L.featureGroup([L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false})]).addTo(map);map.fitBounds(ll.toBounds(9*MI),{paddingTopLeft:innerWidth<860?[10,120]:[440,20],paddingBottomRight:innerWidth<860?[10,innerHeight*.56]:[90,140]})}}
+ showTown=(n,ll)=>{if(!TM)return ht(n,ll);town={n,ll};F.from='town';show('land');body.scrollTop=0;picked?.remove();picked=L.featureGroup([L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#ff5a00',fillOpacity:1,interactive:false})]).addTo(map);map.fitBounds(ll.toBounds(9*MI),{paddingTopLeft:innerWidth<860?[10,120]:[440,20],paddingBottomRight:innerWidth<860?[10,shPad()]:[90,140]})}}
 
 /* ---------- Profile and settings ----------
    Kept on this phone or computer only. Licenses hold a type, a state and a date, never a number. */
-const BUILD='2027.01.01.1837',MEI='<circle cx="12" cy="8" r="4"/><path d="M4 20.500c.8-4.500 4-6.500 8-6.500s7.200 2 8 6.500"/>',GOI='<path d="M9 6l6 6-6 6"/>';
+const BUILD='2027.01.01.1922',MEI='<circle cx="12" cy="8" r="4"/><path d="M4 20.500c.8-4.500 4-6.500 8-6.500s7.200 2 8 6.500"/>',GOI='<path d="M9 6l6 6-6 6"/>';
 const LIC=['Hunting license','Fishing license','Trout permit','Steelhead permit','Deer permit','Turkey permit','Pheasant permit','Duck stamp','Other permit'];
 const meIn=x=>{x=x&&typeof x==='object'?x:{};return{n:String(x.n||'').slice(0,40),lic:(Array.isArray(x.lic)?x.lic:[]).filter(l=>l&&LIC.includes(l.k)&&(l.s===''||TXN[l.s])&&/^\d{4}-\d\d-\d\d$/.test(l.e)&&!isNaN(new Date(l.e+'T12:00'))).slice(0,30).map(l=>({k:l.k,s:l.s,e:l.e}))}};
 let ME=meIn(store.get('me',null)),meTab='me',meAdd=false,homeN='';
