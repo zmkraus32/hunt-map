@@ -1285,7 +1285,7 @@ function showArea(o,p){
   open(`<div class="board" style="--c:${s.color}">${shape(o)}<div><h2>${esc(o.name)}</h2><p>${esc(s.label)}</p></div>${X}</div>
    <div class="facts"><div><b>${num(o.acres)}</b><span class="dim">acres</span></div>${from?`<div><b>${mi<.05?'Inside':far(mi)}</b><span class="dim">${mi<.05?(F.from==='town'&&town?'the town center is on this land':me?'you are on this land':'home is on this land'):from[1]}</span></div>`:''}</div>
    ${flag?`<p class="flag">${esc(flag)}</p>`:''}${s.note?`<p>${esc(s.note)}</p>`:''}
-   <div class="acts">${p?`<a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Drop pin here</button>`:'<button class="btn go" id="aZoom">Zoom to area</button>'}${birdsAt(o)?'<button class="btn" id="aBird">Pheasant dates</button>':''}${dvsAt(o)?'<button class="btn" id="aDove">Dove fields</button>':''}${troutIn(o).length?'<button class="btn" id="aFish">Trout waters</button>':''}<button class="btn" id="aSave">${ico(DL)}${packOf(o)?.done?'Saved offline':'Save offline'}</button>
+   <div class="acts">${p?`<a class="btn go" target="_blank" rel="noopener" href="${dirs(p)}">${GO}Directions</a><button class="btn" id="aPin">Drop pin here</button>`:'<button class="btn go" id="aZoom">Zoom to area</button>'}${birdsAt(o)?'<button class="btn" id="aBird">Pheasant dates</button>':''}${dvsAt(o)?'<button class="btn" id="aDove">Dove fields</button>':''}${FM&&troutIn(o).length?'<button class="btn" id="aFish">Trout waters</button>':''}<button class="btn" id="aSave">${ico(DL)}${packOf(o)?.done?'Saved offline':'Save offline'}</button>
    <a class="btn" target="_blank" rel="noopener" href="${esc(link[1])}">${esc(link[0])}</a></div>
    ${p?`<p class="dim">Directions go to the spot you tapped: ${spot(p)}</p>`:'<p class="dim">Tap the spot you want on the map to get directions there.</p>'}`);
   body.scrollTop=0;
@@ -1377,8 +1377,8 @@ $('find').oninput=()=>{const raw=$('find').value.trim(),q=raw.toLowerCase(),h=$(
   const w=q.replace(/\bsgl\b/,'state game lands').split(/\s+/);
   const m=AREAS.filter(o=>w.every(x=>/^\d+$/.test(x)?o.name.split(/\s+/).some(n=>n===x):o.name.toLowerCase().includes(x))).slice(0,20);
   const row=(t,k,at)=>`<button class="row" ${at}><span class="pin">${PINI}</span><span class="g"><b>${esc(t)}</b><span class="dim">${k}</span></span></button>`;
-  const fw=q.length>3?[...TROUT,...LAKES,...TRX].filter(o=>w.every(x=>o.n.toLowerCase().includes(x))).map(o=>[map.distance(map.getCenter(),o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]):[];
-  const fs=q.length>3?STEEL.filter(o=>w.every(x=>(o.n+(x==='steelhead'?' steelhead':'')).toLowerCase().includes(x))).map(o=>[map.distance(map.getCenter(),o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]):[];
+  const fw=FM&&q.length>3?[...TROUT,...LAKES,...TRX].filter(o=>w.every(x=>o.n.toLowerCase().includes(x))).map(o=>[map.distance(map.getCenter(),o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]):[];
+  const fs=FM&&q.length>3?STEEL.filter(o=>w.every(x=>(o.n+(x==='steelhead'?' steelhead':'')).toLowerCase().includes(x))).map(o=>[map.distance(map.getCenter(),o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,5).map(x=>x[1]):[];
   const fd=/\bdov/.test(q)?(dvNames(),DOVES).filter(o=>w.every(x=>(o.n+' doves dove fields').toLowerCase().includes(x))).map(o=>[map.distance(map.getCenter(),o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,6).map(x=>x[1]):[];
   const house=HOUSE.test(raw),place=!house&&(/^\d{5}$/.test(raw)||/^[a-z][a-z .'-]{2,}/i.test(raw));
   const draw=sug=>{
@@ -2615,11 +2615,12 @@ function fishRules(){const a=(u,t)=>`<a class="row" target="_blank" rel="noopene
 /* ---------- Search while fishing ---------- */
 let fGn=0;const gnW=(f,ly)=>{const a=f.attributes,pt=f.geometry?.points||(f.geometry?[[f.geometry.x,f.geometry.y]]:[]);if(!pt.length)return null;const b=L.latLngBounds(pt.map(q=>[q[1],q[0]])),c=b.getCenter();return{key:'G'+a.gaz_id,st:a.state_alpha,n:a.gaz_name,nk:wk2(a.gaz_name),co:a.county_name||'',lake:ly===7,acc:[],pub:[],b,p:ly===7||pt.length===1?[pt[0][1],pt[0][0]]:[c.lat,c.lng]}};
 function fishFind(){const raw=$('find').value.trim(),q=raw.toLowerCase(),h=$('hits'),n=++findN;clearTimeout(findT);findWait=findGo=false;if(!q){h.hidden=true;return}if(acState==='idle')access();
-  const c=map.getCenter(),ws=q.split(/[\s,]+/).filter(Boolean),hs=(s)=>ws.every(x=>s.includes(x)),d=p=>map.distance(c,p),stW=Object.entries(TXN).map(([k,v])=>[k,v.toLowerCase()]);
+  const sm=q.match(/^(.*\S)[\s,]+(ohio|oh|pennsylvania|penna|pa|west virginia|wv|new york|ny)$/),nm=sm?sm[1].replace(/,$/,''):q,inS=sm&&{w:'WV',n:'NY',p:'PA',o:'OH'}[sm[2][0]],ofS=s=>!inS||(s||'PA')===inS; // "elk river wv"
+  const c=map.getCenter(),ws=nm.split(/[\s,]+/).filter(Boolean),hs=(s)=>ws.every(x=>s.includes(x)),d=p=>map.distance(c,p);
   const row=(t,k,at,ic,mi)=>`<button class="row" ${at}>${ic||`<span class="pin">${PINI}</span>`}<span class="g"><b>${esc(t)}</b><span class="dim">${esc(k)}</span></span>${mi!=null?`<span class="mi">${far(mi/MI)}</span>`:''}</button>`;
-  const W=WTR.filter(w=>hs((w.n+' '+w.co+' '+TXN[w.st]).toLowerCase())&&w.n.toLowerCase().includes(ws[0])).map(w=>[w.n.toLowerCase().startsWith(ws[0])?0:1,wtMi(c,w)*MI,w]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,9);
-  const A=q.length>3?ACC.filter(a=>a.n&&hs(a.n.toLowerCase())&&!/^angler parking/i.test(a.n)).map(a=>[d(a.p),a]).sort((a,b)=>a[0]-b[0]).slice(0,4):[];
-  const had=new Set(W.map(x=>x[2].nk)),Z=q.length>3?[...TROUT,...LAKES,...TRX].filter(o=>hs(o.n.toLowerCase())&&!had.has(wk2(o.n))).map(o=>[d(o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,4):[],S=q.length>3?STEEL.filter(o=>hs(o.n.toLowerCase())&&!had.has(wk2(paName(o.n)))).map(o=>[d(o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,3):[];
+  const W=WTR.filter(w=>ofS(w.st)&&hs((w.n+' '+w.co+' '+TXN[w.st]).toLowerCase())&&w.n.toLowerCase().includes(ws[0])).map(w=>[w.n.toLowerCase().startsWith(ws[0])?0:1,wtMi(c,w)*MI,w]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,9);
+  const A=q.length>3?ACC.filter(a=>a.n&&ofS(a.st)&&hs(a.n.toLowerCase())&&!/^angler parking/i.test(a.n)).map(a=>[d(a.p),a]).sort((a,b)=>a[0]-b[0]).slice(0,4):[];
+  const had=new Set(W.map(x=>x[2].nk)),Z=q.length>3?[...TROUT,...LAKES,...TRX].filter(o=>ofS(o.st)&&hs(o.n.toLowerCase())&&!had.has(wk2(o.n))).map(o=>[d(o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,4):[],S=q.length>3?STEEL.filter(o=>ofS(String(o.st||'pa').toUpperCase())&&hs(o.n.toLowerCase())&&!had.has(wk2(paName(o.n)))).map(o=>[d(o.p),o]).sort((a,b)=>a[0]-b[0]).slice(0,3):[];
   const house=HOUSE.test(raw),place=!house&&/^(\d{5}$|[a-z][a-z .'-]{2,})/i.test(raw);
   const draw=(sug,G)=>{const B=W.map(([,m,w],i)=>row(w.n,cap(wtSub(w))+'. '+wtWhere(w),`data-w="${i}"`,wtIco(w),m)).join('')+(G||[]).map((w,i)=>row(w.n,(w.lake?'Lake':'Stream')+', '+wtWhere(w),`data-n="${i}"`,wtIco(w,'#cfe3f5'),d(w.p))).join('')+Z.map(([m,o],i)=>row(o.n+(o.sec?', section '+o.sec:''),'Trout '+(o.lake?'lake':'stream')+', '+(TXN[o.st]||'Pennsylvania'),`data-z="${i}"`,'',m)).join('')+S.map(([m,o],i)=>row(o.n,'Steelhead stream, '+STN[o.st],`data-s="${i}"`,'',m)).join('')+A.map(([m,a],i)=>row(a.n,akAll(a)+(a.w?', '+a.w:''),`data-a="${i}"`,'',m)).join(''),
       T=(sug||[]).map((x,i)=>row(abbr(x.text),house?'Show this property':'Fishing near here',`data-g="${i}"`)).join('');
@@ -2628,24 +2629,26 @@ function fishFind(){const raw=$('find').value.trim(),q=raw.toLowerCase(),h=$('hi
     const go=(k,l,f)=>h.querySelectorAll(`[data-${k}]`).forEach(b=>b.onclick=()=>{pickDone();f(l[b.dataset[k]])});
     go('w',W.map(x=>x[2]),w=>{showWater(w);seeWater(w)});go('n',G||[],w=>{showWater(w);seeWater(w)});go('z',Z.map(x=>x[1]),o=>{showTrout(o);seeTrout(o)});go('s',S.map(x=>x[1]),o=>{if(stState==='idle')steel();showSteel(o);seeSteel(o)});go('a',A.map(x=>x[1]),a=>{showAccess(a);seeSpot(a.p)});go('g',sug||[],x=>address(x.text,x.magicKey));const x=h.querySelector('[data-x]');if(x)x.onclick=()=>address(raw)};
   if(house?raw.length>6:place){findWait=true;findT=setTimeout(async()=>{let sug=[],G=[];const live=()=>n===findN&&$('find').value.trim()===raw;
-    const nm=q.replace(/,?\s*\b(ohio|oh|pennsylvania|pa|west virginia|wv|new york|ny)$/,'').trim(),inSt=stW.filter(([k,v])=>new RegExp('\\b('+v+'|'+k.toLowerCase()+')$').test(q)).map(x=>x[0]);if(inSt.includes('WV'))inSt.splice(0,9,'WV');
     await Promise.allSettled([geo('suggest',{text:raw,maxSuggestions:house?'5':'8',category:house?'Address':'City,Postal',location:c.lng.toFixed(2)+','+c.lat.toFixed(2)}).then(r=>{sug=(r.suggestions||[]).filter(x=>!x.isCollection&&(house||/, (OH|PA|WV|NY)\b/.test(x.text))).slice(0,house?5:3)}),
-      ...(house||nm.length<4?[]:[6,7].map(ly=>query(GNIS(ly),{where:`state_alpha IN (${(inSt.length?inSt:Object.keys(TXN)).map(s=>`'${s}'`).join()}) AND UPPER(gaz_name) LIKE '${nm.toUpperCase().replace(/'/g,"''")}%'`+(ly===7?" AND gaz_featureclass IN ('Lake','Reservoir')":''),outFields:'gaz_id,gaz_name,gaz_featureclass,state_alpha,county_name',geometryPrecision:'5',resultRecordCount:'60'}).then(f=>{for(const x of f){const w=gnW(x,ly);if(w&&TXN[w.st]&&!(WBY.get(w.nk)||[]).some(o=>o.st===w.st&&(o.b.pad(.3).intersects(w.b)||map.distance(o.p,w.p)<25e3)))G.push(w)}})))]);
+      ...(house||nm.length<4?[]:[6,7].map(ly=>query(GNIS(ly),{where:`state_alpha IN (${(inS?[inS]:Object.keys(TXN)).map(s=>`'${s}'`).join()}) AND UPPER(gaz_name) LIKE '${nm.toUpperCase().replace(/'/g,"''")}%'`+(ly===7?" AND gaz_featureclass IN ('Lake','Reservoir')":''),outFields:'gaz_id,gaz_name,gaz_featureclass,state_alpha,county_name',geometryPrecision:'5',resultRecordCount:'60'}).then(f=>{for(const x of f){const w=gnW(x,ly);if(w&&TXN[w.st]&&!(WBY.get(w.nk)||[]).some(o=>o.st===w.st&&(o.b.pad(.3).intersects(w.b)||map.distance(o.p,w.p)<25e3)))G.push(w)}})))]);
     if(live()){findWait=false;draw(sug,G.sort((a,b)=>d(a.p)-d(b.p)).slice(0,8))}
     if(n===findN){findWait=false;if(findGo){findGo=false;h.querySelector('button')?.click()}}},320)}draw()}
 
 {const W=showWater;showWater=(w,b,ll,k)=>{W(w,b,ll,k);starOn('water',w);logOn('water',w)}}
 
 /* ---------- The switch ---------- */
-const spOK=()=>FM?['trout','steel']:['bird','dove','trout','steel'];
+const spOK=()=>FM?['trout','steel']:['bird','dove'];
+const tidyMode=()=>{for(const k of FM?['bird','field','dove']:['trout','steel','water'])on[k]=false;if(!spOK().includes(F.sp))F.sp=''};
 function fishUI(){document.body.classList.toggle('fmode',FM);$('mode').querySelectorAll('button').forEach(b=>{const y=(b.dataset.m==='fish')===FM;b.classList.toggle('on',y);b.setAttribute('aria-pressed',y)});$('find').placeholder=FM?'Lake, stream or town':'Land, town or address';$('find').setAttribute('aria-label',FM?'Search lakes, streams, rivers and towns':'Search land, towns and addresses');spIcon()}
 function setFish(y){if(FM===y)return;const a=FM?'f':'h',b=y?'f':'h';store.set('on-'+a,{...on});F['sp_'+a]=F.sp;FM=y;store.set('fish',y);
-  Object.assign(on,store.get('on-'+b,null)||{bird:!y,field:!y,dove:false,park:!y,trout:y,steel:false,water:y},{parcel:on.parcel});F.sp=F['sp_'+b]??(y?'trout':'bird');if(!spOK().includes(F.sp))F.sp='';store.set('filter',F);store.set('layers',on);
+  Object.assign(on,store.get('on-'+b,null)||{bird:!y,field:!y,dove:false,park:!y,trout:y,steel:false,water:y},{parcel:on.parcel});F.sp=F['sp_'+b]??(y?'trout':'bird');tidyMode();store.set('filter',F);store.set('layers',on);
   pickDone();wLine.clearLayers();if(!sheet.hidden)close();fishUI();paint();detail();fields();parking();troutDetail();if(y){if(acState==='idle')access();if(txState==='idle')txGo();if(on.steel)steel()}near();flash(y?'Fishing mode. Tap a marker, or search for a lake or stream.':'Hunting mode')}
+/* Opening a saved fishing spot from Hunt, or a hunting spot from Fish, switches over first */
+{const T=showTrout,S=showSteel,B=showBird,D=showDove,W=showWater,A=showAccess,to=(y,f)=>(...a)=>{setFish(y);f(...a)};showTrout=to(true,T);showSteel=to(true,S);showWater=to(true,W);showAccess=to(true,A);showBird=to(false,B);showDove=to(false,D)}
 $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>setFish(b.dataset.m==='fish'));
 {const hl=P.land,hi=P.info,hy=P.layers,hn=near,hf=$('find').oninput,ht=showTown,hc=close;
  P.land=()=>FM?fishNear():hl();P.info=()=>FM?fishRules():hi();
- P.layers=()=>{hy();if(!FM)return;for(const k of['bird','field','dove'])body.querySelector(`[data-l=${k}]`)?.closest('.row').remove();const H=[...body.querySelectorAll('h3')],g=t=>H.find(h=>h.textContent===t);g('Pheasants')?.remove();g('Doves')?.remove();
+ P.layers=()=>{hy();if(!FM){for(const k of['trout','steel','water'])body.querySelector(`[data-l=${k}]`)?.closest('.row').remove();[...body.querySelectorAll('h3')].find(h=>h.textContent==='Fishing')?.remove();return}for(const k of['bird','field','dove'])body.querySelector(`[data-l=${k}]`)?.closest('.row').remove();const H=[...body.querySelectorAll('h3')],g=t=>H.find(h=>h.textContent===t);g('Pheasants')?.remove();g('Doves')?.remove();
    const f=g('Fishing'),l=g('Public land');if(f&&l){const m=[f];for(let e=f.nextElementSibling;e&&e.tagName!=='H3';e=e.nextElementSibling)m.push(e);l.before(...m)}};
  close=()=>{hc();wLine.clearLayers()};
  near=()=>{if(!FM)return hn();const el=$('near');if(!sheet.hidden&&innerWidth<860)return;const p=me||map.getCenter(),l=WTR.filter(w=>w.acc.length||w.pub.length).map(w=>[wtMi(p,w),w]).sort((a,b)=>a[0]-b[0]).slice(0,8);
@@ -2657,7 +2660,7 @@ $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>setFish(b.dataset.
 
 let tm;map.on('moveend',()=>{const c=map.getCenter();store.set('view',{c:[c.lat,c.lng],z:map.getZoom()});paint();clearTimeout(tm);tm=setTimeout(()=>{detail();parking();wind();near();parcels();fields();troutDetail();if((panel==='land'||panel==='species')&&F.from==='map')show(panel)},450)});
 Promise.all(SRC.map(s=>load(s))).then(()=>{detail();parking()});
-fishUI();if(FM||on.water)access();birds();trout();txGo();if(on.steel)steel();drawSteel();dove();wind();parking();parcels();fields();
+tidyMode();fishUI();if(FM||on.water)access();birds();trout();txGo();if(on.steel)steel();drawSteel();dove();wind();parking();parcels();fields();
 }
 </script>
 </body>
