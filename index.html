@@ -2518,7 +2518,7 @@ const access=force=>acB??=(async()=>{let d=null;const redraw=()=>{const y=body.s
   catch{acState='failed'}
   acB=null;redraw()})();
 const fishTx=()=>{if(ACC.length){wtBuild();if(FM)near()}};
-const akOf=a=>AK[a.k[0]]||['Access point',SHOREI],akAll=a=>[...a.k].map(c=>AK[c][0]).join(', ')||'Access point',acName=a=>a.n||akOf(a)[0]+(a.w?' on '+a.w:'');
+const akOf=a=>AK[a.k[0]]||['Access point',SHOREI],akAll=a=>[...a.k].map(c=>AK[c][0]).join(', ')||'Access point',acName=a=>(a.n||'').replace(/[\s,]+$/,'')||akOf(a)[0]+(a.w?' on '+a.w:'');
 /* Close markers join into one bubble with a count */
 function drawAccess(){acLayer.clearLayers();pubLayer.clearLayers();if(!on.water)return;const z=map.getZoom(),v=map.getBounds().pad(.12),by=new Map(),cell=z>=14?30:58;
   for(const a of ACC)if(v.contains(a.p)){const q=map.project(a.p,z),k=Math.floor(q.x/cell)+','+Math.floor(q.y/cell);(by.get(k)||by.set(k,[]).get(k)).push(a)}
@@ -2570,7 +2570,9 @@ async function waterLine(w){wLine.clearLayers();wLine.addTo(map);let r=WLN[w.key
     const e=$('wLand');if(e&&$('wZoom'))e.textContent=r.say};
   if(r)return draw();if(off())return;wLn=w;
   try{const pad=w.lake?.05:.12,b=L.latLngBounds([w.b.getSouth()-pad,w.b.getWest()-pad],[w.b.getNorth()+pad,w.b.getEast()+pad]),wide=Math.max(b.getNorth()-b.getSouth(),b.getEast()-b.getWest()),nm=w.n.replace(/\s*\(.*?\)/g,'').replace(/,.*$/,'').trim().replace(/'/g,"''");
-    const f=(await query(w.lake?STNHL:STNHD,{where:`GNIS_NAME='${nm}'`,outFields:w.lake?'GNIS_NAME':'GNIS_NAME,LENGTHKM',geometryPrecision:'5',maxAllowableOffset:wide>1.5?'0.0008':'0.0001',...env(b)},true)).filter(x=>x.geometry?.paths||x.geometry?.rings);
+    let f=(await query(w.lake?STNHL:STNHD,{where:`GNIS_NAME='${nm}'`,outFields:w.lake?'GNIS_NAME':'GNIS_NAME,LENGTHKM',geometryPrecision:'5',maxAllowableOffset:wide>1.5?'0.0008':'0.0001',...env(b)},true)).filter(x=>x.geometry?.paths||x.geometry?.rings);
+    if(!f.length&&w.lake){const q=(w.acc.length?w.acc.map(a=>a.p):[w.p]).slice(0,20).map(p=>[+p[1].toFixed(5),+p[0].toFixed(5)]); // the national map often has another name for a lake, so find it by where its access points are
+      f=(await query(STNHL,{where:"FTYPE IN ('LakePond','Lake/Pond','Reservoir')",outFields:'GNIS_NAME,AREASQKM',geometryPrecision:'5',maxAllowableOffset:'0.0001',geometry:JSON.stringify({points:q,spatialReference:{wkid:4326}}),geometryType:'esriGeometryMultipoint',inSR:'4326',distance:'150',units:'esriSRUnit_Meter'})).filter(x=>x.geometry?.rings).sort((a,b)=>b.attributes.AREASQKM-a.attributes.AREASQKM).slice(0,1)}
     if(!f.length){WLN[w.key]=null;return}
     const g=w.lake?f.map(x=>x.geometry.rings):f.flatMap(x=>x.geometry.paths.map(p=>p.map(q=>q.slice(0,2)))),bb=L.latLngBounds(toLL(g.flat(w.lake?1:0)).flat());r={g,b:bb,pub:[],say:''};
     if(!w.lake){const P2=pubParts(g,bb,w);r.pub=P2.g;r.say=P2.pub>=.1?`About ${P2.pub<10?P2.pub.toFixed(1):num(P2.pub)} of ${P2.all<10?P2.all.toFixed(1):num(P2.all)} miles on this map run through public land or easements. Those parts are yellow.`:`${P2.all<10?P2.all.toFixed(1):num(P2.all)} miles on this map, and none of it runs through the public land this app knows about.`}
